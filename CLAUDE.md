@@ -27,12 +27,14 @@ registrada no `COORDENACAO.md`. Antes de adicionar qualquer dependência, justif
 
 ```bash
 npm run dev          # Vite em http://localhost:5173 (server.host: true para abrir no celular na mesma rede)
-npm run check        # typecheck + lint + format:check + testes  ← obrigatório antes de todo commit
+npm run build        # typecheck + build de produção em dist/
+npm run check        # typecheck + format:check + testes  ← obrigatório antes de todo commit (lint entra no 0.2)
 npm test             # Vitest
-npm run android:sync # build + cap sync android
-npm run android:run  # build + instala no celular conectado por USB
+npm run format       # Prettier em tudo
+npm run android:sync # build + cap sync android            (criado no passo 0.9)
+npm run android:run  # build + instala no celular por USB  (criado no passo 0.9)
 ```
-(Crie esses scripts no passo 0.1 e mantenha esta seção atualizada.)
+Mantenha esta seção atualizada. Scripts encadeados com `&&` (funciona no `cmd.exe` e no `sh`; ver D-11).
 
 ## Regras inegociáveis
 

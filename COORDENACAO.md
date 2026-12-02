@@ -9,8 +9,8 @@ A especificação está em `CONTEXTO.md`.
 ## Estado atual
 
 - **Fase:** 0 — Fundamentos
-- **Último passo concluído:** — (projeto ainda vazio)
-- **Próximo passo:** 0.1 Scaffold
+- **Último passo concluído:** 0.1 Scaffold
+- **Próximo passo:** 0.2 ESLint + Prettier (com fronteiras de camada)
 - **Bloqueios / aguardando o dono:** respostas P1–P6 (abaixo) antes do passo 0.10
 
 ---
@@ -59,23 +59,30 @@ Regras de coordenação:
 ## Roadmap
 
 ### Fase 0 — Fundamentos (sem telas de negócio)
-- [ ] 0.1 Scaffold: Vite + React 19 + TypeScript 6.0.x strict (`noUncheckedIndexedAccess`) + Tailwind v4
+- [x] 0.1 Scaffold: Vite + React 19 + TypeScript 6.0.x strict (`noUncheckedIndexedAccess`) + Tailwind v4
       (`@tailwindcss/vite`), alias `@/`, `base: './'`, `server.host: true`. Scripts **cross-platform** (Windows):
       `dev`, `build`, `typecheck`, `lint`, `format`, `format:check`, `test`, `check`. Versões exatas;
       `package-lock.json` versionado. `.gitignore` (node_modules, dist, builds Android, `.env*` exceto
       `.env.example`, keystores, **`data/privado/`**, `CLAUDE.local.md`), `.gitattributes` (LF), `.editorconfig`,
       `.nvmrc` (24), `.env.example`.
+      *Feito:* o `check` ainda é `typecheck && format:check && test` (sem lint) e o `test` usa `--passWithNoTests`.
 - [ ] 0.2 ESLint flat config (`typescript-eslint` strict type-checked, react-hooks) com **fronteiras de camada** +
       Prettier.
+      *Lembrete:* incluir `lint` no `check` (`typecheck && lint && format:check && test`) neste passo.
 - [ ] 0.3 Pastas `src/{domain,application,infra,features,ui,app,styles}` com um README de 3 linhas em cada.
 - [ ] 0.4 Design system: tokens, fontes locais, temas Padrão/Sol/Noite, `Button`, `ColorChip`, `ProductTile`, tela
       `/design` (dev) com tudo nos 3 temas. Logos de `assets/brand/` convertidos para WebP leve.
 - [ ] 0.5 Domínio `money` (§7.1).
+      *Lembrete:* remover o `--passWithNoTests` do script `test` neste passo (já haverá testes).
 - [ ] 0.6 Domínio `cost` (§7.2 — vetores Flor e Cobrinha).
 - [ ] 0.7 Domínio `stock` (saldo, transferência, kit e rateio — §7.3–7.4).
 - [ ] 0.8 Domínio `pix` (BR Code + CRC16 — §7.6).
 - [ ] 0.9 Capacitor 8.x: appId `br.com.mimoolab.pdv`, nome "Mimoo PDV", Android, ícone e splash da marca, safe areas.
       APK debug abre a tela `/design` no celular.
+      *Lembretes:* roda numa sessão **Local no Windows** (D-13). A última 8.x em 2026-12-02 era a **8.6.3**; o
+      `npm view @capacitor/core@8 version` lista fora de ordem, então conferir ordenando por semver (ex.:
+      `npm view @capacitor/core versions --json` e pegar a maior `8.x.y`). Criar aqui os scripts `android:sync` e
+      `android:run`.
 - [ ] 0.10 Importador da planilha (`scripts/`, Node + Zod) lendo `data/privado/*.xlsx` → seed do schema novo +
       `data/mapa-materiais.json` proposto + lista de pendências para o dono.
 - [ ] 0.11 CI no GitHub Actions: `npm ci` + `npm run check` em push/PR.
@@ -172,6 +179,10 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 | D-7 | 2026-12-02 | Pagamentos: Pix estático gerado offline + maquininha avulsa; Mercado Pago integrado só na Fase 4 |
 | D-8 | 2026-12-02 | Repositório separado do site; tokens de design copiados e alinhados à mão |
 | D-9 | 2026-12-02 | Node 24 LTS; Capacitor 8.x (não 9.0 até os plugins suportarem); TypeScript 6.0.x (typescript-eslint ainda não suporta 7); versões exatas |
+| D-10 | 2026-12-02 | Versões do 0.1: react/react-dom 19.3.1, vite 8.4.0, @vitejs/plugin-react 6.3.0, typescript 6.0.3, tailwindcss e @tailwindcss/vite 4.3.5, vitest 5.1.2, prettier 3.10.1, @types/node 24.19.4, @types/react 19.3.3, @types/react-dom 19.3.0. Vite 8.4.1 e plugin-react 6.3.1 saíram no mesmo dia e ficaram de fora. Dependências: só as do stack decidido |
+| D-11 | 2026-12-02 | Scripts encadeados com `&&`, sem `npm-run-all2`: o npm roda scripts no `cmd.exe` no Windows (mesmo chamado do PowerShell) e no `sh` no Linux, e `&&` funciona nos dois |
+| D-12 | 2026-12-02 | `CLAUDE.md`, `CONTEXTO.md`, `COORDENACAO.md` e `PROMPT-INICIAL.md` ficam fora do Prettier (`.prettierignore`): são mantidos à mão e o Prettier realinharia ~240 linhas de tabelas |
+| D-13 | 2026-12-02 | Passos até o 0.8 podem rodar em sessão na nuvem (Linux); o 0.9 em diante, em sessão Local no Windows. Todo script precisa funcionar nos dois ambientes |
 
 ---
 
@@ -179,4 +190,6 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 
 Uma linha por sessão, mais recente no topo: `aaaa-mm-dd — o que foi feito — próximo passo`.
 
+- 2026-12-02 — 0.1 Scaffold (Vite 8 + React 19 + TS 6.0 strict + Tailwind v4 + Vitest + Prettier); `check` verde no
+  Node 24; logos recebidos e guardados para o 0.4 — 0.2 ESLint + Prettier
 - 2026-12-02 — repositório criado com `CLAUDE.md`, `CONTEXTO.md`, `COORDENACAO.md` e `PROMPT-INICIAL.md` — 0.1 Scaffold
