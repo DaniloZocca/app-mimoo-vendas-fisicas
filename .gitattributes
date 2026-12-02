@@ -1,0 +1,16 @@
+# Finais de linha LF em todo texto, inclusive no Windows
+* text=auto eol=lf
+
+# Binários
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.xlsx binary
+*.jar binary
+*.keystore binary
+*.jks binary

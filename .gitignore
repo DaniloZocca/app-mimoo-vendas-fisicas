@@ -1,0 +1,39 @@
+# Dependências e builds
+node_modules/
+dist/
+dist-ssr/
+coverage/
+*.tsbuildinfo
+*.local
+
+# Android (Capacitor, passo 0.9)
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+android/captures/
+android/app/release/
+*.apk
+*.aab
+
+# Segredos (nunca versionar)
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+keystore.properties
+
+# Dados financeiros privados (planilha do dono)
+data/privado/
+
+# Instruções locais do Claude
+CLAUDE.local.md
+
+# Sistema e editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.log
+npm-debug.log*

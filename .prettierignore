@@ -1,0 +1,11 @@
+dist/
+coverage/
+android/
+package-lock.json
+data/privado/
+
+# Documentos do projeto mantidos à mão (tabelas e quebras de linha intencionais)
+CLAUDE.md
+CONTEXTO.md
+COORDENACAO.md
+PROMPT-INICIAL.md
