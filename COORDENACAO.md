@@ -9,8 +9,8 @@ A especificação está em `CONTEXTO.md`.
 ## Estado atual
 
 - **Fase:** 0 — Fundamentos
-- **Último passo concluído:** 0.1 Scaffold
-- **Próximo passo:** 0.2 ESLint + Prettier (com fronteiras de camada)
+- **Último passo concluído:** 0.2 ESLint + Prettier (com fronteiras de camada)
+- **Próximo passo:** 0.3 Pastas `src/{domain,application,infra,features,ui,app,styles}` com README
 - **Bloqueios / aguardando o dono:** respostas P1–P6 (abaixo) antes do passo 0.10
 
 ---
@@ -66,9 +66,12 @@ Regras de coordenação:
       `.env.example`, keystores, **`data/privado/`**, `CLAUDE.local.md`), `.gitattributes` (LF), `.editorconfig`,
       `.nvmrc` (24), `.env.example`.
       *Feito:* o `check` ainda é `typecheck && format:check && test` (sem lint) e o `test` usa `--passWithNoTests`.
-- [ ] 0.2 ESLint flat config (`typescript-eslint` strict type-checked, react-hooks) com **fronteiras de camada** +
+- [x] 0.2 ESLint flat config (`typescript-eslint` strict type-checked, react-hooks) com **fronteiras de camada** +
       Prettier.
-      *Lembrete:* incluir `lint` no `check` (`typecheck && lint && format:check && test`) neste passo.
+      *Feito:* `eslint.config.js` com `no-restricted-imports` por camada (pega `@/x` e `../x`), `fetch` só em
+      `src/infra/sync/`, `Date.now()`/`new Date()`/`Date()`/`Math.random()` proibidos em `src/domain/` e testes;
+      `eslint.config.test.ts` cobre cada regra; `check` = `typecheck && lint && format:check && test`; `.npmrc` com
+      `engine-strict=true`.
 - [ ] 0.3 Pastas `src/{domain,application,infra,features,ui,app,styles}` com um README de 3 linhas em cada.
 - [ ] 0.4 Design system: tokens, fontes locais, temas Padrão/Sol/Noite, `Button`, `ColorChip`, `ProductTile`, tela
       `/design` (dev) com tudo nos 3 temas. Logos de `assets/brand/` convertidos para WebP leve.
@@ -183,12 +186,16 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 | D-11 | 2026-12-02 | Scripts encadeados com `&&`, sem `npm-run-all2`: o npm roda scripts no `cmd.exe` no Windows (mesmo chamado do PowerShell) e no `sh` no Linux, e `&&` funciona nos dois |
 | D-12 | 2026-12-02 | `CLAUDE.md`, `CONTEXTO.md`, `COORDENACAO.md` e `PROMPT-INICIAL.md` ficam fora do Prettier (`.prettierignore`): são mantidos à mão e o Prettier realinharia ~240 linhas de tabelas |
 | D-13 | 2026-12-02 | Passos até o 0.8 podem rodar em sessão na nuvem (Linux); o 0.9 em diante, em sessão Local no Windows. Todo script precisa funcionar nos dois ambientes |
+| D-14 | 2026-12-02 | Lint do 0.2: eslint 10.16.0, @eslint/js 10.0.1, typescript-eslint 8.74.0, eslint-plugin-react-hooks 7.1.1 (`recommended-latest`). Camadas com `no-restricted-imports` nativo (sem `eslint-plugin-boundaries`); sem `eslint-config-prettier` (as configs usadas não têm regras de formatação), `globals` e `react-refresh`. Config em `.js` para não exigir `jiti` |
 
 ---
 
 ## Diário de sessões
 
 Uma linha por sessão, mais recente no topo: `aaaa-mm-dd — o que foi feito — próximo passo`.
+
+- 2026-12-02 — 0.2 ESLint flat config com fronteiras de camada, `fetch` e relógio bloqueados, 48 testes das regras;
+  lint no `check`; `.npmrc` engine-strict — 0.3 Pastas com README
 
 - 2026-12-02 — 0.1 Scaffold (Vite 8 + React 19 + TS 6.0 strict + Tailwind v4 + Vitest + Prettier); `check` verde no
   Node 24; logos recebidos e guardados para o 0.4 — 0.2 ESLint + Prettier
