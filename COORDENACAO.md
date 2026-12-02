@@ -9,8 +9,8 @@ A especificação está em `CONTEXTO.md`.
 ## Estado atual
 
 - **Fase:** 0 — Fundamentos
-- **Último passo concluído:** 0.2 ESLint + Prettier (com fronteiras de camada)
-- **Próximo passo:** 0.3 Pastas `src/{domain,application,infra,features,ui,app,styles}` com README
+- **Último passo concluído:** 0.3 Pastas de `src/` com README
+- **Próximo passo:** 0.4 Design system (tokens, fontes locais, temas, componentes base, tela `/design`)
 - **Bloqueios / aguardando o dono:** respostas P1–P6 (abaixo) antes do passo 0.10
 
 ---
@@ -72,7 +72,9 @@ Regras de coordenação:
       `src/infra/sync/`, `Date.now()`/`new Date()`/`Date()`/`Math.random()` proibidos em `src/domain/` e testes;
       `eslint.config.test.ts` cobre cada regra; `check` = `typecheck && lint && format:check && test`; `.npmrc` com
       `engine-strict=true`.
-- [ ] 0.3 Pastas `src/{domain,application,infra,features,ui,app,styles}` com um README de 3 linhas em cada.
+- [x] 0.3 Pastas `src/{domain,application,infra,features,ui,app,styles}` com um README de 3 linhas em cada.
+      *Feito:* cada README diz o que fica na pasta e o que ela pode ou não importar (CONTEXTO §5). `App.tsx` e
+      `main.tsx` seguem na raiz de `src/` até o 1.2 montar o composition root em `src/app/`.
 - [ ] 0.4 Design system: tokens, fontes locais, temas Padrão/Sol/Noite, `Button`, `ColorChip`, `ProductTile`, tela
       `/design` (dev) com tudo nos 3 temas. Logos de `assets/brand/` convertidos para WebP leve.
 - [ ] 0.5 Domínio `money` (§7.1).
@@ -194,6 +196,7 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 
 Uma linha por sessão, mais recente no topo: `aaaa-mm-dd — o que foi feito — próximo passo`.
 
+- 2026-12-02 — 0.3 READMEs de 3 linhas nas 7 pastas de `src/` com as regras de camada — 0.4 Design system
 - 2026-12-02 — 0.2 ESLint flat config com fronteiras de camada, `fetch` e relógio bloqueados, 48 testes das regras;
   lint no `check`; `.npmrc` engine-strict — 0.3 Pastas com README
 
