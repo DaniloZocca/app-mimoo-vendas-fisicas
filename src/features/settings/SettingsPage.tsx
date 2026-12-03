@@ -1,12 +1,14 @@
-// Tela de Ajustes (passo 1.3: "Importar catálogo"; 1.5: "Sobre este aparelho"; o 1.12 completa).
+// Tela de Ajustes (passo 1.3: "Importar catálogo"; 1.5: "Sobre este aparelho"; 1.6: contas
+// bancárias; o 1.12 completa).
 // Carregada sob demanda (React.lazy) em #/ajustes. O arquivo vem do seletor do sistema (no Android,
 // o WebView do Capacitor abre o seletor de arquivos) e é validado com Zod no caso de uso.
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import type { ImportSeedResult } from '@/application/catalog/importSeed';
 import { Button } from '@/ui/Button.tsx';
+import { BankAccountsSection, type BankAccountsSectionProps } from './BankAccountsSection.tsx';
 import { importMessage, notJsonMessage, type ImportMessage } from './importMessage';
 
-export interface SettingsPageProps {
+export interface SettingsPageProps extends BankAccountsSectionProps {
   readonly countProducts: () => Promise<number>;
   readonly importSeed: (input: unknown) => Promise<ImportSeedResult>;
   readonly onBack: () => void;
@@ -35,6 +37,8 @@ export default function SettingsPage({
   onBack,
   about,
   onOpenDesign,
+  loadPaymentAccounts,
+  saveBankAccount,
 }: SettingsPageProps) {
   const input = useRef<HTMLInputElement>(null);
   const [products, setProducts] = useState<number | null>(null);
@@ -123,6 +127,11 @@ export default function SettingsPage({
           </div>
         )}
       </section>
+
+      <BankAccountsSection
+        loadPaymentAccounts={loadPaymentAccounts}
+        saveBankAccount={saveBankAccount}
+      />
 
       <section className="flex flex-col gap-2">
         <h2 className="text-2xl font-semibold">Sobre este aparelho</h2>

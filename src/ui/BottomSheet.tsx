@@ -62,7 +62,8 @@ export function BottomSheet({ title, onClose, children, footer }: BottomSheetPro
             Fechar
           </button>
         </header>
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain py-2">
+        {/* Folga à direita e embaixo para a sombra dura (4 px) não ser cortada pela rolagem. */}
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain pt-2 pr-1.5 pb-4">
           {children}
         </div>
         {footer && <footer className="pb-safe flex flex-col gap-3 pt-2">{footer}</footer>}
