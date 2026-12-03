@@ -36,7 +36,7 @@ export interface RegisterSaleDeps {
   readonly stock: StockRepo;
   readonly sales: SalesRepo;
   readonly devices: DeviceRepo;
-  /** Este aparelho (`settings.device_id`): letra do short_code e papel (dono ou ajudante). */
+  /** Este aparelho (`settings.device_id`): letra do short_code. */
   readonly deviceId: string;
 }
 
@@ -74,7 +74,7 @@ export interface RegisterSaleCommand {
   /** Feira aberta onde a venda acontece; sem feira, a baixa sai do Ateliê. */
   readonly eventId?: string | null;
   readonly customerOrigin?: string | null;
-  /** "Vender mesmo assim": sinal explícito, aceito só em aparelho de papel dono. */
+  /** "Vender mesmo assim": o operador respondeu "sim" ao aviso de falta de saldo (D-26). */
   readonly sellAnyway?: boolean;
 }
 
@@ -94,7 +94,6 @@ export type RegisterSaleError =
   | { readonly ok: false; readonly error: 'bundle_unavailable'; readonly bundleId: string }
   | { readonly ok: false; readonly error: 'no_price'; readonly variantId: string }
   | { readonly ok: false; readonly error: 'insufficient_stock'; readonly variantIds: string[] }
-  | { readonly ok: false; readonly error: 'sell_anyway_requires_owner' }
   | { readonly ok: false; readonly error: 'event_not_open' }
   | { readonly ok: false; readonly error: 'no_warehouse' }
   | { readonly ok: false; readonly error: 'no_cost_settings' }
@@ -152,9 +151,6 @@ export async function registerSale(
     const device = await deps.devices.findById(tx, deps.deviceId);
     if (device === null) throw new Error(`Aparelho ${deps.deviceId} não está em devices`);
     const sellAnyway = cmd.sellAnyway === true;
-    if (sellAnyway && device.role !== 'owner') {
-      return { ok: false, error: 'sell_anyway_requires_owner' };
-    }
     const eventId = cmd.eventId ?? null;
     let locationId: string | null;
     if (eventId === null) {
@@ -262,7 +258,6 @@ export async function registerSale(
       const check = checkSaleStock({
         balance: await stock.balance(tx, need.variantId, locationId),
         qty: need.qty,
-        isOwner: device.role === 'owner',
         sellAnyway,
       });
       if (!check.ok) short.push(need.variantId);

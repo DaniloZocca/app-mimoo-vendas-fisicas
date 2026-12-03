@@ -268,8 +268,9 @@ O preço é decisão do dono; a tela mostra custo, sugerido, preço atual e marg
 
 ### 7.4 Estoque
 - Vender exige saldo ≥ qty no local do aparelho (local da feira; sem feira, o Ateliê). Sem saldo: card desabilitado;
-  "vender mesmo assim" só com sinal explícito e aparelho de papel dono, conferidos no caso de uso; a movimentação
-  `sale` sai com motivo "Vendido sem saldo", que marca a **divergência** no fechamento.
+  aviso "Sem saldo. Vender mesmo assim?" com Sim/Não, em qualquer aparelho (D-26); o "Sim" vira um sinal explícito
+  no caso de uso e a movimentação `sale` sai com motivo "Vendido sem saldo", que marca a **divergência** no
+  fechamento.
 - Kit: disponível = min(⌊saldo / qty⌋) dos componentes; baixa cada componente; preço rateado proporcional ao preço
   cheio, centavos que sobram no primeiro item; soma rateada = preço do kit (testar com 3 itens e preço indivisível).
 - Ajuste e perda exigem motivo. Transferência: qty > 0 e ≤ saldo da origem, par de movimentações na mesma transação.

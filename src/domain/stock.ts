@@ -96,18 +96,17 @@ export type SaleStockCheck =
   | { readonly ok: false; readonly error: 'invalid_qty' | 'insufficient_stock' };
 
 /**
- * Vender exige saldo ≥ qty no local do aparelho. Sem saldo, só o dono pode "vender mesmo assim",
- * e a venda fica marcada como divergência para o fechamento da feira.
+ * Vender exige saldo ≥ qty no local do aparelho. Sem saldo, só com "vender mesmo assim" (o
+ * operador confirma no aviso, qualquer aparelho, D-26), e a venda fica marcada como divergência.
  */
 export function checkSaleStock(input: {
   readonly balance: number;
   readonly qty: number;
-  readonly isOwner: boolean;
   readonly sellAnyway: boolean;
 }): SaleStockCheck {
   if (!isPositiveQty(input.qty)) return { ok: false, error: 'invalid_qty' };
   if (input.balance >= input.qty) return { ok: true, divergence: false };
-  if (input.isOwner && input.sellAnyway) return { ok: true, divergence: true };
+  if (input.sellAnyway) return { ok: true, divergence: true };
   return { ok: false, error: 'insufficient_stock' };
 }
 

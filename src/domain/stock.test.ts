@@ -70,42 +70,35 @@ describe('saldo = SUM(qty) GROUP BY variant_id, location_id', () => {
 
 describe('vender exige saldo ≥ qty no local do aparelho', () => {
   it('com saldo: pode vender, sem divergência', () => {
-    expect(checkSaleStock({ balance: 3, qty: 3, isOwner: false, sellAnyway: false })).toEqual({
+    expect(checkSaleStock({ balance: 3, qty: 3, sellAnyway: false })).toEqual({
       ok: true,
       divergence: false,
     });
   });
 
   it('sem saldo: bloqueia (card desabilitado)', () => {
-    expect(checkSaleStock({ balance: 0, qty: 1, isOwner: false, sellAnyway: false })).toEqual({
+    expect(checkSaleStock({ balance: 0, qty: 1, sellAnyway: false })).toEqual({
       ok: false,
       error: 'insufficient_stock',
     });
   });
 
-  it('"vender mesmo assim" só para o dono, marcando divergência', () => {
-    expect(checkSaleStock({ balance: 1, qty: 2, isOwner: true, sellAnyway: true })).toEqual({
+  it('"vender mesmo assim" confirmado no aviso vende, marcando divergência (D-26)', () => {
+    expect(checkSaleStock({ balance: 1, qty: 2, sellAnyway: true })).toEqual({
       ok: true,
       divergence: true,
     });
   });
 
-  it('ajudante não pode vender sem saldo, nem pedindo "mesmo assim"', () => {
-    expect(checkSaleStock({ balance: 1, qty: 2, isOwner: false, sellAnyway: true })).toEqual({
-      ok: false,
-      error: 'insufficient_stock',
-    });
-  });
-
-  it('dono sem pedir "mesmo assim" também é bloqueado', () => {
-    expect(checkSaleStock({ balance: 0, qty: 1, isOwner: true, sellAnyway: false })).toEqual({
+  it('sem confirmar "mesmo assim", sem saldo continua bloqueado', () => {
+    expect(checkSaleStock({ balance: 0, qty: 1, sellAnyway: false })).toEqual({
       ok: false,
       error: 'insufficient_stock',
     });
   });
 
   it.each([0, -1, 1.5])('qty %s é inválida', (qty) => {
-    expect(checkSaleStock({ balance: 5, qty, isOwner: true, sellAnyway: true })).toEqual({
+    expect(checkSaleStock({ balance: 5, qty, sellAnyway: true })).toEqual({
       ok: false,
       error: 'invalid_qty',
     });

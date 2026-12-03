@@ -371,14 +371,14 @@ describe.each(adapters)('registerSale: $name', ({ open }) => {
     });
   });
 
-  describe('"vender mesmo assim" (D-25)', () => {
+  describe('"vender mesmo assim" (D-26)', () => {
     const cmd = (): RegisterSaleCommand => ({
       items: [{ kind: 'variant', variantId: sku('BR002-BRANCO'), qty: 3 }],
       payments: [{ method: 'cash', amountCents: 6000 }],
       sellAnyway: true,
     });
 
-    it('dono: vende, marca a divergência na movimentação e o saldo fica negativo', async () => {
+    it('com o "sim": vende, marca a divergência na movimentação e o saldo fica negativo', async () => {
       const result = await services.registerSale(cmd());
       expect(result).toMatchObject({
         ok: true,
@@ -402,27 +402,22 @@ describe.each(adapters)('registerSale: $name', ({ open }) => {
       });
     });
 
-    it('ajudante: o caso de uso recusa, mesmo com o sinal', async () => {
+    it('ajudante também vende com o "sim" do aviso (D-26)', async () => {
       await services.db.execute("UPDATE devices SET role = 'helper'");
-      const before = await snapshot();
-      expect(await services.registerSale(cmd())).toEqual({
-        ok: false,
-        error: 'sell_anyway_requires_owner',
+      expect(await services.registerSale(cmd())).toMatchObject({
+        ok: true,
+        sale: { divergentVariantIds: [sku('BR002-BRANCO')] },
       });
+    });
+
+    it('sem o "sim" do aviso: sem saldo continua recusado e nada é gravado', async () => {
+      const before = await snapshot();
       const withoutSignal = { ...cmd(), sellAnyway: false };
       expect(await services.registerSale(withoutSignal)).toMatchObject({
         ok: false,
         error: 'insufficient_stock',
       });
       expect(await snapshot()).toEqual(before);
-    });
-
-    it('dono sem o sinal explícito: sem saldo continua recusado', async () => {
-      const withoutSignal = { ...cmd(), sellAnyway: false };
-      expect(await services.registerSale(withoutSignal)).toMatchObject({
-        ok: false,
-        error: 'insufficient_stock',
-      });
     });
   });
 
