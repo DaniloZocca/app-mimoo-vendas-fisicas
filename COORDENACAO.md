@@ -8,9 +8,9 @@ A especificação está em `CONTEXTO.md`.
 
 ## Estado atual
 
-- **Fase:** 0 — Fundamentos
-- **Último passo concluído:** 0.9 Capacitor + APK Android (sessão Local no Windows, D-20); 0.11 CI já no master (PR #10)
-- **Próximo passo:** esconder a `/design` (pendente do 0.4) e fechar a Fase 0; depois a Fase 1 (1.1 `Db` + migrations)
+- **Fase:** 1 — MVP offline, 1 celular (Fase 0 fechada em 2026-12-03)
+- **Último passo concluído:** `/design` só em dev (pendência do 0.4); Fase 0 fechada
+- **Próximo passo:** 1.1 Interface `Db` + adaptadores + migrations v1
 - **Bloqueios / aguardando o dono:** respostas P1, P3, P4 e P6
 
 ---
@@ -81,8 +81,8 @@ Regras de coordenação:
       `ProductTile` com saldo sempre visível ("restam N" neutro, amarelo ≤ 2, "esgotado"), preço como `priceLabel`;
       `/design` em `#/design` com `React.lazy`; teste de contraste (texto ≥ 4,5:1, UI ≥ 3:1) nos 3 temas; WebP de
       15–29 KB. JS inicial 70 KB gzip.
-      *Pendente antes da Fase 1:* esconder a `/design` (só em dev ou atrás do PIN). Ela fica no build até o 0.9
-      porque o APK debug precisa abri-la.
+      *Feito depois do 0.9:* a `/design` existe só no `npm run dev` (`import.meta.env.DEV` no `App.tsx`); o build de
+      produção e o APK não têm a tela, o chunk dela nem o botão. JS inicial 68,7 KB gzip.
 - [x] 0.5 Domínio `money` (§7.1).
       *Feito:* `src/domain/money.ts` com `Cents`, `Micro` e `BasisPoints` branded (só inteiros seguros, nunca
       `-0`), `parseCents` (pt-BR e ponto decimal), `centsFromSheet`/`microFromSheet` (half-up sobre o texto que o
@@ -246,6 +246,7 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 
 Uma linha por sessão, mais recente no topo: `aaaa-mm-dd — o que foi feito — próximo passo`.
 
+- 2026-12-03 — `/design` só em modo dev (fora do build e do APK); Fase 0 fechada — 1.1 `Db` + migrations
 - 2026-12-03 — 0.9 Capacitor 8.6.3 + APK debug (D-20) na sessão Local no Windows: Android Studio, JDK 21 e API 36
   instalados pelo Zocca; ícone, splash, safe areas e cor das barras por tema; `/design` conferida no S24 Ultra nos
   3 temas — esconder a `/design` e fechar a Fase 0
