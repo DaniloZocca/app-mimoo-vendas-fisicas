@@ -139,7 +139,7 @@ interface Db {
   execute(sql: string, params?: readonly unknown[]): Promise<{ changes: number }>;
   transaction<T>(fn: (tx: Db) => Promise<T>): Promise<T>;
 }
-interface Clock { nowIso(): string }
+interface Clock { nowIso(): string; offsetMinutesAt(iso: string): number }   // fuso só para o dia local (D-29)
 interface IdGen { newId(): string }   // ULID monotônico; a ordem não é regra de negócio (D-22)
 interface Outbox { enqueue(op: OutboxOp, tx: Db): Promise<void> }
 // + repositórios que recebem o Db/tx por método (SettingsRepo e DeviceRepo no 1.2; SalesRepo, StockRepo,
