@@ -9,8 +9,8 @@ A especificação está em `CONTEXTO.md`.
 ## Estado atual
 
 - **Fase:** 0 — Fundamentos
-- **Último passo concluído:** 0.9 Capacitor + APK Android (sessão Local no Windows, D-19)
-- **Próximo passo:** 0.11 CI no GitHub Actions (em outra thread); depois esconder a `/design` e começar a Fase 1
+- **Último passo concluído:** 0.9 Capacitor + APK Android (sessão Local no Windows, D-20); 0.11 CI já no master (PR #10)
+- **Próximo passo:** esconder a `/design` (pendente do 0.4) e fechar a Fase 0; depois a Fase 1 (1.1 `Db` + migrations)
 - **Bloqueios / aguardando o dono:** respostas P1, P3, P4 e P6
 
 ---
@@ -112,7 +112,7 @@ Regras de coordenação:
       `29B1` e `1D3D` literais nos testes; chave de teste é a do manual do Banco Central (a real depende da P4).
 - [x] 0.9 Capacitor 8.x: appId `br.com.mimoolab.pdv`, nome "Mimoo PDV", Android, ícone e splash da marca, safe areas.
       APK debug abre a tela `/design` no celular.
-      *Feito:* Capacitor 8.6.3 (D-19), `capacitor.config.ts` sem `server.url` (abre o `dist/` local), `android/`
+      *Feito:* Capacitor 8.6.3 (D-20), `capacitor.config.ts` sem `server.url` (abre o `dist/` local), `android/`
       versionado (minSdk 24, compile/target 36, Gradle 8.14.3). Ícone adaptativo (vaquinha piscando sobre roxo) e
       splash (logo completo, claro e Noite) gerados uma vez; receita em `assets/brand/README.md`. Safe areas pelo
       SystemBars do Capacitor (`insetsHandling: 'css'`): `--safe-top|right|bottom|left` e `pb-safe` em
@@ -131,7 +131,10 @@ Regras de coordenação:
       `data/privado/pendencias.md`. Propostas versionadas, sem valores em dinheiro: `data/mapa-materiais.json` (P2) e
       `data/mapa-produtos.json` (linhas da Precificação/Estoque → produto do Catálogo ou novo com código
       provisório). Mapas aprovados pelo dono em 2026-12-03 (ajustes de produtos e valores ficam para o app).
-- [ ] 0.11 CI no GitHub Actions: `npm ci` + `npm run check` em push/PR.
+- [x] 0.11 CI no GitHub Actions: `npm ci` + `npm run check` em push/PR.
+      *Feito:* `.github/workflows/ci.yml` (D-19) roda `npm ci`, `npm run check` e `npm run build` no Ubuntu e no
+      Windows, em todo PR, push no `master` e manualmente. Node do `.nvmrc`, cache do npm, actions fixadas por hash,
+      permissão só de leitura, cancela execução antiga do mesmo PR, limite de 15 min.
 
 **Pronto quando:** CI verde; 100% dos ramos de `src/domain/` testados; Flor e Cobrinha batem com a planilha; APK
 debug abre no celular; mapa de materiais **aprovado pelo dono**.
@@ -232,9 +235,10 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 | D-14 | 2026-12-02 | Lint do 0.2: eslint 10.16.0, @eslint/js 10.0.1, typescript-eslint 8.74.0, eslint-plugin-react-hooks 7.1.1 (`recommended-latest`). Camadas com `no-restricted-imports` nativo (sem `eslint-plugin-boundaries`); sem `eslint-config-prettier` (as configs usadas não têm regras de formatação), `globals` e `react-refresh`. Config em `.js` para não exigir `jiti` |
 | D-15 | 2026-12-03 | Fontes locais `@fontsource-variable/fredoka` 5.3.0 e `@fontsource-variable/nunito` 5.3.0 (versão exata, CSS `wght`; o navegador só baixa o subconjunto latino). Logos convertidos para WebP uma vez com Pillow, sem `sharp` no projeto. Sem lib de rotas: `#/design` por hash. Ícones (Lucide) só quando surgir o IconButton |
 | D-16 | 2026-12-03 | Cores e fontes do app seguem o tema do site (`docs/referencia-site/`): roxo `#7C3AED`, rosa `#FF85B2`, tinta `#18181B`, ok `#34D399`, alerta `#FBBF24`, fundo Padrão `#FAFAFE`. Mantidos do CONTEXTO: borda 3 px (o site usa 2 px), raios 20/14 px, erro `#FF6B6B` e o tema Noite `#121019`. Os logos ficam com o roxo original (não recolorir). Texto sempre tinta fora do roxo (o app não copia o texto branco sobre rosa do site) |
-| D-19 | 2026-12-03 | Capacitor do 0.9: `@capacitor/core` e `@capacitor/android` 8.6.3 (dependências) e `@capacitor/cli` 8.6.3 (dev), a maior 8.x por semver (a 9.0.0 fica de fora, D-9). Sem plugins extras: barras do sistema e safe areas pelo SystemBars que já vem no core 8 (sem `@capacitor/status-bar`/`safe-area`), splash pelo tema `Theme.SplashScreen` do modelo (sem `@capacitor/splash-screen`). Ícone e splash gerados uma vez com `npx @capacitor/assets@4.0.0`, fora do `package.json`. Build exige **JDK 21** separado (Temurin): o JBR 25 do Android Studio atual não roda o Gradle 8.14.3 |
 | D-17 | 2026-12-03 | Cobertura com `@vitest/coverage-v8` 5.1.2 (mesma versão do Vitest; é o provedor oficial e não instrumenta o código). `npm run check` chama `test:coverage`, com limite de 100% em ramos, linhas, funções e comandos de `src/domain/**` (critério da Fase 0). Só relatório em texto, nada gravado no repo. |
 | D-18 | 2026-12-03 | Importador da planilha (0.10): `zod` 4.6.7 (já no stack) e **nenhuma lib de Excel**. Leitor de .xlsx próprio (~200 linhas, `node:zlib` + XML) porque mantém o número como o texto gravado no arquivo ("97.12") e o domínio converte para inteiro sem float; `exceljs`/`xlsx` trariam dezenas de dependências (ou CDN, no caso do SheetJS) para ler 4 abas. Scripts rodam com o Node 24 direto (`node arquivo.ts`, remoção de tipos nativa), sem `tsx`; por isso arquivos importados pelos scripts usam extensão `.ts` nos imports (`cost.ts` → `./money.ts`). `money.ts` ganhou `scaledFromSheet` (gramas → mg, horas → micro-horas) |
+| D-19 | 2026-12-03 | CI no GitHub Actions (0.11): `actions/checkout` v7.0.1 e `actions/setup-node` v7.2.0 fixadas pelo hash do commit; matriz `ubuntu-latest` + `windows-latest` (repositório público, minutos grátis; garante a D-13 de scripts nos dois sistemas); `npm ci` + `npm run check` + `npm run build`. Sem dependência nova; o CI não usa `data/privado/` (testes do importador geram planilha falsa) |
+| D-20 | 2026-12-03 | Capacitor do 0.9: `@capacitor/core` e `@capacitor/android` 8.6.3 (dependências) e `@capacitor/cli` 8.6.3 (dev), a maior 8.x por semver (a 9.0.0 fica de fora, D-9). Sem plugins extras: barras do sistema e safe areas pelo SystemBars que já vem no core 8 (sem `@capacitor/status-bar`/`safe-area`), splash pelo tema `Theme.SplashScreen` do modelo (sem `@capacitor/splash-screen`). Ícone e splash gerados uma vez com `npx @capacitor/assets@4.0.0`, fora do `package.json`. Build exige **JDK 21** separado (Temurin): o JBR 25 do Android Studio atual não roda o Gradle 8.14.3 |
 
 ---
 
@@ -242,10 +246,11 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 
 Uma linha por sessão, mais recente no topo: `aaaa-mm-dd — o que foi feito — próximo passo`.
 
-- 2026-12-03 — 0.9 Capacitor 8.6.3 + APK debug (D-19) na sessão Local no Windows: Android Studio, JDK 21 e API 36
+- 2026-12-03 — 0.9 Capacitor 8.6.3 + APK debug (D-20) na sessão Local no Windows: Android Studio, JDK 21 e API 36
   instalados pelo Zocca; ícone, splash, safe areas e cor das barras por tema; `/design` conferida no S24 Ultra nos
-  3 temas — 0.11 CI
-
+  3 temas — esconder a `/design` e fechar a Fase 0
+- 2026-12-03 — 0.11 CI no GitHub Actions (D-19): check + build em Linux e Windows, plano aprovado pelo dono — 0.9
+  Capacitor no Windows
 - 2026-12-03 — 0.10 Importador da planilha (D-18): seed + pendências privados, mapas de materiais e de produtos
   propostos para aprovação. Feito sem aprovação prévia do plano (Zocca dormindo, pediu para seguir) — aprovação dos
   mapas pelo dono; 0.11 CI

@@ -101,7 +101,7 @@ pode existir depois só como apoio); React Native/Expo (perde Tailwind/CSS do si
 visual).
 
 Capacitor 8 exige Android Studio recente (Otter 2025.2.1+), **JDK 21** e compile/target SDK 36. O Android Studio de
-dez/2026 traz JBR 25, que o Gradle 8.14.3 do Capacitor 8 não roda: instalar o JDK 21 à parte (D-19). Android 15+ é
+dez/2026 traz JBR 25, que o Gradle 8.14.3 do Capacitor 8 não roda: instalar o JDK 21 à parte (D-20). Android 15+ é
 edge-to-edge: safe areas desde o início, pelas variáveis `--safe-*` de `index.css` (o Capacitor injeta os valores
 certos onde o `env(safe-area-inset-*)` do WebView falha).
 
