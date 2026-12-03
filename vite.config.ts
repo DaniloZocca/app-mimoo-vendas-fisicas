@@ -34,5 +34,7 @@ export default defineConfig({
       reporter: ['text'],
       thresholds: { branches: 100, functions: 100, lines: 100, statements: 100 },
     },
+    // O teste de contraste lê tokens.css como texto (?raw); sem isto o Vitest entrega CSS vazio.
+    css: { include: [/tokens\.css/] },
   },
 });
