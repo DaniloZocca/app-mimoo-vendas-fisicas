@@ -9,8 +9,8 @@ A especificação está em `CONTEXTO.md`.
 ## Estado atual
 
 - **Fase:** 0 — Fundamentos
-- **Último passo concluído:** 0.3 Pastas de `src/` com README
-- **Próximo passo:** 0.4 Design system (tokens, fontes locais, temas, componentes base, tela `/design`)
+- **Último passo concluído:** 0.5 Domínio `money` (o 0.4 Design system está no PR #4, aguardando merge)
+- **Próximo passo:** 0.6 Domínio `cost` (§7.2 — vetores Flor e Cobrinha)
 - **Bloqueios / aguardando o dono:** respostas P1–P6 (abaixo) antes do passo 0.10
 
 ---
@@ -77,8 +77,13 @@ Regras de coordenação:
       `main.tsx` seguem na raiz de `src/` até o 1.2 montar o composition root em `src/app/`.
 - [ ] 0.4 Design system: tokens, fontes locais, temas Padrão/Sol/Noite, `Button`, `ColorChip`, `ProductTile`, tela
       `/design` (dev) com tudo nos 3 temas. Logos de `assets/brand/` convertidos para WebP leve.
-- [ ] 0.5 Domínio `money` (§7.1).
-      *Lembrete:* remover o `--passWithNoTests` do script `test` neste passo (já haverá testes).
+- [x] 0.5 Domínio `money` (§7.1).
+      *Feito:* `src/domain/money.ts` com `Cents`, `Micro` e `BasisPoints` branded (só inteiros seguros, nunca
+      `-0`), `parseCents` (pt-BR e ponto decimal), `centsFromSheet`/`microFromSheet` (half-up sobre o texto que o
+      número mostra, sem conta em float), `microToCents` half-up simétrico com divisão inteira exata, aritmética que
+      falha no estouro e `formatBRL` feito à mão (NBSP igual ao Intl, sem depender do ICU do WebView). Testes
+      escritos antes, com os vetores do §7.1 literais. `test` sem `--passWithNoTests`; `check` roda
+      `test:coverage`, que exige 100% de ramos, linhas, funções e comandos em `src/domain/` (D-17).
 - [ ] 0.6 Domínio `cost` (§7.2 — vetores Flor e Cobrinha).
 - [ ] 0.7 Domínio `stock` (saldo, transferência, kit e rateio — §7.3–7.4).
 - [ ] 0.8 Domínio `pix` (BR Code + CRC16 — §7.6).
@@ -189,6 +194,7 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 | D-12 | 2026-12-02 | `CLAUDE.md`, `CONTEXTO.md`, `COORDENACAO.md` e `PROMPT-INICIAL.md` ficam fora do Prettier (`.prettierignore`): são mantidos à mão e o Prettier realinharia ~240 linhas de tabelas |
 | D-13 | 2026-12-02 | Passos até o 0.8 podem rodar em sessão na nuvem (Linux); o 0.9 em diante, em sessão Local no Windows. Todo script precisa funcionar nos dois ambientes |
 | D-14 | 2026-12-02 | Lint do 0.2: eslint 10.16.0, @eslint/js 10.0.1, typescript-eslint 8.74.0, eslint-plugin-react-hooks 7.1.1 (`recommended-latest`). Camadas com `no-restricted-imports` nativo (sem `eslint-plugin-boundaries`); sem `eslint-config-prettier` (as configs usadas não têm regras de formatação), `globals` e `react-refresh`. Config em `.js` para não exigir `jiti` |
+| D-17 | 2026-12-03 | Cobertura com `@vitest/coverage-v8` 5.1.2 (mesma versão do Vitest; é o provedor oficial e não instrumenta o código). `npm run check` chama `test:coverage`, com limite de 100% em ramos, linhas, funções e comandos de `src/domain/**` (critério da Fase 0). Só relatório em texto, nada gravado no repo. (D-15 e D-16 estão no PR do 0.4) |
 
 ---
 
@@ -196,6 +202,9 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 
 Uma linha por sessão, mais recente no topo: `aaaa-mm-dd — o que foi feito — próximo passo`.
 
+- 2026-12-03 — 0.5 Domínio `money` com testes primeiro (vetores do §7.1) e 100% de ramos exigido no `check`;
+  `--passWithNoTests` removido. Feito sem aprovação prévia do plano porque o Zocca pediu para seguir sozinho
+  enquanto dormia — 0.6 Domínio `cost`
 - 2026-12-02 — 0.3 READMEs de 3 linhas nas 7 pastas de `src/` com as regras de camada — 0.4 Design system
 - 2026-12-02 — 0.2 ESLint flat config com fronteiras de camada, `fetch` e relógio bloqueados, 48 testes das regras;
   lint no `check`; `.npmrc` engine-strict — 0.3 Pastas com README
