@@ -5,6 +5,7 @@ import { openBetterSqliteDb } from '../db/betterSqliteDb';
 import { migrate } from '../db/migrate';
 import type { SqlConnection } from '../db/serialDb';
 import { createSqlDeviceRepo } from './sqlDeviceRepo';
+import { insertRow } from './insertRow';
 import { createSqlSettingsRepo } from './sqlSettingsRepo';
 
 const DEVICE_ID = '01JE0000000000000000000001';
@@ -71,5 +72,16 @@ describe('SqlDeviceRepo', () => {
     await devices.insert(db, { id: DEVICE_ID, name: 'Velho', letter: 'B', role: 'helper' });
     await db.execute('UPDATE devices SET deleted_at = ? WHERE id = ?', [clock.nowIso(), DEVICE_ID]);
     expect(await devices.findById(db, DEVICE_ID)).toBeNull();
+  });
+});
+
+describe('insertRow', () => {
+  it('recusa identificador que não é nome simples de tabela/coluna', async () => {
+    await expect(insertRow(db, 'settings; DROP TABLE x', { key: 'a' })).rejects.toThrow(
+      /Identificador SQL inválido/,
+    );
+    await expect(insertRow(db, 'settings', { 'key) --': 'a' })).rejects.toThrow(
+      /Identificador SQL inválido/,
+    );
   });
 });

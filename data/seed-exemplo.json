@@ -1,0 +1,303 @@
+{
+  "format": "mimoo-pdv-seed",
+  "version": 1,
+  "source": {
+    "file": "seed-exemplo (fictício, sem dados da planilha)",
+    "sheets": []
+  },
+  "cost_settings": {
+    "kwh_price_micro": 880000,
+    "printer_kwh_per_hour_milli": 200,
+    "labor_per_hour_cents": 3000,
+    "default_margin_bp": 20000
+  },
+  "materials": [
+    {
+      "key": "pla-silk",
+      "name": "PLA Silk"
+    },
+    {
+      "key": "pla-matte",
+      "name": "PLA Matte"
+    },
+    {
+      "key": "petg",
+      "name": "PETG"
+    }
+  ],
+  "filaments": [
+    {
+      "key": "silk-tricolor-exemplo",
+      "material_key": "pla-silk",
+      "brand": "Marca Exemplo",
+      "color": "Silk Tricolor",
+      "price_per_kg_cents": 12000
+    },
+    {
+      "key": "matte-rosa-exemplo",
+      "material_key": "pla-matte",
+      "brand": "Marca Exemplo",
+      "color": "Rosa",
+      "price_per_kg_cents": 9000
+    },
+    {
+      "key": "matte-branco-exemplo",
+      "material_key": "pla-matte",
+      "brand": "Marca Exemplo",
+      "color": "Branco",
+      "price_per_kg_cents": 9000
+    },
+    {
+      "key": "petg-preto-exemplo",
+      "material_key": "petg",
+      "brand": "Marca Exemplo",
+      "color": "Preto",
+      "price_per_kg_cents": 10000
+    }
+  ],
+  "components": [
+    {
+      "key": "argola-exemplo",
+      "name": "Argola de chaveiro (exemplo)",
+      "kind": "part",
+      "unit_cost_micro": 350000
+    },
+    {
+      "key": "ima-exemplo",
+      "name": "Ímã (exemplo, sem custo)",
+      "kind": "part",
+      "unit_cost_micro": null
+    },
+    {
+      "key": "saquinho-exemplo",
+      "name": "Saquinho (exemplo)",
+      "kind": "packaging",
+      "unit_cost_micro": 200000
+    }
+  ],
+  "products": [
+    {
+      "code": "BR001",
+      "name": "Polvo Articulado (exemplo)",
+      "short_name": "Polvo",
+      "category": "Brinquedos",
+      "tags": [
+        "Articulado"
+      ],
+      "status": "active",
+      "sort_order": 0,
+      "note": ""
+    },
+    {
+      "code": "BR002",
+      "name": "Cobrinha Articulada (exemplo)",
+      "short_name": "Cobrinha",
+      "category": "Brinquedos",
+      "tags": [
+        "Articulado"
+      ],
+      "status": "active",
+      "sort_order": 1,
+      "note": ""
+    },
+    {
+      "code": "CH001",
+      "name": "Chaveiro Vaquinha (exemplo)",
+      "short_name": "Chaveiro Vaquinha",
+      "category": "Chaveiros",
+      "tags": [],
+      "status": "active",
+      "sort_order": 2,
+      "note": ""
+    },
+    {
+      "code": "MS001",
+      "name": "Palheta (exemplo)",
+      "short_name": "Palheta",
+      "category": "Música",
+      "tags": [],
+      "status": "active",
+      "sort_order": 3,
+      "note": ""
+    },
+    {
+      "code": "DC001",
+      "name": "Estrela Decorativa (exemplo)",
+      "short_name": "Estrela",
+      "category": "Decoração",
+      "tags": [
+        "Geek"
+      ],
+      "status": "active",
+      "sort_order": 4,
+      "note": "Sem preço de propósito: testa variante sem preço."
+    },
+    {
+      "code": "LT001",
+      "name": "Marcador de Livro (exemplo)",
+      "short_name": "Marcador",
+      "category": "Literatura",
+      "tags": [],
+      "status": "active",
+      "sort_order": 5,
+      "note": ""
+    }
+  ],
+  "variants": [
+    {
+      "sku": "BR001-P-SILKTRI",
+      "product_code": "BR001",
+      "size": "P",
+      "color_label": "Silk Tricolor",
+      "filament_key": "silk-tricolor-exemplo",
+      "weight_mg": 30000,
+      "print_seconds": 5400,
+      "assembly_minutes": 5,
+      "components": [],
+      "cost": null,
+      "margin_bp": null,
+      "suggested_price_cents": null,
+      "sale_price_cents": 2500
+    },
+    {
+      "sku": "BR001-G-SILKTRI",
+      "product_code": "BR001",
+      "size": "G",
+      "color_label": "Silk Tricolor",
+      "filament_key": "silk-tricolor-exemplo",
+      "weight_mg": 80000,
+      "print_seconds": 14400,
+      "assembly_minutes": 10,
+      "components": [],
+      "cost": null,
+      "margin_bp": null,
+      "suggested_price_cents": null,
+      "sale_price_cents": 4500
+    },
+    {
+      "sku": "BR002-ROSA",
+      "product_code": "BR002",
+      "size": null,
+      "color_label": "Rosa",
+      "filament_key": "matte-rosa-exemplo",
+      "weight_mg": 25000,
+      "print_seconds": 3600,
+      "assembly_minutes": 0,
+      "components": [],
+      "cost": null,
+      "margin_bp": null,
+      "suggested_price_cents": null,
+      "sale_price_cents": 2000
+    },
+    {
+      "sku": "BR002-BRANCO",
+      "product_code": "BR002",
+      "size": null,
+      "color_label": "Branco",
+      "filament_key": "matte-branco-exemplo",
+      "weight_mg": 25000,
+      "print_seconds": 3600,
+      "assembly_minutes": 0,
+      "components": [],
+      "cost": null,
+      "margin_bp": null,
+      "suggested_price_cents": null,
+      "sale_price_cents": 2000
+    },
+    {
+      "sku": "CH001",
+      "product_code": "CH001",
+      "size": null,
+      "color_label": "Branco",
+      "filament_key": "matte-branco-exemplo",
+      "weight_mg": 8000,
+      "print_seconds": 1800,
+      "assembly_minutes": 2,
+      "components": [
+        {
+          "component_key": "argola-exemplo",
+          "qty": 1
+        }
+      ],
+      "cost": null,
+      "margin_bp": null,
+      "suggested_price_cents": null,
+      "sale_price_cents": 1500
+    },
+    {
+      "sku": "MS001",
+      "product_code": "MS001",
+      "size": null,
+      "color_label": "Preto",
+      "filament_key": "petg-preto-exemplo",
+      "weight_mg": 2000,
+      "print_seconds": 600,
+      "assembly_minutes": 0,
+      "components": [],
+      "cost": null,
+      "margin_bp": null,
+      "suggested_price_cents": null,
+      "sale_price_cents": 500
+    },
+    {
+      "sku": "DC001",
+      "product_code": "DC001",
+      "size": null,
+      "color_label": null,
+      "filament_key": null,
+      "weight_mg": null,
+      "print_seconds": null,
+      "assembly_minutes": null,
+      "components": [],
+      "cost": null,
+      "margin_bp": null,
+      "suggested_price_cents": null,
+      "sale_price_cents": null
+    },
+    {
+      "sku": "LT001",
+      "product_code": "LT001",
+      "size": null,
+      "color_label": "Rosa",
+      "filament_key": "matte-rosa-exemplo",
+      "weight_mg": 6000,
+      "print_seconds": 1200,
+      "assembly_minutes": 0,
+      "components": [],
+      "cost": null,
+      "margin_bp": null,
+      "suggested_price_cents": null,
+      "sale_price_cents": 1000
+    }
+  ],
+  "stock": [
+    {
+      "sku": "BR001-P-SILKTRI",
+      "qty": 6
+    },
+    {
+      "sku": "BR001-G-SILKTRI",
+      "qty": 2
+    },
+    {
+      "sku": "BR002-ROSA",
+      "qty": 5
+    },
+    {
+      "sku": "BR002-BRANCO",
+      "qty": 1
+    },
+    {
+      "sku": "CH001",
+      "qty": 12
+    },
+    {
+      "sku": "MS001",
+      "qty": 20
+    },
+    {
+      "sku": "DC001",
+      "qty": 3
+    }
+  ]
+}
