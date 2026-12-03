@@ -1,6 +1,7 @@
 // Folha de baixo (CONTEXTO §8): variação, carrinho, aviso e cobrança. Ao alcance do polegar, com a
 // safe area embaixo. Entra deslizando (só transform, 120 ms); fundo escurecido sem blur.
-import { useEffect, useId, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
+import { createBackdropGuard } from './backdrop';
 
 export interface BottomSheetProps {
   readonly title: string;
@@ -12,6 +13,8 @@ export interface BottomSheetProps {
 
 export function BottomSheet({ title, onClose, children, footer }: BottomSheetProps) {
   const titleId = useId();
+  // O fundo só fecha com um toque que começou nele (backdrop.ts).
+  const [guard] = useState(createBackdropGuard);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
@@ -29,7 +32,12 @@ export function BottomSheet({ title, onClose, children, footer }: BottomSheetPro
         type="button"
         aria-label="Fechar"
         tabIndex={-1}
-        onClick={onClose}
+        onPointerDown={() => {
+          guard.pointerDown();
+        }}
+        onClick={() => {
+          if (guard.click()) onClose();
+        }}
         className="toque absolute inset-0 bg-tinta/60 transition-opacity duration-150 starting:opacity-0"
       />
       <section
