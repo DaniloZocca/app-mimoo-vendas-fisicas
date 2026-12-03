@@ -230,6 +230,13 @@ debug abre no celular; mapa de materiais **aprovado pelo dono**.
       *Pendente:* conferir no emulador/celular e medir "concluir < 300 ms" num Android de entrada (P6); vibração ao
       somar e concluir (§8) fica para o 1.12 junto do ajuste de desligar; kits na grade quando o 1.10 permitir
       criar kits (o seed não tem); o "Desfazer" do toast é o 1.7.
+      *Revisão do PR #17 (pedidos do Zocca):* ColorChip sem círculo quando a variante não tem cor; mapa nome da
+      cor → swatch proposto em `data/mapa-cores.json` (38 cores do mapa de materiais, `"aprovado": false`; P7);
+      card com faixa de foto de 64 px e "desde" na linha do preço: **6 cards inteiros acima da barra** em 360×800
+      nos 3 temas, mesmo com nomes de 2 linhas; no carrinho, desconto do item e da venda recolhidos atrás de
+      "Desconto"; botão "Tema: Padrão" (`Button` ganhou o tamanho `compact`, 56 px). Bug achado na conferência:
+      soltar o dedo depois do toque longo fechava a folha recém-aberta (click no fundo); o fundo agora só fecha com
+      toque que começou nele (`src/ui/backdrop.ts`, com teste).
 - [ ] 1.6 Pagamento (só registro, D-24): dinheiro com troco, Pix (conta, nasce "a conferir"), cartão débito/crédito
       (+parcelas, NSU), outro, dividir. Sem QR Pix.
 - [ ] 1.7 Desfazer (5 s) + histórico + estorno com motivo.
@@ -295,6 +302,7 @@ Depois: conferir Pix pendentes, fechar feira, exportar, backup, anotar o que tra
 | P4 | Chave Pix, nome (≤ 25) e cidade (≤ 15) do recebedor; conta bancária de cada forma de pagamento | |
 | P5 | Fontes e tokens oficiais do site: copiar o tema do `site-mimo` para alinhar o design? | Sim: tema do site em `docs/referencia-site/`, cores e fontes alinhadas no 0.4 (D-16) |
 | P6 | Aparelho de teste: modelo e versão do Android do celular que será usado nas feiras | Parcial: o S24 Ultra (SM-S928B, Android 16) do Zocca serve para os testes funcionais (0.9, "Banco pronto" do 1.2). Em 2026-12-03 o Zocca definiu que os testes de desempenho (0.9b e o ensaio de feira) serão no celular mais fraco que for usado na banca; falta saber qual é |
+| P7 | Cores do chip: aprovar `data/mapa-cores.json` (nome da cor → 1 a 3 cores; Silk Tricolor e os arco-íris marcados "confirmar") antes de o importador gravar o swatch no seed | |
 
 ---
 
