@@ -38,8 +38,8 @@ brinquedos articulados/fidget (polvo, cobra, T-Rex, dragões, estrela sensorial)
 - RF01 Grade de produtos com foto, nome curto, **chip de cor/material**, preço e **saldo** ("restam N").
 - RF02 Um toque = +1 unidade; produto com variações abre seletor (cor/material/tamanho) com botões grandes.
 - RF03 Carrinho: quantidade, desconto por item ou no total (motivo opcional), kits/combos.
-- RF04 Pagamento: **dinheiro** (troco), **Pix estático** gerado no app, **maquininha** (registro manual), **outro**;
-  vários pagamentos por venda.
+- RF04 Pagamento: o app **só registra** a forma (dinheiro com troco, Pix, cartão débito/crédito, outro), o valor e a
+  conta bancária; não recebe nem gera pagamento (D-24). Vários pagamentos por venda.
 - RF05 Concluir grava na hora; toast **Desfazer** por 5 s; depois só **estorno auditado** com motivo.
 - RF06 Origem do cliente opcional (Feira, WhatsApp, Instagram, Indicação…).
 
@@ -92,7 +92,7 @@ brinquedos articulados/fidget (polvo, cobra, T-Rex, dragões, estrela sensorial)
 | Dinheiro | inteiros: `Cents` e `Micro` (milionésimos de real) | sem erro de float |
 | Sync | protocolo próprio outbox → push/pull no **Laravel da Hostinger** (Fase 2) | motores prontos (PowerSync, Electric, Zero) não rodam em hospedagem compartilhada |
 | Vários celulares | **alocação de estoque por aparelho** + transferência por QR (Fase 3) | impossível vender a mesma unidade duas vezes |
-| Pagamentos | Pix estático gerado offline + maquininha avulsa com chip próprio | venda nunca depende de rede |
+| Pagamentos | o app só registra forma, valor e conta (D-24); maquininha avulsa com chip próprio | venda nunca depende de rede |
 | Repositório | separado do site | ciclo de release próprio, zero risco ao site |
 | Versões | Node **24 LTS**, Capacitor **8.x** (não o 9.0, lançado em 30/11/2026, até os plugins suportarem), TypeScript **6.0.x** (o `typescript-eslint` ainda exige TS < 6.1), demais na última estável com **versão exata** | builds reproduzíveis |
 
@@ -204,10 +204,13 @@ As mesmas tabelas existem no SQLite do celular e (Fase 2) no MariaDB do site.
 - `sales`: short_code (`V-{letra}-{seq:4}`, ex. `V-A-0042`), event_id, device_id, customer_origin, subtotal_cents,
   discount_cents, total_cents, discount_reason.
 - `sale_items`: sale_id, variant_id, bundle_id, qty, **unit_price_cents_snapshot**, **unit_cost_micro_snapshot**,
-  discount_cents.
-- `payments`: sale_id, method (`cash|pix_static|card_machine|other`), amount_cents, received_cents, change_cents,
-  bank_account (Itaú PF, Nubank PJ…), card_brand, installments, external_ref (txid/NSU), status
-  (`confirmed|pending_confirmation`). Confirmação de Pix = novo registro em `payment_confirmations`.
+  discount_cents. Em item de kit (`bundle_id` preenchido) o `discount_cents` é o **rateio do preço do kit** (preço
+  cheio × qty − parte do kit), não desconto concedido: relatórios separam pelo `bundle_id` (D-25).
+- `payments`: sale_id, method (`cash|pix_static|card_machine|other`; `pix_static` = Pix para a chave da loja, o app
+  não gera QR, D-24), card_type (`debit|credit`, obrigatório e só em `card_machine`, migration v2), amount_cents,
+  received_cents, change_cents, bank_account (Itaú PF, Nubank PJ…), card_brand, installments (só crédito),
+  external_ref (NSU), status (`confirmed|pending_confirmation`; Pix nasce pendente). Confirmação de Pix = novo
+  registro em `payment_confirmations`.
 - `sale_voids`: sale_id, reason (estorno não altera a venda; gera também movimentações `sale_void`).
 - `bundles` (kits): name, price_cents; `bundle_items`: bundle_id, variant_id, qty.
 - `cash_entries`: aporte/fundo de troco (type, amount_cents, bank_account, note).
@@ -254,13 +257,19 @@ O preço é decisão do dono; a tela mostra custo, sugerido, preço atual e marg
 - `subtotal = Σ(qty × preço − desconto do item)`; `total = subtotal − desconto da venda ≥ 0`.
 - **Soma dos pagamentos = total.** Dinheiro: recebido ≥ valor; troco = recebido − valor. Atalhos: R$ 10, 20, 50, 100,
   200 e "exato".
-- `short_code` incrementa na mesma transação da venda. Snapshot de preço e custo obrigatório em cada item.
+- `short_code` incrementa na mesma transação da venda (`V-A-0042`). Snapshot de preço e custo obrigatório em cada
+  item, lidos do banco na transação (preço vigente; custo pelo §7.2 com os custos vigentes).
+- Pix nasce `pending_confirmation` (só "a conferir" no fechamento, contra comprovante falso); dinheiro e cartão,
+  `confirmed`. Venda com total zero não tem pagamento.
+- Kit: item por componente com o `bundle_id`; desconto manual só fora do kit (no kit, use o desconto da venda).
+  Desconto concedido = desconto da venda + descontos de itens fora de kit.
 - **Desfazer** (5 s) não apaga: cria estorno "desfeita pelo operador". Depois, estorno pelo histórico com motivo (PIN
   no modo Banca). Estorno devolve o estoque ao mesmo local.
 
 ### 7.4 Estoque
-- Vender exige saldo ≥ qty no local do aparelho. Sem saldo: card desabilitado; "vender mesmo assim" só para o dono,
-  marcando **divergência** no fechamento.
+- Vender exige saldo ≥ qty no local do aparelho (local da feira; sem feira, o Ateliê). Sem saldo: card desabilitado;
+  "vender mesmo assim" só com sinal explícito e aparelho de papel dono, conferidos no caso de uso; a movimentação
+  `sale` sai com motivo "Vendido sem saldo", que marca a **divergência** no fechamento.
 - Kit: disponível = min(⌊saldo / qty⌋) dos componentes; baixa cada componente; preço rateado proporcional ao preço
   cheio, centavos que sobram no primeiro item; soma rateada = preço do kit (testar com 3 itens e preço indivisível).
 - Ajuste e perda exigem motivo. Transferência: qty > 0 e ≤ saldo da origem, par de movimentações na mesma transação.
@@ -270,7 +279,9 @@ Abrir (cria evento + local + alocação a partir do Ateliê) → durante (total,
 conferir) → fechar (levado, vendido, estornado, sobra por SKU, faturamento, CMV = Σ custo snapshot, lucro bruto,
 lucro líquido = bruto − banca − deslocamento, divergências; sobra volta ao Ateliê).
 
-### 7.6 Pix estático (BR Code, gerado offline)
+### 7.6 Pix estático (BR Code) — **fora da Fase 1** (D-24)
+O app não gera QR Pix na Fase 1: o comprador paga para a chave da loja (placa impressa) e o app só registra. O
+módulo `src/domain/pix.ts` (0.8) fica pronto e sem uso em tela; gerar o QR com valor é opcional na Fase 4.
 TLV EMV: `00`=`01` · `01`=`11` (estático) · `26` = { `00`=`br.gov.bcb.pix`, `01`=chave } · `52`=`0000` · `53`=`986`
 · `54`=valor com ponto e 2 casas (`37.50`) · `58`=`BR` · `59`=nome ≤ 25 sem acento · `60`=cidade ≤ 15 sem acento ·
 `62` = { `05`=txid ≤ 25 `[A-Za-z0-9]`, usar o short_code sem hífen (`VA0042`); fallback configurável `***` } ·
@@ -391,10 +402,11 @@ Relatórios, Ajustes, Backup, Sobre). Abre **direto em Vender**; sem login; logo
 ```
 Cobrar → [Dinheiro] [Pix] [Cartão] [Dividir]
  Dinheiro → teclado + R$10/20/50/100/200/exato → TROCO gigante → Concluir
- Pix      → QR em tela cheia, brilho máximo, valor gigante, chave copiável → "Recebi" | "Conferir depois"
+ Pix      → conta que recebe → Concluir (fica "a conferir" até o fechamento)
  Cartão   → débito/crédito (+parcelas) + NSU opcional → Concluir
  Dividir  → somar formas até fechar o total
 ```
+O app **não recebe nem gera pagamento** (D-24): registra forma, valor e conta bancária.
 Meta: venda de 1 item sem variação, dinheiro exato = **4 toques**. Ao concluir: vibração, toast verde
 "V-A-0042 · R$ 95,00 · Desfazer" (5 s), carrinho limpo, grade na mesma rolagem. Sem tela de sucesso.
 
@@ -415,14 +427,17 @@ Acessibilidade: foco roxo 3 px, rótulos em todos os botões, "manter tela ligad
 
 ## 10. Pagamentos
 
-- **Pix estático com valor** gerado no app (seção 7.6), custo zero e offline do lado do vendedor; o comprador
-  precisa de internet; a conferência é manual (app do banco ou extrato no fechamento).
+- O app **não recebe nem gera pagamento** (D-24): só registra a forma (dinheiro, Pix, cartão débito/crédito, outro),
+  o valor e a conta bancária.
+- **Pix** para a chave da loja (placa com QR estático **sem valor** impressa); nasce "a conferir" e a conferência é
+  manual (app do banco ou extrato no fechamento), contra comprovante falso. QR com valor gerado no app: opcional na
+  Fase 4 (seção 7.6).
 - **Cartão:** maquininha avulsa com chip próprio (ex.: Point Smart 2, Ton T3 Smart, Moderninha Smart 2); o app só
   registra método, valor e NSU. "Cartão offline" nas maquininhas brasileiras **não é garantido** — não planejar o
   caixa contando com isso.
 - **Dinheiro** com troco.
 - Integração Mercado Pago (Point em modo PDV / QR) exige sistema e terminal online → adaptador opcional na Fase 4.
-- Planos B/C: placa com QR Pix estático **sem valor** impressa; papel e caneta.
+- Plano B: papel e caneta.
 
 ## 11. Sync com o site (Fase 2 — não implementar antes)
 
