@@ -100,10 +100,11 @@ export function ProductTile({
             soldOut ? 'grayscale' : '',
           ].join(' ')}
         />
+        {/* Selo + contador cabem na faixa de 64 px com folga em cima e embaixo (pendência do 1.5). */}
         <span className="flex min-w-0 flex-1 flex-col items-end gap-1">
           <span
             className={[
-              'border-chunky-fino rounded-full px-2 py-0.5 whitespace-nowrap',
+              'border-chunky-fino rounded-full px-2 whitespace-nowrap',
               'font-display text-sm leading-tight font-semibold tabular-nums',
               BADGE_CLASS[level],
             ].join(' ')}
@@ -114,7 +115,7 @@ export function ProductTile({
             <span
               aria-hidden="true"
               className={[
-                'border-chunky-fino grid h-7 min-w-7 place-items-center rounded-full px-1.5',
+                'border-chunky-fino grid h-6 min-w-6 place-items-center rounded-full px-1.5',
                 'bg-roxo font-display text-base leading-none font-bold text-papel tabular-nums',
               ].join(' ')}
             >
