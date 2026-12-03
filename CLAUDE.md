@@ -28,9 +28,10 @@ registrada no `COORDENACAO.md`. Antes de adicionar qualquer dependência, justif
 ```bash
 npm run dev          # Vite em http://localhost:5173 (server.host: true para abrir no celular na mesma rede)
 npm run build        # typecheck + build de produção em dist/
-npm run check        # typecheck + lint + format:check + testes  ← obrigatório antes de todo commit
+npm run check        # typecheck + lint + format:check + testes com cobertura  ← obrigatório antes de todo commit
 npm run lint         # ESLint (typescript-eslint strict + react-hooks + fronteiras de camada)
 npm test             # Vitest
+npm run test:coverage # Vitest + cobertura (100% dos ramos de src/domain/, D-17)
 npm run format       # Prettier em tudo
 npm run android:sync # build + cap sync android            (criado no passo 0.9)
 npm run android:run  # build + instala no celular por USB  (criado no passo 0.9)

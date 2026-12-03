@@ -9,8 +9,8 @@ A especificação está em `CONTEXTO.md`.
 ## Estado atual
 
 - **Fase:** 0 — Fundamentos
-- **Último passo concluído:** 0.4 Design system Kawaii Chunky
-- **Próximo passo:** 0.5 Domínio `money` (§7.1)
+- **Último passo concluído:** 0.5 Domínio `money`
+- **Próximo passo:** 0.6 Domínio `cost` (§7.2 — vetores Flor e Cobrinha)
 - **Bloqueios / aguardando o dono:** respostas P1–P6 (abaixo) antes do passo 0.10
 
 ---
@@ -83,8 +83,13 @@ Regras de coordenação:
       15–29 KB. JS inicial 70 KB gzip.
       *Pendente antes da Fase 1:* esconder a `/design` (só em dev ou atrás do PIN). Ela fica no build até o 0.9
       porque o APK debug precisa abri-la.
-- [ ] 0.5 Domínio `money` (§7.1).
-      *Lembrete:* remover o `--passWithNoTests` do script `test` neste passo (já haverá testes).
+- [x] 0.5 Domínio `money` (§7.1).
+      *Feito:* `src/domain/money.ts` com `Cents`, `Micro` e `BasisPoints` branded (só inteiros seguros, nunca
+      `-0`), `parseCents` (pt-BR e ponto decimal), `centsFromSheet`/`microFromSheet` (half-up sobre o texto que o
+      número mostra, sem conta em float), `microToCents` half-up simétrico com divisão inteira exata, aritmética que
+      falha no estouro e `formatBRL` feito à mão (NBSP igual ao Intl, sem depender do ICU do WebView). Testes
+      escritos antes, com os vetores do §7.1 literais. `test` sem `--passWithNoTests`; `check` roda
+      `test:coverage`, que exige 100% de ramos, linhas, funções e comandos em `src/domain/` (D-17).
 - [ ] 0.6 Domínio `cost` (§7.2 — vetores Flor e Cobrinha).
 - [ ] 0.7 Domínio `stock` (saldo, transferência, kit e rateio — §7.3–7.4).
 - [ ] 0.8 Domínio `pix` (BR Code + CRC16 — §7.6).
@@ -197,6 +202,7 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 | D-14 | 2026-12-02 | Lint do 0.2: eslint 10.16.0, @eslint/js 10.0.1, typescript-eslint 8.74.0, eslint-plugin-react-hooks 7.1.1 (`recommended-latest`). Camadas com `no-restricted-imports` nativo (sem `eslint-plugin-boundaries`); sem `eslint-config-prettier` (as configs usadas não têm regras de formatação), `globals` e `react-refresh`. Config em `.js` para não exigir `jiti` |
 | D-15 | 2026-12-03 | Fontes locais `@fontsource-variable/fredoka` 5.3.0 e `@fontsource-variable/nunito` 5.3.0 (versão exata, CSS `wght`; o navegador só baixa o subconjunto latino). Logos convertidos para WebP uma vez com Pillow, sem `sharp` no projeto. Sem lib de rotas: `#/design` por hash. Ícones (Lucide) só quando surgir o IconButton |
 | D-16 | 2026-12-03 | Cores e fontes do app seguem o tema do site (`docs/referencia-site/`): roxo `#7C3AED`, rosa `#FF85B2`, tinta `#18181B`, ok `#34D399`, alerta `#FBBF24`, fundo Padrão `#FAFAFE`. Mantidos do CONTEXTO: borda 3 px (o site usa 2 px), raios 20/14 px, erro `#FF6B6B` e o tema Noite `#121019`. Os logos ficam com o roxo original (não recolorir). Texto sempre tinta fora do roxo (o app não copia o texto branco sobre rosa do site) |
+| D-17 | 2026-12-03 | Cobertura com `@vitest/coverage-v8` 5.1.2 (mesma versão do Vitest; é o provedor oficial e não instrumenta o código). `npm run check` chama `test:coverage`, com limite de 100% em ramos, linhas, funções e comandos de `src/domain/**` (critério da Fase 0). Só relatório em texto, nada gravado no repo. |
 
 ---
 
@@ -204,6 +210,9 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 
 Uma linha por sessão, mais recente no topo: `aaaa-mm-dd — o que foi feito — próximo passo`.
 
+- 2026-12-03 — 0.5 Domínio `money` com testes primeiro (vetores do §7.1) e 100% de ramos exigido no `check`;
+  `--passWithNoTests` removido. Feito sem aprovação prévia do plano porque o Zocca pediu para seguir sozinho
+  enquanto dormia — 0.6 Domínio `cost`
 - 2026-12-03 — 0.4 Design system: tokens alinhados ao site, fontes locais, temas Padrão/Sol/Noite, Button, ColorChip,
   ProductTile, `/design`, logos WebP e teste de contraste nos 3 temas — 0.5 Domínio `money`
 - 2026-12-02 — 0.3 READMEs de 3 linhas nas 7 pastas de `src/` com as regras de camada — 0.4 Design system
