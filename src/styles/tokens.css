@@ -1,0 +1,122 @@
+/*
+ * Tokens do design system "Kawaii Chunky" (CONTEXTO §8).
+ * Cores e fontes alinhadas ao tema do site (docs/referencia-site/, decisão D-16).
+ * Único lugar do app com hex: componentes usam só as classes geradas (bg-roxo, text-texto, shadow-chunky...).
+ * O teste src/styles/contrast.test.ts lê este arquivo: ao mudar uma cor, rode `npm test`.
+ */
+
+@theme {
+  /* Paleta (valores fixos, iguais em todos os temas) */
+  --color-roxo: #7c3aed;
+  --color-roxo-escuro: #6d28d9;
+  --color-roxo-claro: #f3e8ff;
+  --color-rosa: #ff85b2;
+  --color-rosa-claro: #fff0f6;
+  --color-tinta: #18181b;
+  --color-tinta-suave: #52525b;
+  --color-papel: #ffffff;
+  --color-cinza: #e4e4e7;
+  --color-ok: #34d399;
+  --color-alerta: #fbbf24;
+  --color-erro: #ff6b6b;
+  --color-claro: #fafafe;
+  --color-noite: #121019;
+  --color-noite-texto-suave: #d4d4d8;
+
+  --font-display: 'Fredoka Variable', ui-rounded, system-ui, sans-serif;
+  --font-body: 'Nunito Variable', ui-rounded, system-ui, sans-serif;
+
+  --radius-chunky: 1.25rem;
+  --radius-chunky-sm: 0.875rem;
+
+  --spacing-toque-min: 3rem;
+  --spacing-toque: 3.5rem;
+  --spacing-toque-lg: 4rem;
+
+  --ease-chunky: cubic-bezier(0, 0, 0.2, 1);
+}
+
+/*
+ * Temas: variáveis semânticas trocadas por [data-tema] no <html> (1 toque).
+ * Cada variável aponta para um token da paleta com var(--color-...): o teste de contraste depende desse formato.
+ */
+:root,
+[data-tema='padrao'] {
+  --fundo: var(--color-claro);
+  --texto: var(--color-tinta);
+  --texto-suave: var(--color-tinta-suave);
+  --borda: var(--color-tinta);
+  --sombra: var(--color-tinta);
+  --foco: var(--color-roxo);
+  --espessura-borda: 3px;
+}
+
+[data-tema='sol'] {
+  --fundo: var(--color-papel);
+  --texto: var(--color-tinta);
+  --texto-suave: var(--color-tinta);
+  --borda: var(--color-tinta);
+  --sombra: var(--color-tinta);
+  --foco: var(--color-roxo);
+  --espessura-borda: 4px;
+}
+
+[data-tema='noite'] {
+  --fundo: var(--color-noite);
+  --texto: var(--color-papel);
+  --texto-suave: var(--color-noite-texto-suave);
+  --borda: var(--color-tinta);
+  --sombra: var(--color-rosa);
+  --foco: var(--color-rosa);
+  --espessura-borda: 3px;
+}
+
+/* Tokens que dependem do tema: "inline" resolve a variável no próprio elemento. */
+@theme inline {
+  --color-fundo: var(--fundo);
+  --color-texto: var(--texto);
+  --color-texto-suave: var(--texto-suave);
+  --color-borda: var(--borda);
+  --color-foco: var(--foco);
+  --shadow-chunky: 4px 4px 0 0 var(--sombra);
+  --shadow-chunky-sm: 2px 2px 0 0 var(--sombra);
+}
+
+/* Contorno chunky: 3 px (4 px no Sol), sempre na cor de borda do tema. */
+@utility border-chunky {
+  border: var(--espessura-borda) solid var(--borda);
+}
+
+/* Contorno fino para chips e badges dentro de cards. */
+@utility border-chunky-fino {
+  border: 2px solid var(--color-tinta);
+}
+
+/*
+ * Alvo de toque: sem flash azul do Android, sem atraso de duplo toque, sem seleção de texto.
+ * Pressionar = desce 3 px e a sombra encolhe (80 ms, só transform).
+ */
+@utility toque {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@utility pressiona {
+  /* Só transform anima; a sombra troca na hora (CLAUDE.md: animar só transform/opacity). */
+  transition: transform 80ms var(--ease-chunky);
+
+  &:active:not(:disabled) {
+    transform: translate(3px, 3px);
+    box-shadow: 1px 1px 0 0 var(--sombra);
+  }
+}
+
+@utility foco-chunky {
+  &:focus-visible {
+    outline: 3px solid var(--foco);
+    outline-offset: 3px;
+  }
+}
