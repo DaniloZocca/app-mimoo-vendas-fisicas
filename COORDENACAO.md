@@ -98,8 +98,15 @@ Regras de coordenação:
       `npm view @capacitor/core@8 version` lista fora de ordem, então conferir ordenando por semver (ex.:
       `npm view @capacitor/core versions --json` e pegar a maior `8.x.y`). Criar aqui os scripts `android:sync` e
       `android:run`.
-- [ ] 0.10 Importador da planilha (`scripts/`, Node + Zod) lendo `data/privado/*.xlsx` → seed do schema novo +
+- [x] 0.10 Importador da planilha (`scripts/`, Node + Zod) lendo `data/privado/*.xlsx` → seed do schema novo +
       `data/mapa-materiais.json` proposto + lista de pendências para o dono.
+      *Feito:* `npm run importar:planilha` (`scripts/importar-planilha/`) lê só Catálogo, Precificação, Estoque e
+      Configurações; Vendas, Financeiro (retiradas PF, alimentação), Orçamento e Dashboard ficam de fora por
+      construção. Leitor de .xlsx próprio que mantém os números como texto (D-18); custos com o domínio `cost`
+      (Flor 1.239.360 e Cobrinha 3.981.210 batem). Gera `data/privado/seed.json` (validado com Zod) e
+      `data/privado/pendencias.md`. Propostas versionadas, sem valores em dinheiro: `data/mapa-materiais.json` (P2) e
+      `data/mapa-produtos.json` (linhas da Precificação/Estoque → produto do Catálogo ou novo com código
+      provisório). **Falta a aprovação do dono nos dois mapas** (`"aprovado": true`).
 - [ ] 0.11 CI no GitHub Actions: `npm ci` + `npm run check` em push/PR.
 
 **Pronto quando:** CI verde; 100% dos ramos de `src/domain/` testados; Flor e Cobrinha batem com a planilha; APK
@@ -171,7 +178,7 @@ Depois: conferir Pix pendentes, fechar feira, exportar, backup, anotar o que tra
 | # | Pergunta | Resposta |
 |---|---|---|
 | P1 | A embalagem entra no custo de cada peça? (a planilha não soma; o app propõe somar) | |
-| P2 | Mapa material → filamento: aprovar o arquivo gerado no passo 0.10 | |
+| P2 | Mapa material → filamento: aprovar o arquivo gerado no passo 0.10 | Proposta em `data/mapa-materiais.json` (e `data/mapa-produtos.json`), aguardando |
 | P3 | Quais produtos têm variações reais (cor, material, tamanho) e quantas unidades de cada? | |
 | P4 | Chave Pix, nome (≤ 25) e cidade (≤ 15) do recebedor; conta bancária de cada forma de pagamento | |
 | P5 | Fontes e tokens oficiais do site: copiar o tema do `site-mimo` para alinhar o design? | |
@@ -199,6 +206,7 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 | D-12 | 2026-12-02 | `CLAUDE.md`, `CONTEXTO.md`, `COORDENACAO.md` e `PROMPT-INICIAL.md` ficam fora do Prettier (`.prettierignore`): são mantidos à mão e o Prettier realinharia ~240 linhas de tabelas |
 | D-13 | 2026-12-02 | Passos até o 0.8 podem rodar em sessão na nuvem (Linux); o 0.9 em diante, em sessão Local no Windows. Todo script precisa funcionar nos dois ambientes |
 | D-14 | 2026-12-02 | Lint do 0.2: eslint 10.16.0, @eslint/js 10.0.1, typescript-eslint 8.74.0, eslint-plugin-react-hooks 7.1.1 (`recommended-latest`). Camadas com `no-restricted-imports` nativo (sem `eslint-plugin-boundaries`); sem `eslint-config-prettier` (as configs usadas não têm regras de formatação), `globals` e `react-refresh`. Config em `.js` para não exigir `jiti` |
+| D-18 | 2026-12-03 | Importador da planilha (0.10): `zod` 4.6.7 (já no stack) e **nenhuma lib de Excel**. Leitor de .xlsx próprio (~200 linhas, `node:zlib` + XML) porque mantém o número como o texto gravado no arquivo ("97.12") e o domínio converte para inteiro sem float; `exceljs`/`xlsx` trariam dezenas de dependências (ou CDN, no caso do SheetJS) para ler 4 abas. Scripts rodam com o Node 24 direto (`node arquivo.ts`, remoção de tipos nativa), sem `tsx`; por isso arquivos importados pelos scripts usam extensão `.ts` nos imports (`cost.ts` → `./money.ts`). `money.ts` ganhou `scaledFromSheet` (gramas → mg, horas → micro-horas) |
 | D-17 | 2026-12-03 | Cobertura com `@vitest/coverage-v8` 5.1.2 (mesma versão do Vitest; é o provedor oficial e não instrumenta o código). `npm run check` chama `test:coverage`, com limite de 100% em ramos, linhas, funções e comandos de `src/domain/**` (critério da Fase 0). Só relatório em texto, nada gravado no repo. (D-15 e D-16 estão no PR do 0.4) |
 
 ---
@@ -206,6 +214,10 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 ## Diário de sessões
 
 Uma linha por sessão, mais recente no topo: `aaaa-mm-dd — o que foi feito — próximo passo`.
+
+- 2026-12-03 — 0.10 Importador da planilha (D-18): seed + pendências privados, mapas de materiais e de produtos
+  propostos para aprovação. Feito sem aprovação prévia do plano (Zocca dormindo, pediu para seguir) — aprovação dos
+  mapas pelo dono; 0.11 CI
 
 - 2026-12-03 — 0.6 Domínio `cost` com testes primeiro (Flor e Cobrinha), preço sugerido e margem real; 100% de
   cobertura mantida. Seguiu sem aprovação prévia do plano (Zocca dormindo, pediu para continuar) — 0.7 Domínio `stock`
