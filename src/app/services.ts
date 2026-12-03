@@ -16,6 +16,13 @@ import {
   type RegisterSaleResult,
 } from '@/application/sales/registerSale';
 import { loadSellGrid, type SellGrid } from '@/application/sales/loadSellGrid';
+import {
+  loadSaleDetail,
+  loadSalesDay,
+  type SaleDetail,
+  type SalesDay,
+} from '@/application/sales/salesHistory';
+import { voidSale, type VoidSaleCommand, type VoidSaleResult } from '@/application/sales/voidSale';
 import { ensureDevice } from '@/application/device/ensureDevice';
 import {
   loadPaymentAccounts,
@@ -46,6 +53,11 @@ export interface AppServices {
   readonly sales: SalesRepo;
   /** Caso de uso do 1.4: registra a venda numa transação (D-25). */
   readonly registerSale: (cmd: RegisterSaleCommand) => Promise<RegisterSaleResult>;
+  /** Caso de uso do 1.7: estorno (Desfazer do toast ou histórico), só registros novos. */
+  readonly voidSale: (cmd: VoidSaleCommand) => Promise<VoidSaleResult>;
+  /** Histórico (1.7): vendas de um dia no fuso do aparelho (0 = hoje, −1 = ontem…). */
+  readonly loadSalesDay: (daysBack: number) => Promise<SalesDay>;
+  readonly loadSaleDetail: (saleId: string) => Promise<SaleDetail | null>;
   /** Leitura da tela Vender (1.5): produtos, preço vigente e saldo no local da venda. */
   readonly loadSellGrid: () => Promise<SellGrid>;
   /** Contas bancárias do pagamento e a última usada em cada forma (1.6, D-28). */
@@ -110,6 +122,9 @@ export async function createServices(
         },
         cmd,
       ),
+    voidSale: (cmd) => voidSale({ db: connection, clock, idGen, outbox, sales, stock }, cmd),
+    loadSalesDay: (daysBack) => loadSalesDay({ db: connection, clock, sales }, daysBack),
+    loadSaleDetail: (saleId) => loadSaleDetail({ db: connection, clock, sales }, saleId),
     loadSellGrid: () => loadSellGrid({ db: connection, clock, catalog, stock }),
     loadPaymentAccounts: () => loadPaymentAccounts({ db: connection, settings }),
     saveBankAccount: (input) => saveBankAccount({ db: connection, settings, idGen }, input),

@@ -72,4 +72,17 @@ describe('useCartStore', () => {
     store.clear();
     expect(useCartStore.getState().cart.lines).toEqual([]);
   });
+
+  it('restore devolve o carrinho inteiro como estava (Desfazer, 1.7)', () => {
+    const a = product('A');
+    const variant = a.variants[0];
+    if (variant === undefined) throw new Error('fixture');
+    const store = useCartStore.getState();
+    store.add(a, variant, 2, false);
+    store.setSaleDiscount(cents(50), 'amigo');
+    const saved = useCartStore.getState().cart;
+    store.clear();
+    store.restore(saved);
+    expect(useCartStore.getState().cart).toBe(saved);
+  });
 });

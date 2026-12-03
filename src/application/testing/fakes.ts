@@ -2,12 +2,18 @@
 import type { Clock } from '../ports/Clock';
 import type { IdGen } from '../ports/IdGen';
 
-/** Relógio parado num instante; `advance` anda em ms. */
+/** Relógio parado num instante; `advance` anda em ms. Fuso fixo (padrão UTC; São Paulo = −180). */
 export class ManualClock implements Clock {
   private ms: number;
+  private readonly offsetMinutes: number;
 
-  constructor(iso = '2026-12-03T12:00:00.000Z') {
+  constructor(iso = '2026-12-03T12:00:00.000Z', offsetMinutes = 0) {
     this.ms = Date.parse(iso);
+    this.offsetMinutes = offsetMinutes;
+  }
+
+  offsetMinutesAt(): number {
+    return this.offsetMinutes;
   }
 
   nowIso(): string {

@@ -9,8 +9,8 @@ A especificação está em `CONTEXTO.md`.
 ## Estado atual
 
 - **Fase:** 1 — MVP offline, 1 celular (Fase 0 fechada em 2026-12-03)
-- **Último passo concluído:** 1.6 Pagamento (dinheiro com troco, Pix, cartão, outro, dividir, contas bancárias)
-- **Próximo passo:** 1.7 Desfazer (5 s) + histórico + estorno
+- **Último passo concluído:** 1.7 Desfazer (5 s) + histórico + estorno com motivo
+- **Próximo passo:** 1.8 Feira (abrir, levar estoque, painel do dia, fechar)
 - **Bloqueios / aguardando o dono:** respostas P1, P3, P4, P6, P7 e P8
 
 ---
@@ -263,7 +263,23 @@ debug abre no celular; mapa de materiais **aprovado pelo dono**.
       *Pendente:* repetir a memória da última conta com 2 contas cadastradas; bandeira do cartão (`card_brand`) sem
       campo na tela (coluna mantida); no card do 1.5 o selo "restam N" encosta na borda de cima quando o contador
       do carrinho aparece; desligar o log verbose do plugin de SQLite no release (já anotado no 1.2).
-- [ ] 1.7 Desfazer (5 s) + histórico + estorno com motivo.
+- [x] 1.7 Desfazer (5 s) + histórico + estorno com motivo.
+      *Feito:* domínio `saleVoid` (motivo obrigatório até 120 caracteres, "Desfeita pelo operador", Pix de venda
+      estornada fora do "a conferir") e `localTime` (dia e hora no fuso do aparelho); `Clock.offsetMinutesAt`.
+      Caso de uso `voidSale` numa transação, só INSERT: `sale_voids` + movimentações `sale_void` montadas do
+      livro-razão da própria venda (devolve ao mesmo local, inclusive venda sem saldo e componentes de kit) +
+      outbox; venda inexistente, já estornada (toque duplo) e motivo inválido são recusados sem gravar.
+      `sale_voids.sale_id` já era `UNIQUE` desde a v1 (teste novo confirma a recusa no banco), sem migration.
+      Telas: toast com **Desfazer** (56 px, 5 s; o carrinho volta só se o atual estiver vazio, senão "V-A-0042
+      desfeita (carrinho atual mantido)"); contador "N vendas ›" no topo de Vender abre `#/vendas` (lazy): vendas
+      do dia local, dia anterior/próximo, total, Pix a conferir e estornadas; detalhe com itens, pagamentos e
+      Estornar com motivo pronto ou "Outro". Conferido no Chromium em 360×800 nos 3 temas: Desfazer = **1 toque**,
+      estorno pelo histórico = **4 toques** (contador → venda → motivo → Estornar). JS inicial 115 KB gzip (era 112).
+      De carona (commits separados): selo "restam N" com folga quando aparece o contador do carrinho; memória da
+      última conta repetida no navegador com 2 contas (Pix e Cartão separados, troca certa).
+      *Pendente:* conferir no emulador (Desfazer, estorno, contador e a última conta com 2 contas depois de
+      reabrir o app); PIN do dono no estorno no modo Banca (1.10); o fechamento (1.8) tira as estornadas do
+      esperado em caixa; o CSV (1.11) usa `localParts` para a data (mesmo critério do histórico).
 - [ ] 1.8 **Feira**: abrir, levar estoque, painel do dia, fechar (resumo, divergências, sobra volta ao Ateliê).
 - [ ] 1.9 **Estoque**: entrada de produção, ajuste, perda, histórico por SKU.
 - [ ] 1.10 **Preços e custos** (dono) + PIN + **modo Banca**.
@@ -364,6 +380,7 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 | D-26 | 2026-12-03 | Substitui a regra "só o dono vende mesmo assim" (CONTEXTO §7.4, D-25), a pedido do dono: sem saldo, a tela mostra o aviso "Vender mesmo assim?" com Sim/Não e o "Sim" basta, em qualquer aparelho (o caso de uso não confere o papel). Continua valendo: sem o "Sim" a venda é recusada e a movimentação vendida sem saldo leva "Vendido sem saldo" (divergência no fechamento); vale também para kit e venda com desconto. **No 1.10 (modo Banca) o "Sim" vai exigir o PIN do dono** (pedido do dono no 1.5) |
 | D-27 | 2026-12-03 | Tela Vender (1.5): `@tanstack/react-query` 5.108.4 e `zustand` 5.1.0 (dependências, já previstas no stack do §4) e **React Compiler** ligado no build (`babel-plugin-react-compiler` 1.0.0 pelo `reactCompilerPreset` do `@vitejs/plugin-react` 6.3.0 com `@rolldown/plugin-babel` 0.3.2, `@babel/core` 7.29.17 e `@types/babel__core` 7.20.5, só dev). Query com `networkMode: 'always'` (no padrão a biblioteca pausa consultas sem rede, e o app roda em modo avião), `staleTime: Infinity` e sem novas tentativas: quem grava invalida. Zustand só para o carrinho (memória; nada em `localStorage`), um seletor por card. Sem lib de ícones ainda: botões com texto. JS inicial 83 → 106 KB gzip |
 | D-28 | 2026-12-03 | Pagamento (1.6): contas bancárias em `settings.bank_accounts` (JSON) com **id estável** (IdGen) e ativa/inativa; nunca apagar, só desativar. Valem para Pix, Cartão e/ou Outro (dinheiro vai para o caixa). O pagamento grava o **nome da conta na hora** em `payments.bank_account` (coluna "Banco" do CSV), então renomear não muda vendas antigas. A última conta de cada forma fica em `settings.last_bank_accounts` e é pré-marcada (se ainda ativa; senão a única da forma). Leitura tolerante, sem Zod no caminho da venda (JSON quebrado = lista vazia; venda nunca trava por configuração). Id da venda gerado ao abrir a folha Cobrar e passado ao `registerSale` (`saleId`); id repetido é recusado sem gravar. Teclado próprio estilo maquininha. Sem dependência nova |
+| D-29 | 2026-12-03 | Estorno (1.7): sem migration (`sale_voids.sale_id` já é `UNIQUE` e os gatilhos append-only são da v1). Movimentações do estorno com `ref_type = 'sale_void'`, `ref_id` = id do estorno e o motivo em `reason`; quantidades lidas das movimentações `sale` da venda, não do carrinho. "Desfazer" = estorno com "Desfeita pelo operador"; o carrinho só volta se o atual estiver vazio (pedido do dono). **Dia local:** a porta `Clock` ganhou `offsetMinutesAt(iso)` (fuso do aparelho, minutos a leste de UTC); gravar continua em UTC e "vendas do dia", a hora mostrada e a data do CSV (1.11) usam `localParts`/`localDayRange` do domínio (venda às 22:30 em São Paulo é do dia local). Pix de venda estornada sai do "a conferir" (`isPixToCheck`). Histórico em `#/vendas` aberto pelo contador do cabeçalho (até a aba Feira no 1.8). Sem dependência nova |
 | D-20 | 2026-12-03 | Capacitor do 0.9: `@capacitor/core` e `@capacitor/android` 8.6.3 (dependências) e `@capacitor/cli` 8.6.3 (dev), a maior 8.x por semver (a 9.0.0 fica de fora, D-9). Sem plugins extras: barras do sistema e safe areas pelo SystemBars que já vem no core 8 (sem `@capacitor/status-bar`/`safe-area`), splash pelo tema `Theme.SplashScreen` do modelo (sem `@capacitor/splash-screen`). Ícone e splash gerados uma vez com `npx @capacitor/assets@4.0.0`, fora do `package.json`. Build exige **JDK 21** separado (Temurin): o JBR 25 do Android Studio atual não roda o Gradle 8.14.3 |
 
 ---
@@ -371,6 +388,10 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 ## Diário de sessões
 
 Uma linha por sessão, mais recente no topo: `aaaa-mm-dd — o que foi feito — próximo passo`.
+
+- 2026-12-03 — 1.7 Desfazer no toast, histórico do dia (fuso do aparelho) e estorno com motivo (D-29); plano
+  aprovado pelo Zocca com 5 ajustes (UNIQUE no banco confirmado com teste; carrinho só volta se o atual estiver
+  vazio; dia local com teste às 22:30; Pix estornado fora do "a conferir"; caronas em commits separados) — 1.8 Feira
 
 - 2026-12-03 — 1.6 Pagamento: Dinheiro (exato, notas, teclado, troco), Pix a conferir, Cartão débito/crédito com
   parcelas e NSU, Outro, Dividir; contas bancárias em Ajustes (D-28); Concluir à prova de toque duplo. Plano

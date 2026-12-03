@@ -33,6 +33,8 @@ export interface StockRepo {
   balance(db: Db, variantId: string, locationId: string): Promise<number>;
   /** Saldo de todas as variantes com movimentação no local (um `GROUP BY`). */
   balancesAt(db: Db, locationId: string): Promise<Map<string, number>>;
+  /** Movimentações de um documento (ex.: a baixa `sale` de uma venda), na ordem gravada. */
+  listMovementsByRef(db: Db, refType: string, refId: string): Promise<StockMovementRow[]>;
   insertWarehouse(db: Db, row: WarehouseRow): Promise<WarehouseRow & Stamped>;
   /** Movimentação é evento: grava só created_at (não tem updated_at). */
   insertMovement(
