@@ -1,12 +1,14 @@
 import { fileURLToPath, URL } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
-import react from '@vitejs/plugin-react';
+import babel from '@rolldown/plugin-babel';
+import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   // Caminhos relativos: o build roda dentro do WebView do Capacitor (file/https local).
   base: './',
-  plugins: [react(), tailwindcss()],
+  // React Compiler (D-27): memoiza componentes e hooks sozinho; um toque redesenha só o que mudou.
+  plugins: [react(), babel({ presets: [reactCompilerPreset()] }), tailwindcss()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
