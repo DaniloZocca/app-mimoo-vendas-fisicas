@@ -2,6 +2,7 @@
 // monta os componentes duas vezes em dev; a promessa fica guardada aqui).
 import { systemClock } from '@/infra/clock/systemClock';
 import { createUlidIdGen } from '@/infra/clock/ulidIdGen';
+import { applyTheme, THEMES, type Theme } from '@/ui/theme';
 import { openDatabase, type DatabaseKind } from './openDatabase';
 import type { DevSeedSource } from './devSeed';
 import { createServices, type AppServices } from './services';
@@ -11,6 +12,12 @@ export interface BootResult {
   readonly databaseKind: DatabaseKind;
   /** Só no `npm run dev` com o banco em memória: de onde veio o catálogo importado na abertura. */
   readonly devSeed: DevSeedSource | null;
+  /** Tema salvo em `settings` (Padrão se nunca escolhido), já aplicado no `<html>`. */
+  readonly theme: Theme;
+}
+
+function isTheme(value: string | null): value is Theme {
+  return THEMES.some((t) => t === value);
 }
 
 async function boot(): Promise<BootResult> {
@@ -25,7 +32,10 @@ async function boot(): Promise<BootResult> {
     const { importDevSeed } = await import('./devSeed');
     devSeed = (await importDevSeed(services.importSeed)).source;
   }
-  return { services, databaseKind: kind, devSeed };
+  const saved = await services.loadTheme();
+  const theme: Theme = isTheme(saved) ? saved : 'padrao';
+  applyTheme(theme);
+  return { services, databaseKind: kind, devSeed, theme };
 }
 
 let pending: Promise<BootResult> | null = null;

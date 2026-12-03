@@ -15,6 +15,7 @@ import {
   type RegisterSaleCommand,
   type RegisterSaleResult,
 } from '@/application/sales/registerSale';
+import { loadSellGrid, type SellGrid } from '@/application/sales/loadSellGrid';
 import { ensureDevice } from '@/application/device/ensureDevice';
 import { migrate } from '@/infra/db/migrate';
 import type { SqlConnection } from '@/infra/db/serialDb';
@@ -37,6 +38,11 @@ export interface AppServices {
   readonly sales: SalesRepo;
   /** Caso de uso do 1.4: registra a venda numa transação (D-25). */
   readonly registerSale: (cmd: RegisterSaleCommand) => Promise<RegisterSaleResult>;
+  /** Leitura da tela Vender (1.5): produtos, preço vigente e saldo no local da venda. */
+  readonly loadSellGrid: () => Promise<SellGrid>;
+  /** Tema salvo em `settings.theme` (texto cru; quem valida é a tela). */
+  readonly loadTheme: () => Promise<string | null>;
+  readonly saveTheme: (theme: string) => Promise<void>;
   /** Caso de uso do 1.3: grava o seed do catálogo (validado com Zod) num banco sem produtos. */
   readonly importSeed: (input: unknown) => Promise<ImportSeedResult>;
   /** Este aparelho (criado na primeira abertura: letra A, dono). */
@@ -90,6 +96,9 @@ export async function createServices(
         },
         cmd,
       ),
+    loadSellGrid: () => loadSellGrid({ db: connection, clock, catalog, stock }),
+    loadTheme: () => settings.get(connection, 'theme'),
+    saveTheme: (theme) => settings.set(connection, 'theme', theme),
     // Sob demanda: o Zod do schema (~25 KB gzip) fica fora do JS inicial (só Ajustes e o dev usam).
     importSeed: async (input) => {
       const { importSeed } = await import('@/application/catalog/importSeed');

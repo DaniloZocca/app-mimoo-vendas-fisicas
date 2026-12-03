@@ -85,7 +85,7 @@ brinquedos articulados/fidget (polvo, cobra, T-Rex, dragões, estrela sensorial)
 |---|---|---|
 | App | **Capacitor 8.x** (APK Android, API 24+) + **React 19 + Vite + TypeScript strict + Tailwind v4** | mesmo stack e visual do site; SQLite nativo não é apagado como o armazenamento de PWA; acesso a plugins nativos (câmera, haptics, impressora Bluetooth clássica) |
 | Banco local | **SQLite nativo** (`@capacitor-community/sqlite` 8.x) atrás da interface `Db`; testes com `better-sqlite3` em memória, mesmo SQL e mesmas migrations | durável, transacional, testável sem emulador |
-| Estado | TanStack Query (leitura do SQLite) + Zustand só para UI efêmera (carrinho) | banco é a fonte única |
+| Estado | TanStack Query (leitura do SQLite, `networkMode: 'always'`) + Zustand só para UI efêmera (carrinho) + React Compiler (D-27) | banco é a fonte única; um toque redesenha só o card e a barra |
 | Validação | Zod em toda entrada externa (planilha, CSV, QR, API) | |
 | Testes | Vitest (unit + integração), Playwright (E2E no build web) | |
 | Estoque | **livro-razão append-only**, IDs **ULID** gerados no aparelho | sync sem conflito, auditoria |
@@ -270,7 +270,7 @@ O preço é decisão do dono; a tela mostra custo, sugerido, preço atual e marg
 - Vender exige saldo ≥ qty no local do aparelho (local da feira; sem feira, o Ateliê). Sem saldo: card desabilitado;
   aviso "Sem saldo. Vender mesmo assim?" com Sim/Não, em qualquer aparelho (D-26); o "Sim" vira um sinal explícito
   no caso de uso e a movimentação `sale` sai com motivo "Vendido sem saldo", que marca a **divergência** no
-  fechamento.
+  fechamento. No **modo Banca** (1.10) o "Sim" vai exigir o PIN do dono.
 - Kit: disponível = min(⌊saldo / qty⌋) dos componentes; baixa cada componente; preço rateado proporcional ao preço
   cheio, centavos que sobram no primeiro item; soma rateada = preço do kit (testar com 3 itens e preço indivisível).
 - Ajuste e perda exigem motivo. Transferência: qty > 0 e ≤ saldo da origem, par de movimentações na mesma transação.
@@ -393,10 +393,13 @@ Relatórios, Ajustes, Backup, Sobre). Abre **direto em Vender**; sem login; logo
 │ 🛒 3 itens            [ Cobrar R$ 95 ]│ ← fixa, 64 px, roxo
 └──────────────────────────────────────┘
 ```
-- 1 toque no card = +1. Produto com várias variações com saldo → bottom sheet com botões grandes (chip de cor +
-  tamanho + saldo); toque = +1 e fecha. Toque longo = escolher quantidade/variação.
+- 1 toque no card = +1, só no toque completo (`click`), nunca no pointerdown: rolar a grade com o dedo no card não
+  soma. Produto com várias variações com saldo → bottom sheet com botões grandes (chip de cor + tamanho + saldo);
+  toque = +1 e fecha (se só uma ainda tem saldo, +1 direto nela). Toque longo (~450 ms, cancelado se o dedo mexer
+  > 10 px ou a lista rolar; soltar depois dele não soma) = a mesma folha com − e + por variação.
 - Ordem por `sort_order` (mais vendidos primeiro); busca só se o catálogo passar de 40 itens.
-- Esgotado: cinza e desabilitado; saldo ≤ 2: badge amarelo.
+- Esgotado: cinza, e o toque abre o aviso "Vender mesmo assim?" (§7.4); sem preço: cinza e desabilitado; saldo ≤ 2:
+  badge amarelo.
 - Grade: 2 colunas em celular (≤ 430 px), 3 em celular grande/deitado, 4+ em tablet.
 
 **Cobrança:**

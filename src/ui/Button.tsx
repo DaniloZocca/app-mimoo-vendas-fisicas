@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'neutral' | 'danger';
-export type ButtonSize = 'md' | 'lg';
+export type ButtonSize = 'compact' | 'md' | 'lg';
 
 const VARIANT_CLASS: Record<ButtonVariant, string> = {
   // Sobre roxo, texto branco; no resto, texto preto (CONTEXTO §8).
@@ -12,13 +12,15 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
 };
 
 const SIZE_CLASS: Record<ButtonSize, string> = {
+  // Mesmo alvo de 56 px, menos recuo e texto menor (cabeçalho com vários botões).
+  compact: 'min-h-toque px-3 text-base',
   md: 'min-h-toque px-5 text-lg',
   lg: 'min-h-toque-lg px-6 text-xl',
 };
 
 export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> {
   variant?: ButtonVariant;
-  /** md = 56 px (alvo mínimo); lg = 64 px (ação principal da tela). */
+  /** md = 56 px (alvo mínimo); compact = 56 px com menos recuo; lg = 64 px (ação principal da tela). */
   size?: ButtonSize;
   fullWidth?: boolean;
   children: ReactNode;

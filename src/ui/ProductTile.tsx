@@ -1,5 +1,6 @@
 import iconePiscando from '@/assets/brand/icone-piscando.webp';
 import { ColorChip } from '@/ui/ColorChip.tsx';
+import { usePress } from '@/ui/usePress';
 
 /** Saldo a partir do qual o badge "restam N" fica amarelo (CONTEXTO §9). */
 export const LOW_STOCK_THRESHOLD = 2;
@@ -8,6 +9,8 @@ export interface ProductTileProps {
   name: string;
   /** Preço já formatado pela camada de features (ex.: "R$ 35,00"). O ui/ não conhece Cents. */
   priceLabel: string;
+  /** Texto pequeno antes do preço, na mesma linha (ex.: "desde" quando as variações têm preços diferentes). */
+  pricePrefix?: string;
   colors: readonly string[];
   colorLabel: string;
   /** Saldo disponível no local da venda. 0 = esgotado. */
@@ -16,7 +19,15 @@ export interface ProductTileProps {
   cartQty?: number;
   /** Foto WebP 400×400. Sem foto, aparece a vaquinha. */
   imageSrc?: string;
+  /**
+   * Toque completo (click), nunca no pointerdown: rolar a grade com o dedo no card não soma. Esgotado
+   * continua tocável (cinza): quem chama mostra o aviso "Vender mesmo assim?" (D-26).
+   */
   onAdd?: () => void;
+  /** Toque longo (~450 ms): escolher variação e quantidade. */
+  onLongPress?: () => void;
+  /** Sem preço vigente: card cinza e desabilitado (o dono define o preço no 1.10). */
+  noPrice?: boolean;
 }
 
 export type StockLevel = 'out' | 'low' | 'ok';
@@ -41,24 +52,28 @@ const BADGE_CLASS: Record<StockLevel, string> = {
 export function ProductTile({
   name,
   priceLabel,
+  pricePrefix,
   colors,
   colorLabel,
   stock,
   cartQty = 0,
   imageSrc,
   onAdd,
+  onLongPress,
+  noPrice = false,
 }: ProductTileProps) {
   const level = stockLevel(stock);
-  const soldOut = level === 'out';
+  const soldOut = level === 'out' || noPrice;
   const stockText = stockLabel(stock);
   const cartText = cartQty > 0 ? `, ${String(cartQty)} no carrinho` : '';
+  const press = usePress(() => onAdd?.(), onLongPress);
 
   return (
     <button
       type="button"
-      disabled={soldOut}
-      onClick={onAdd}
-      aria-label={`${name}, ${colorLabel}, ${priceLabel}, ${stockText}${cartText}`}
+      disabled={noPrice}
+      {...press}
+      aria-label={`${name}, ${colorLabel}, ${pricePrefix ? `${pricePrefix} ` : ''}${priceLabel}, ${stockText}${cartText}`}
       className={[
         'toque pressiona foco-chunky border-chunky rounded-chunky shadow-chunky',
         'relative flex w-full flex-col overflow-hidden text-left text-tinta',
@@ -67,7 +82,7 @@ export function ProductTile({
     >
       <span
         className={[
-          'relative block aspect-square w-full border-b-[length:var(--espessura-borda)] border-borda',
+          'flex h-16 w-full items-center gap-1 border-b-[length:var(--espessura-borda)] border-borda pr-1.5',
           soldOut ? 'bg-cinza' : 'bg-rosa-claro',
         ].join(' ')}
       >
@@ -80,37 +95,42 @@ export function ProductTile({
           decoding="async"
           draggable={false}
           className={[
-            'pointer-events-none size-full object-contain',
-            imageSrc ? '' : 'p-5',
+            'pointer-events-none size-16 shrink-0 object-contain',
+            imageSrc ? '' : 'p-1.5',
             soldOut ? 'grayscale' : '',
           ].join(' ')}
         />
-        <span
-          className={[
-            'border-chunky-fino absolute top-2 left-2 rounded-full px-2 py-0.5',
-            'font-display text-sm font-semibold tabular-nums',
-            BADGE_CLASS[level],
-          ].join(' ')}
-        >
-          {stockText}
-        </span>
-        {cartQty > 0 && (
+        <span className="flex min-w-0 flex-1 flex-col items-end gap-1">
           <span
-            aria-hidden="true"
             className={[
-              'border-chunky-fino absolute top-2 right-2 grid size-9 place-items-center rounded-full',
-              'bg-roxo font-display text-lg font-bold text-papel tabular-nums',
+              'border-chunky-fino rounded-full px-2 py-0.5 whitespace-nowrap',
+              'font-display text-sm leading-tight font-semibold tabular-nums',
+              BADGE_CLASS[level],
             ].join(' ')}
           >
-            {cartQty}
+            {stockText}
           </span>
-        )}
+          {cartQty > 0 && (
+            <span
+              aria-hidden="true"
+              className={[
+                'border-chunky-fino grid h-7 min-w-7 place-items-center rounded-full px-1.5',
+                'bg-roxo font-display text-base leading-none font-bold text-papel tabular-nums',
+              ].join(' ')}
+            >
+              {cartQty}
+            </span>
+          )}
+        </span>
       </span>
-      <span className="flex flex-1 flex-col gap-1 p-3">
-        <span className="line-clamp-2 text-base leading-tight font-extrabold">{name}</span>
+      <span className="flex flex-1 flex-col gap-0.5 px-2 pt-1.5 pb-2">
+        <span className="line-clamp-2 text-sm leading-tight font-extrabold">{name}</span>
         <ColorChip colors={colors} label={colorLabel} />
-        <span className="mt-auto font-display text-xl font-semibold tabular-nums">
-          {priceLabel}
+        <span className="mt-auto flex items-baseline gap-1 whitespace-nowrap">
+          {pricePrefix && <span className="text-sm font-bold">{pricePrefix}</span>}
+          <span className="font-display text-xl leading-tight font-semibold tabular-nums">
+            {priceLabel}
+          </span>
         </span>
       </span>
     </button>

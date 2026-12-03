@@ -1,4 +1,4 @@
-// Tela de Ajustes (passo 1.3: só "Importar catálogo"; o 1.12 completa com Pix, tema etc.).
+// Tela de Ajustes (passo 1.3: "Importar catálogo"; 1.5: "Sobre este aparelho"; o 1.12 completa).
 // Carregada sob demanda (React.lazy) em #/ajustes. O arquivo vem do seletor do sistema (no Android,
 // o WebView do Capacitor abre o seletor de arquivos) e é validado com Zod no caso de uso.
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
@@ -10,6 +10,10 @@ export interface SettingsPageProps {
   readonly countProducts: () => Promise<number>;
   readonly importSeed: (input: unknown) => Promise<ImportSeedResult>;
   readonly onBack: () => void;
+  /** Linhas de "Sobre este aparelho" (banco, aparelho). */
+  readonly about: readonly string[];
+  /** Só no `npm run dev`: abre a tela /design. */
+  readonly onOpenDesign?: () => void;
 }
 
 const TONE_CLASS = {
@@ -25,7 +29,13 @@ function parseJson(text: string): { ok: true; value: unknown } | { ok: false } {
   }
 }
 
-export default function SettingsPage({ countProducts, importSeed, onBack }: SettingsPageProps) {
+export default function SettingsPage({
+  countProducts,
+  importSeed,
+  onBack,
+  about,
+  onOpenDesign,
+}: SettingsPageProps) {
   const input = useRef<HTMLInputElement>(null);
   const [products, setProducts] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -112,6 +122,16 @@ export default function SettingsPage({ countProducts, importSeed, onBack }: Sett
             ))}
           </div>
         )}
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-2xl font-semibold">Sobre este aparelho</h2>
+        {about.map((line) => (
+          <p key={line} className="text-lg">
+            {line}
+          </p>
+        ))}
+        {onOpenDesign && <Button onClick={onOpenDesign}>Ver design system</Button>}
       </section>
     </main>
   );
