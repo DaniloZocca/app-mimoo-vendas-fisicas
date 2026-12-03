@@ -1,29 +1,35 @@
 // Tela Vender (passo 1.5, CONTEXTO §9): abre direto aqui. Grade → (variação) → Cobrar → Dinheiro →
 // Concluir: 4 toques para 1 item sem variação em dinheiro exato. Depois de concluir: carrinho limpo,
 // toast e a grade na mesma rolagem (ela nunca desmonta; a leitura nova troca só os números).
+// O toast tem "Desfazer" por 5 s (1.7): estorna com "Desfeita pelo operador".
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { SellGrid, SellProduct, SellVariant } from '@/application/sales/loadSellGrid';
 import type {
   PaymentCommand,
   RegisterSaleCommand,
   RegisterSaleResult,
 } from '@/application/sales/registerSale';
+import type { SalesDay } from '@/application/sales/salesHistory';
+import type { VoidSaleCommand, VoidSaleResult } from '@/application/sales/voidSale';
 import type { PaymentAccounts } from '@/application/payment/bankAccounts';
 import type { AccountMethod } from '@/domain/bankAccount';
 import { cents, formatBRL } from '@/domain/money';
+import { UNDO_REASON } from '@/domain/saleVoid';
+import { SALES_HISTORY_KEY, TODAY_SALES_KEY } from '@/features/history/keys';
 import { ChargeSheet, type ChargeSheetProps } from '@/features/payment/ChargeSheet.tsx';
 import { Button } from '@/ui/Button.tsx';
 import { CategoryChips } from '@/ui/CategoryChips.tsx';
 import { THEME_LABEL, THEMES, type Theme } from '@/ui/theme';
 import { Toast } from '@/ui/Toast.tsx';
-import { cartCount, cartTotals, checkAdd, qtyOf, toSaleCommand } from './cart';
+import { cartCount, cartTotals, checkAdd, qtyOf, toSaleCommand, type Cart } from './cart';
 import { CartBar } from './CartBar.tsx';
 import { CartSheet } from './CartSheet.tsx';
 import { useCartStore } from './cartStore';
 import { NoStockSheet } from './NoStockSheet.tsx';
 import { SellTile } from './SellTile.tsx';
 import { categoriesOf, filterProducts, tapAction } from './tap';
+import { undoOutcome } from './undo';
 import { VariantSheet } from './VariantSheet.tsx';
 
 /** Chave da leitura da grade: quem muda catálogo ou estoque invalida. */
@@ -47,6 +53,8 @@ const TOAST_MS = 5000;
 export interface SellPageProps {
   readonly loadGrid: () => Promise<SellGrid>;
   readonly registerSale: (cmd: RegisterSaleCommand) => Promise<RegisterSaleResult>;
+  /** Estorno (1.7): o "Desfazer" do toast. */
+  readonly voidSale: (cmd: VoidSaleCommand) => Promise<VoidSaleResult>;
   /** Id da venda, gerado quando a folha Cobrar abre (toque duplo no Concluir não duplica). */
   readonly newSaleId: () => string;
   readonly loadPaymentAccounts: () => Promise<PaymentAccounts>;
@@ -55,6 +63,30 @@ export interface SellPageProps {
   readonly theme: Theme;
   readonly onThemeChange: (theme: Theme) => void;
   readonly onOpenSettings: () => void;
+  /** Histórico de vendas do dia (1.7). */
+  readonly onOpenSales: () => void;
+  /** Vendas de hoje (contador do cabeçalho; mesma leitura do histórico). */
+  readonly loadTodaySales: () => Promise<SalesDay>;
+}
+
+function salesCountLabel(count: number | undefined): string {
+  if (count === undefined) return 'Vendas';
+  return count === 1 ? '1 venda' : `${String(count)} vendas`;
+}
+
+/** Venda que o toast ainda pode desfazer: o carrinho como estava, para devolver. */
+interface Undoable {
+  readonly saleId: string;
+  readonly shortCode: string;
+  readonly cart: Cart;
+}
+
+interface ToastState {
+  /** Novo a cada aviso: reinicia o prazo e a animação. */
+  readonly id: number;
+  readonly text: string;
+  readonly tone: 'ok' | 'erro';
+  readonly undo: Undoable | null;
 }
 
 type Sheet =
@@ -76,6 +108,7 @@ function nextTheme(theme: Theme): Theme {
 export default function SellPage({
   loadGrid,
   registerSale,
+  voidSale,
   newSaleId,
   loadPaymentAccounts,
   rememberLastAccounts,
@@ -83,9 +116,12 @@ export default function SellPage({
   theme,
   onThemeChange,
   onOpenSettings,
+  onOpenSales,
+  loadTodaySales,
 }: SellPageProps) {
   const queryClient = useQueryClient();
   const grid = useQuery({ queryKey: SELL_GRID_KEY, queryFn: loadGrid });
+  const todaySales = useQuery({ queryKey: TODAY_SALES_KEY, queryFn: loadTodaySales });
   const paymentAccounts = useQuery({
     queryKey: PAYMENT_ACCOUNTS_KEY,
     queryFn: loadPaymentAccounts,
@@ -94,17 +130,48 @@ export default function SellPage({
   const [category, setCategory] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [sheet, setSheet] = useState<Sheet | null>(null);
-  const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const [undoing, setUndoing] = useState(false);
+  // Trava síncrona: o segundo toque no Desfazer chega antes do React redesenhar.
+  const undoLock = useRef(false);
+
+  function showToast(next: Omit<ToastState, 'id'>): void {
+    setToast((prev) => ({ ...next, id: (prev?.id ?? 0) + 1 }));
+  }
 
   useEffect(() => {
-    if (toast === null) return;
+    // Enquanto o Desfazer grava, o aviso fica na tela.
+    if (toast === null || undoing) return;
     const id = window.setTimeout(() => {
       setToast(null);
     }, TOAST_MS);
     return () => {
       window.clearTimeout(id);
     };
-  }, [toast]);
+  }, [toast, undoing]);
+
+  async function undo(target: Undoable): Promise<void> {
+    if (undoLock.current) return;
+    undoLock.current = true;
+    setUndoing(true);
+    let result: VoidSaleResult | null;
+    try {
+      result = await voidSale({ saleId: target.saleId, reason: UNDO_REASON });
+    } catch {
+      result = null;
+    }
+    const outcome = undoOutcome(
+      target.shortCode,
+      result,
+      cartCount(useCartStore.getState().cart) === 0,
+    );
+    if (outcome.restore) useCartStore.getState().restore(target.cart);
+    showToast({ text: outcome.text, tone: outcome.tone, undo: null });
+    undoLock.current = false;
+    setUndoing(false);
+    void queryClient.invalidateQueries({ queryKey: SELL_GRID_KEY });
+    void queryClient.invalidateQueries({ queryKey: SALES_HISTORY_KEY });
+  }
 
   const products = grid.data?.products ?? [];
   const categories = categoriesOf(products);
@@ -178,6 +245,7 @@ export default function SellPage({
         : null;
     if (done !== null) {
       useCartStore.getState().clear();
+      const undoable = { saleId, shortCode: done.shortCode, cart };
       setSheet(null);
       const text = [
         done.shortCode,
@@ -185,8 +253,9 @@ export default function SellPage({
         ...(done.change > 0 ? [`troco ${formatBRL(done.change)}`] : []),
       ].join(' · ');
       // id novo a cada venda: o toast reinicia o prazo e a animação mesmo se já estiver na tela.
-      setToast((prev) => ({ id: (prev?.id ?? 0) + 1, text }));
+      showToast({ text, tone: 'ok', undo: undoable });
       void queryClient.invalidateQueries({ queryKey: SELL_GRID_KEY });
+      void queryClient.invalidateQueries({ queryKey: SALES_HISTORY_KEY });
       // Fora do caminho da venda: lembrar a conta não pode atrasar nem desfazer a venda.
       if (used.length > 0) {
         rememberLastAccounts(used)
@@ -212,12 +281,24 @@ export default function SellPage({
         ].join(' ')}
       >
         <div className="flex items-center gap-2 pb-2">
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-2xl leading-tight font-bold">Vender</h1>
-            <p className="text-texto-suave truncate text-sm font-bold">
-              {grid.data?.locationName ?? '…'} · Aparelho {deviceLetter}
-            </p>
-          </div>
+          <h1 className="sr-only">Vender</h1>
+          {/* Contador do dia (CONTEXTO §9 "Feira: … · 12 vendas") que abre o histórico (1.7). */}
+          <button
+            type="button"
+            onClick={onOpenSales}
+            aria-label={`${salesCountLabel(todaySales.data?.validCount)} hoje. Abrir o histórico de vendas`}
+            className={[
+              'toque pressiona foco-chunky border-chunky rounded-chunky shadow-chunky',
+              'flex min-h-toque min-w-0 flex-1 flex-col justify-center bg-papel px-3 text-left text-tinta',
+            ].join(' ')}
+          >
+            <span className="truncate font-display text-lg leading-tight font-semibold tabular-nums">
+              {salesCountLabel(todaySales.data?.validCount)} ›
+            </span>
+            <span className="truncate text-xs font-bold">
+              {grid.data?.locationName ?? '…'} · {deviceLetter}
+            </span>
+          </button>
           <Button
             size="compact"
             aria-label={`Tema: ${THEME_LABEL[theme]}. Tocar troca para ${THEME_LABEL[nextTheme(theme)]}`}
@@ -282,7 +363,23 @@ export default function SellPage({
 
       {toast && (
         <div className="pointer-events-none fixed inset-x-0 bottom-[calc(6rem+var(--safe-bottom))] z-30 flex justify-center px-4">
-          <Toast key={toast.id}>{toast.text}</Toast>
+          <Toast
+            key={toast.id}
+            tone={toast.tone}
+            action={
+              toast.undo === null
+                ? undefined
+                : {
+                    label: undoing ? 'Desfazendo…' : 'Desfazer',
+                    disabled: undoing,
+                    onClick: () => {
+                      if (toast.undo !== null) void undo(toast.undo);
+                    },
+                  }
+            }
+          >
+            {toast.text}
+          </Toast>
         </div>
       )}
 

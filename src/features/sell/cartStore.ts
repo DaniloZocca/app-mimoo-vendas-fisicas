@@ -24,6 +24,8 @@ interface CartStore {
   readonly setLineDiscount: (variantId: string, discount: Cents) => void;
   readonly setSaleDiscount: (discount: Cents, reason: string) => void;
   readonly clear: () => void;
+  /** Devolve um carrinho inteiro (Desfazer da venda, 1.7). */
+  readonly restore: (cart: Cart) => void;
 }
 
 export const useCartStore = create<CartStore>()((set) => ({
@@ -42,5 +44,8 @@ export const useCartStore = create<CartStore>()((set) => ({
   },
   clear: () => {
     set({ cart: EMPTY_CART });
+  },
+  restore: (cart) => {
+    set({ cart });
   },
 }));

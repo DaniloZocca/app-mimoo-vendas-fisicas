@@ -1,9 +1,10 @@
 // Raiz das telas: abre direto em Vender (passo 1.5, CONTEXTO §9). Rotas por hash (funciona no WebView
-// do Capacitor sem servidor): #/ajustes (lazy, no build também) e #/design (lazy, só no `npm run dev`:
+// do Capacitor sem servidor): #/ajustes e #/vendas (lazy, no build também) e #/design (lazy, só no `npm run dev`:
 // no build `import.meta.env.DEV` vira `false` e o Vite tira a tela, o import dela e o botão).
 import { useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import SellPage, { PAYMENT_ACCOUNTS_KEY, SELL_GRID_KEY } from '@/features/sell/SellPage.tsx';
+import type { VoidSaleCommand, VoidSaleResult } from '@/application/sales/voidSale';
 import { applyTheme, type Theme } from '@/ui/theme';
 import type { BootResult } from './bootstrap';
 
@@ -12,9 +13,11 @@ const DesignPage = import.meta.env.DEV
   : null;
 
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage.tsx'));
+const HistoryPage = lazy(() => import('@/features/history/HistoryPage.tsx'));
 
 const DESIGN_HASH = '#/design';
 const SETTINGS_HASH = '#/ajustes';
+const SALES_HASH = '#/vendas';
 
 function go(hash: string): void {
   window.location.hash = hash;
@@ -62,6 +65,28 @@ export function App({ boot }: { readonly boot: BootResult }) {
     );
   }
 
+  // Estorno também mexe no estoque: a grade de Vender relê.
+  async function voidSale(cmd: VoidSaleCommand): Promise<VoidSaleResult> {
+    const result = await services.voidSale(cmd);
+    void queryClient.invalidateQueries({ queryKey: SELL_GRID_KEY });
+    return result;
+  }
+
+  if (hash === SALES_HASH) {
+    return (
+      <Suspense fallback={null}>
+        <HistoryPage
+          loadSalesDay={services.loadSalesDay}
+          loadSaleDetail={services.loadSaleDetail}
+          voidSale={voidSale}
+          onBack={() => {
+            go('');
+          }}
+        />
+      </Suspense>
+    );
+  }
+
   if (hash === SETTINGS_HASH) {
     const about = [
       `Banco pronto · versão ${String(services.schemaVersion)}`,
@@ -103,6 +128,7 @@ export function App({ boot }: { readonly boot: BootResult }) {
     <SellPage
       loadGrid={services.loadSellGrid}
       registerSale={services.registerSale}
+      voidSale={voidSale}
       newSaleId={() => services.idGen.newId()}
       loadPaymentAccounts={services.loadPaymentAccounts}
       rememberLastAccounts={services.rememberLastAccounts}
@@ -112,6 +138,10 @@ export function App({ boot }: { readonly boot: BootResult }) {
       onOpenSettings={() => {
         go(SETTINGS_HASH);
       }}
+      onOpenSales={() => {
+        go(SALES_HASH);
+      }}
+      loadTodaySales={() => services.loadSalesDay(0)}
     />
   );
 }
