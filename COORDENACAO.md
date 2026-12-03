@@ -9,7 +9,7 @@ A especificação está em `CONTEXTO.md`.
 ## Estado atual
 
 - **Fase:** 0 — Fundamentos
-- **Último passo concluído:** 0.5 Domínio `money` (o 0.4 Design system está no PR #4, aguardando merge)
+- **Último passo concluído:** 0.5 Domínio `money`
 - **Próximo passo:** 0.6 Domínio `cost` (§7.2 — vetores Flor e Cobrinha)
 - **Bloqueios / aguardando o dono:** respostas P1–P6 (abaixo) antes do passo 0.10
 
@@ -75,8 +75,14 @@ Regras de coordenação:
 - [x] 0.3 Pastas `src/{domain,application,infra,features,ui,app,styles}` com um README de 3 linhas em cada.
       *Feito:* cada README diz o que fica na pasta e o que ela pode ou não importar (CONTEXTO §5). `App.tsx` e
       `main.tsx` seguem na raiz de `src/` até o 1.2 montar o composition root em `src/app/`.
-- [ ] 0.4 Design system: tokens, fontes locais, temas Padrão/Sol/Noite, `Button`, `ColorChip`, `ProductTile`, tela
+- [x] 0.4 Design system: tokens, fontes locais, temas Padrão/Sol/Noite, `Button`, `ColorChip`, `ProductTile`, tela
       `/design` (dev) com tudo nos 3 temas. Logos de `assets/brand/` convertidos para WebP leve.
+      *Feito:* cores e fontes alinhadas ao tema do site (D-16); `src/styles/tokens.css` com temas em `[data-tema]`;
+      `ProductTile` com saldo sempre visível ("restam N" neutro, amarelo ≤ 2, "esgotado"), preço como `priceLabel`;
+      `/design` em `#/design` com `React.lazy`; teste de contraste (texto ≥ 4,5:1, UI ≥ 3:1) nos 3 temas; WebP de
+      15–29 KB. JS inicial 70 KB gzip.
+      *Pendente antes da Fase 1:* esconder a `/design` (só em dev ou atrás do PIN). Ela fica no build até o 0.9
+      porque o APK debug precisa abri-la.
 - [x] 0.5 Domínio `money` (§7.1).
       *Feito:* `src/domain/money.ts` com `Cents`, `Micro` e `BasisPoints` branded (só inteiros seguros, nunca
       `-0`), `parseCents` (pt-BR e ponto decimal), `centsFromSheet`/`microFromSheet` (half-up sobre o texto que o
@@ -177,7 +183,7 @@ Depois: conferir Pix pendentes, fechar feira, exportar, backup, anotar o que tra
 | P2 | Mapa material → filamento: aprovar o arquivo gerado no passo 0.10 | |
 | P3 | Quais produtos têm variações reais (cor, material, tamanho) e quantas unidades de cada? | |
 | P4 | Chave Pix, nome (≤ 25) e cidade (≤ 15) do recebedor; conta bancária de cada forma de pagamento | |
-| P5 | Fontes e tokens oficiais do site: copiar o tema do `site-mimo` para alinhar o design? | |
+| P5 | Fontes e tokens oficiais do site: copiar o tema do `site-mimo` para alinhar o design? | Sim: tema do site em `docs/referencia-site/`, cores e fontes alinhadas no 0.4 (D-16) |
 | P6 | Aparelho de teste: modelo e versão do Android do celular que será usado nas feiras | |
 
 ---
@@ -202,7 +208,9 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 | D-12 | 2026-12-02 | `CLAUDE.md`, `CONTEXTO.md`, `COORDENACAO.md` e `PROMPT-INICIAL.md` ficam fora do Prettier (`.prettierignore`): são mantidos à mão e o Prettier realinharia ~240 linhas de tabelas |
 | D-13 | 2026-12-02 | Passos até o 0.8 podem rodar em sessão na nuvem (Linux); o 0.9 em diante, em sessão Local no Windows. Todo script precisa funcionar nos dois ambientes |
 | D-14 | 2026-12-02 | Lint do 0.2: eslint 10.16.0, @eslint/js 10.0.1, typescript-eslint 8.74.0, eslint-plugin-react-hooks 7.1.1 (`recommended-latest`). Camadas com `no-restricted-imports` nativo (sem `eslint-plugin-boundaries`); sem `eslint-config-prettier` (as configs usadas não têm regras de formatação), `globals` e `react-refresh`. Config em `.js` para não exigir `jiti` |
-| D-17 | 2026-12-03 | Cobertura com `@vitest/coverage-v8` 5.1.2 (mesma versão do Vitest; é o provedor oficial e não instrumenta o código). `npm run check` chama `test:coverage`, com limite de 100% em ramos, linhas, funções e comandos de `src/domain/**` (critério da Fase 0). Só relatório em texto, nada gravado no repo. (D-15 e D-16 estão no PR do 0.4) |
+| D-15 | 2026-12-03 | Fontes locais `@fontsource-variable/fredoka` 5.3.0 e `@fontsource-variable/nunito` 5.3.0 (versão exata, CSS `wght`; o navegador só baixa o subconjunto latino). Logos convertidos para WebP uma vez com Pillow, sem `sharp` no projeto. Sem lib de rotas: `#/design` por hash. Ícones (Lucide) só quando surgir o IconButton |
+| D-16 | 2026-12-03 | Cores e fontes do app seguem o tema do site (`docs/referencia-site/`): roxo `#7C3AED`, rosa `#FF85B2`, tinta `#18181B`, ok `#34D399`, alerta `#FBBF24`, fundo Padrão `#FAFAFE`. Mantidos do CONTEXTO: borda 3 px (o site usa 2 px), raios 20/14 px, erro `#FF6B6B` e o tema Noite `#121019`. Os logos ficam com o roxo original (não recolorir). Texto sempre tinta fora do roxo (o app não copia o texto branco sobre rosa do site) |
+| D-17 | 2026-12-03 | Cobertura com `@vitest/coverage-v8` 5.1.2 (mesma versão do Vitest; é o provedor oficial e não instrumenta o código). `npm run check` chama `test:coverage`, com limite de 100% em ramos, linhas, funções e comandos de `src/domain/**` (critério da Fase 0). Só relatório em texto, nada gravado no repo. |
 
 ---
 
@@ -217,6 +225,8 @@ Uma linha por sessão, mais recente no topo: `aaaa-mm-dd — o que foi feito —
 - 2026-12-03 — 0.5 Domínio `money` com testes primeiro (vetores do §7.1) e 100% de ramos exigido no `check`;
   `--passWithNoTests` removido. Feito sem aprovação prévia do plano porque o Zocca pediu para seguir sozinho
   enquanto dormia — 0.6 Domínio `cost`
+- 2026-12-03 — 0.4 Design system: tokens alinhados ao site, fontes locais, temas Padrão/Sol/Noite, Button, ColorChip,
+  ProductTile, `/design`, logos WebP e teste de contraste nos 3 temas — 0.5 Domínio `money`
 - 2026-12-02 — 0.3 READMEs de 3 linhas nas 7 pastas de `src/` com as regras de camada — 0.4 Design system
 - 2026-12-02 — 0.2 ESLint flat config com fronteiras de camada, `fetch` e relógio bloqueados, 48 testes das regras;
   lint no `check`; `.npmrc` engine-strict — 0.3 Pastas com README
