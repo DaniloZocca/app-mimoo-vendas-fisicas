@@ -86,7 +86,11 @@ Regras de coordenação:
       `test:coverage`, que exige 100% de ramos, linhas, funções e comandos em `src/domain/` (D-17).
 - [ ] 0.6 Domínio `cost` (§7.2 — vetores Flor e Cobrinha).
 - [ ] 0.7 Domínio `stock` (saldo, transferência, kit e rateio — §7.3–7.4).
-- [ ] 0.8 Domínio `pix` (BR Code + CRC16 — §7.6).
+- [x] 0.8 Domínio `pix` (BR Code + CRC16 — §7.6).
+      *Feito:* `src/domain/pix.ts` com `crc16` (CCITT-FALSE sobre UTF-8), `buildPixPayload` (TLV na ordem do §7.6,
+      campo 54 opcional para a placa sem valor, txid `***` por padrão), `formatPixAmount` só com inteiros,
+      `pixText` (tira acento, só ASCII, corta em 25/15) e `txidFromShortCode` (`VA-0042` → `VA0042`). Vetores
+      `29B1` e `1D3D` literais nos testes; chave de teste é a do manual do Banco Central (a real depende da P4).
 - [ ] 0.9 Capacitor 8.x: appId `br.com.mimoolab.pdv`, nome "Mimoo PDV", Android, ícone e splash da marca, safe areas.
       APK debug abre a tela `/design` no celular.
       *Lembretes:* roda numa sessão **Local no Windows** (D-13). A última 8.x em 2026-12-02 era a **8.6.3**; o
@@ -202,6 +206,8 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 
 Uma linha por sessão, mais recente no topo: `aaaa-mm-dd — o que foi feito — próximo passo`.
 
+- 2026-12-03 — 0.8 Domínio `pix` (BR Code estático + CRC16) com testes primeiro e 100% de cobertura; feito
+  em paralelo ao 0.6 e 0.7, empilhado sobre o PR do 0.5, sem esperar aprovação (Zocca dormindo) — 0.9 Capacitor
 - 2026-12-03 — 0.5 Domínio `money` com testes primeiro (vetores do §7.1) e 100% de ramos exigido no `check`;
   `--passWithNoTests` removido. Feito sem aprovação prévia do plano porque o Zocca pediu para seguir sozinho
   enquanto dormia — 0.6 Domínio `cost`
