@@ -9,7 +9,7 @@ A especificação está em `CONTEXTO.md`.
 ## Estado atual
 
 - **Fase:** 1 — MVP offline, 1 celular (Fase 0 fechada em 2026-12-03)
-- **Último passo concluído:** 1.3 Seed do catálogo (falta conferir o "Importar catálogo" no APK)
+- **Último passo concluído:** 1.3 Seed do catálogo (conferido no emulador; falta importar o seed real no celular)
 - **Próximo passo:** 1.4 Caso de uso `registrarVenda`
 - **Bloqueios / aguardando o dono:** respostas P1, P3, P4 e P6
 
@@ -186,7 +186,10 @@ debug abre no celular; mapa de materiais **aprovado pelo dono**.
       existir) ou o `data/seed-exemplo.json` fictício; nada disso entra no build. Tela `#/ajustes` (lazy) com
       "Importar catálogo" pelo seletor de arquivo; a tela inicial mostra o total de produtos. O Zod vai junto
       do caso de uso por `import()`: JS inicial 79 KB gzip.
-      *Pendente:* conferir no Android (emulador ou S24) o seletor de arquivo e a importação do `seed.json` real.
+      *Conferido no emulador (Pixel 7, API 36, 2026-12-03):* seletor de arquivo do Android abre, o seed de exemplo
+      importa (6 produtos, 8 variações, 49 unidades) e continua lá depois de forçar parada e reabrir; logcat sem
+      erro do Capacitor nem do SQLite.
+      *Pendente:* importar o `seed.json` real (da planilha) no celular.
 - [ ] 1.4 Caso de uso `registrarVenda` (transação única, snapshot, short_code, movimentações, outbox) + integração.
 - [ ] 1.5 Tela **Vender**: grade, filtros, sheet de variação, carrinho, barra "Cobrar".
 - [ ] 1.6 Pagamento: dinheiro com troco, Pix com QR em tela cheia, cartão, dividir.
