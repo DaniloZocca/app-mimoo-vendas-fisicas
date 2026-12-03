@@ -336,7 +336,7 @@ vibração curta (10–20 ms) ao adicionar item e concluir venda (desligável).
 **Componentes base (`src/ui/`):** Button (primário/secundário/neutro/perigo) · IconButton · ProductTile (foto, nome
 curto, chip de cor, preço, badge "restam N", contador) · ColorChip (1–3 faixas) · BottomSheet · Keypad · Toast (com
 "Desfazer") · Badge · StatTile · EmptyState (vaquinha + frase) · SyncIndicator. Uma tela `/design` (`#/design`)
-mostra todos nos três temas; fica no build até o 0.9 e, antes da Fase 1, passa a só dev ou atrás do PIN.
+mostra todos nos três temas; existe só no `npm run dev` (`import.meta.env.DEV`), fora do build de produção e do APK.
 O `ProductTile` recebe o preço como texto pronto (`priceLabel`): a formatação de `Cents` fica em `features/`.
 
 **Tokens (Tailwind v4):** a fonte da verdade é `src/styles/tokens.css` (paleta em `@theme`, variáveis semânticas
