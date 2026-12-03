@@ -17,10 +17,14 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "android:sync": "npm run build && cap sync android",
+    "android:run": "npm run build && cap run android",
     "importar:planilha": "node scripts/importar-planilha/main.ts",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test:coverage"
   },
   "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/core": "8.6.3",
     "@fontsource-variable/fredoka": "5.3.0",
     "@fontsource-variable/nunito": "5.3.0",
     "react": "19.3.1",
@@ -28,6 +32,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@capacitor/cli": "8.6.3",
     "@eslint/js": "10.0.1",
     "@tailwindcss/vite": "4.3.5",
     "@types/node": "24.19.4",

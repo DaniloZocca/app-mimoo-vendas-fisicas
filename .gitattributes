@@ -14,3 +14,7 @@
 *.jar binary
 *.keystore binary
 *.jks binary
+
+# Scripts do cmd.exe (gradlew.bat) precisam de CRLF: o cmd lê rótulos e goto errado com LF
+*.bat text eol=crlf
+*.cmd text eol=crlf

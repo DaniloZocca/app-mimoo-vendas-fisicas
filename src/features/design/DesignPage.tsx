@@ -170,7 +170,7 @@ export default function DesignPage() {
         </Section>
       </main>
 
-      <footer className="sticky bottom-0 bg-fundo px-4 pt-2 pb-4">
+      <footer className="sticky bottom-0 bg-fundo px-4 pt-2 pb-safe">
         <Button variant="primary" size="lg" fullWidth>
           Cobrar · {cartCount} {cartCount === 1 ? 'item' : 'itens'}
         </Button>

@@ -34,8 +34,9 @@ npm test             # Vitest
 npm run test:coverage # Vitest + cobertura (100% dos ramos de src/domain/, D-17)
 npm run format       # Prettier em tudo
 npm run importar:planilha # lê data/privado/*.xlsx → data/privado/seed.json + pendencias.md (-- --propor-mapa)
-npm run android:sync # build + cap sync android            (criado no passo 0.9)
-npm run android:run  # build + instala no celular por USB  (criado no passo 0.9)
+npm run android:sync # build + cap sync android (copia dist/ para android/)
+npm run android:run  # build + cap run android (instala e abre no celular por USB)
+cd android; .\gradlew.bat assembleDebug  # só o APK debug, em android/app/build/outputs/apk/debug/
 ```
 Mantenha esta seção atualizada. Scripts encadeados com `&&` (funciona no `cmd.exe` e no `sh`; ver D-11).
 
@@ -72,7 +73,9 @@ Mantenha esta seção atualizada. Scripts encadeados com `&&` (funciona no `cmd.
 - Orçamentos: feedback de toque < 100 ms (CSS `:active`), concluir venda < 300 ms, abrir até a grade < 2 s, JS
   inicial < 250 KB gzip. Animar só `transform`/`opacity` (80–150 ms). Nada de `backdrop-filter`, blur ou animação
   contínua. Telas fora de Vender com `React.lazy`.
-- Temas Padrão, **Sol** e **Noite** com contraste AA. `env(safe-area-inset-*)` sempre (Android 15+ é edge-to-edge).
+- Temas Padrão, **Sol** e **Noite** com contraste AA. Safe areas sempre (Android 15+ é edge-to-edge): use
+  `var(--safe-top|right|bottom|left)` e `pb-safe` na barra fixa de baixo (`src/styles/index.css`), nunca `env()` direto.
+  Trocar tema só por `applyTheme`, que também acerta a cor dos ícones das barras do sistema.
 - Toda tela nova: conferir no Browser pane em 360×800 nos três temas e contar os toques do fluxo.
 
 ## Segurança e git
@@ -84,6 +87,8 @@ Mantenha esta seção atualizada. Scripts encadeados com `&&` (funciona no `cmd.
 
 ## Ambiente
 
-Windows 11 + Claude Desktop (aba Code) + Git for Windows + Node 24 + Android Studio (JDK 21 embutido). Caminhos com
+Windows 11 + Claude Desktop (aba Code) + Git for Windows + Node 24 + Android Studio + **JDK 21 Temurin** separado
+(o JBR do Android Studio atual é o 25, que o Gradle 8.14.3 do Capacitor 8 não roda). `JAVA_HOME` = JDK 21 e
+`ANDROID_HOME` = `%LOCALAPPDATA%\Android\Sdk` (com a plataforma API 36). Clone em `C:\dev\app-mimoo-vendas-fisicas`. Caminhos com
 espaço sempre entre aspas. Scripts do `package.json` precisam funcionar no Windows (nada de `rm -rf`, `cp`,
 `export VAR=`; use pacotes cross-platform ou scripts Node). Finais de linha LF.
