@@ -9,8 +9,8 @@ A especificação está em `CONTEXTO.md`.
 ## Estado atual
 
 - **Fase:** 0 — Fundamentos
-- **Último passo concluído:** 0.5 Domínio `money` (o 0.4 Design system está no PR #4, aguardando merge)
-- **Próximo passo:** 0.6 Domínio `cost` (§7.2 — vetores Flor e Cobrinha)
+- **Último passo concluído:** 0.6 Domínio `cost` (PR empilhado sobre o do 0.5; o 0.4 Design system está no PR #4)
+- **Próximo passo:** 0.7 Domínio `stock` (saldo, transferência, kit e rateio — §7.3–7.4)
 - **Bloqueios / aguardando o dono:** respostas P1–P6 (abaixo) antes do passo 0.10
 
 ---
@@ -84,7 +84,12 @@ Regras de coordenação:
       falha no estouro e `formatBRL` feito à mão (NBSP igual ao Intl, sem depender do ICU do WebView). Testes
       escritos antes, com os vetores do §7.1 literais. `test` sem `--passWithNoTests`; `check` roda
       `test:coverage`, que exige 100% de ramos, linhas, funções e comandos em `src/domain/` (D-17).
-- [ ] 0.6 Domínio `cost` (§7.2 — vetores Flor e Cobrinha).
+- [x] 0.6 Domínio `cost` (§7.2 — vetores Flor e Cobrinha).
+      *Feito:* `src/domain/cost.ts` com `filamentCost`, `energyCost`, `assemblyCost`, `componentsCost`, `unitCost`
+      (parcelas + total em `Micro`), `suggestedPrice` (um único half-up de micro × fator direto para centavos) e
+      `realMarginBp` (margem real sobre o custo, half-up simétrico; custo zero → `null`). Divisões inteiras pelo resto
+      exato, entradas negativas/fracionárias e estouro viram `RangeError`. Flor (1.239.360) e Cobrinha (3.981.210)
+      literais nos testes, escritos antes do código.
 - [ ] 0.7 Domínio `stock` (saldo, transferência, kit e rateio — §7.3–7.4).
 - [ ] 0.8 Domínio `pix` (BR Code + CRC16 — §7.6).
 - [ ] 0.9 Capacitor 8.x: appId `br.com.mimoolab.pdv`, nome "Mimoo PDV", Android, ícone e splash da marca, safe areas.
@@ -202,6 +207,8 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 
 Uma linha por sessão, mais recente no topo: `aaaa-mm-dd — o que foi feito — próximo passo`.
 
+- 2026-12-03 — 0.6 Domínio `cost` com testes primeiro (Flor e Cobrinha), preço sugerido e margem real; 100% de
+  cobertura mantida. Seguiu sem aprovação prévia do plano (Zocca dormindo, pediu para continuar) — 0.7 Domínio `stock`
 - 2026-12-03 — 0.5 Domínio `money` com testes primeiro (vetores do §7.1) e 100% de ramos exigido no `check`;
   `--passWithNoTests` removido. Feito sem aprovação prévia do plano porque o Zocca pediu para seguir sozinho
   enquanto dormia — 0.6 Domínio `cost`
