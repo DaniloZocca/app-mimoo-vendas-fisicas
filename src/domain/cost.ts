@@ -9,7 +9,7 @@ import {
   type BasisPoints,
   type Cents,
   type Micro,
-} from './money';
+} from './money.ts';
 
 /** Parâmetros de custo vigentes (tabela `cost_settings`). */
 export interface CostSettings {
