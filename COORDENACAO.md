@@ -9,8 +9,8 @@ A especificação está em `CONTEXTO.md`.
 ## Estado atual
 
 - **Fase:** 1 — MVP offline, 1 celular (Fase 0 fechada em 2026-12-03)
-- **Último passo concluído:** `/design` só em dev (pendência do 0.4); Fase 0 fechada
-- **Próximo passo:** 1.1 Interface `Db` + adaptadores + migrations v1
+- **Último passo concluído:** 1.1 Interface `Db` + adaptadores + migrations v1
+- **Próximo passo:** 1.2 Portas e composition root (`Clock`, `IdGen` ULID, repositórios, `Outbox`)
 - **Bloqueios / aguardando o dono:** respostas P1, P3, P4 e P6
 
 ---
@@ -140,8 +140,24 @@ Regras de coordenação:
 debug abre no celular; mapa de materiais **aprovado pelo dono**.
 
 ### Fase 1 — MVP offline, 1 celular
-- [ ] 1.1 Interface `Db` + adaptador `better-sqlite3` (testes) + `@capacitor-community/sqlite` (Android) + adaptador
+- [x] 1.1 Interface `Db` + adaptador `better-sqlite3` (testes) + `@capacitor-community/sqlite` (Android) + adaptador
       web só para dev; migrations v1 com teste v1→vN.
+      *Feito:* porta `src/application/ports/Db.ts` (§5, parâmetros `string | number | null`). Em `src/infra/db/`, um
+      núcleo comum (`serialDb.ts`) põe toda operação numa fila: a de fora espera a transação acabar, o `tx` passa
+      direto, transação aninhada e `tx` usado depois do fim dão erro, e uma operação presa na fila mais de 5 s com
+      uma transação aberta vira `QueueTimeoutError` ("use o tx recebido por fn") em vez de travar (`null` desliga).
+      Adaptadores: `better-sqlite3` (testes), `sql.js` em memória (dev web e E2E, carregado com `import()`; WASM de
+      340 KB gzip fora do JS inicial, conferido num build de teste no Chromium) e Capacitor, que abre a transação
+      com `beginTransaction`/`commit`/`rollback` do plugin e passa `transaction = false` em todo comando. Os três
+      ligam `PRAGMA foreign_keys = ON` ao abrir. Migration v1 (`migrations/0001_initial.ts`) com todas as tabelas
+      do §6, `STRICT`, `CHECK`s de negócio, índices e gatilhos append-only; runner `migrate.ts` (uma transação
+      por versão, recusa banco mais novo que o app). Testes nos três adaptadores (o do Capacitor sobre um plugin
+      falso em better-sqlite3 que imita o padrão `transaction = true` e a divisão de script do Android): contrato,
+      fila travada, v0→v1→vN, rodar duas vezes, falha no meio, gatilhos e restrições; hash SHA-256 congelado de
+      cada migration. `cap sync` registrou o plugin no `android/`. Ainda não ligado no app (1.2).
+      *Pendente:* build do APK com o plugin e teste no celular quando o 1.2 ligar o banco (sessão no Windows);
+      `npm ci` no Windows para confirmar o binário do better-sqlite3 (o CI também roda no Windows).
+      *Para o 1.3:* carregar o seed automaticamente no dev web (o sql.js em memória perde tudo ao recarregar).
 - [ ] 1.2 Portas e composition root (`Clock`, `IdGen` ULID, repositórios, `Outbox` que só grava).
 - [ ] 1.3 Seed: importar o catálogo aprovado (script + botão em Ajustes).
 - [ ] 1.4 Caso de uso `registrarVenda` (transação única, snapshot, short_code, movimentações, outbox) + integração.
@@ -238,6 +254,7 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 | D-17 | 2026-12-03 | Cobertura com `@vitest/coverage-v8` 5.1.2 (mesma versão do Vitest; é o provedor oficial e não instrumenta o código). `npm run check` chama `test:coverage`, com limite de 100% em ramos, linhas, funções e comandos de `src/domain/**` (critério da Fase 0). Só relatório em texto, nada gravado no repo. |
 | D-18 | 2026-12-03 | Importador da planilha (0.10): `zod` 4.6.7 (já no stack) e **nenhuma lib de Excel**. Leitor de .xlsx próprio (~200 linhas, `node:zlib` + XML) porque mantém o número como o texto gravado no arquivo ("97.12") e o domínio converte para inteiro sem float; `exceljs`/`xlsx` trariam dezenas de dependências (ou CDN, no caso do SheetJS) para ler 4 abas. Scripts rodam com o Node 24 direto (`node arquivo.ts`, remoção de tipos nativa), sem `tsx`; por isso arquivos importados pelos scripts usam extensão `.ts` nos imports (`cost.ts` → `./money.ts`). `money.ts` ganhou `scaledFromSheet` (gramas → mg, horas → micro-horas) |
 | D-19 | 2026-12-03 | CI no GitHub Actions (0.11): `actions/checkout` v7.0.1 e `actions/setup-node` v7.2.0 fixadas pelo hash do commit; matriz `ubuntu-latest` + `windows-latest` (repositório público, minutos grátis; garante a D-13 de scripts nos dois sistemas); `npm ci` + `npm run check` + `npm run build`. Sem dependência nova; o CI não usa `data/privado/` (testes do importador geram planilha falsa) |
+| D-21 | 2026-12-03 | Banco do 1.1: `@capacitor-community/sqlite` 8.1.1 (dependência; maior 8.x, peer `@capacitor/core >= 8`), `sql.js` 1.17.0 (dependência, só carregado com `import()` no dev web e no E2E; em memória, nada em IndexedDB), `better-sqlite3` 13.2.0, `@types/better-sqlite3` 9.6.0 e `@types/sql.js` 1.16.1 (dev). Tabelas `STRICT` (SQLite ≥ 3.37) dependem do SQLite embutido no plugin pelo **SQLCipher 4.17** (`net.zetetic:sqlcipher-android`), não do SQLite do sistema (3.9 no Android 7); sql.js e better-sqlite3 trazem o 3.54. Adaptador web com sql.js direto, não a versão web do plugin (jeep-sqlite + IndexedDB). Scripts de migration seguem as regras de divisão do plugin no Android (comando termina em `;` + quebra de linha, gatilho `BEGIN ...; END;`, nada de `--` dentro de texto) |
 | D-20 | 2026-12-03 | Capacitor do 0.9: `@capacitor/core` e `@capacitor/android` 8.6.3 (dependências) e `@capacitor/cli` 8.6.3 (dev), a maior 8.x por semver (a 9.0.0 fica de fora, D-9). Sem plugins extras: barras do sistema e safe areas pelo SystemBars que já vem no core 8 (sem `@capacitor/status-bar`/`safe-area`), splash pelo tema `Theme.SplashScreen` do modelo (sem `@capacitor/splash-screen`). Ícone e splash gerados uma vez com `npx @capacitor/assets@4.0.0`, fora do `package.json`. Build exige **JDK 21** separado (Temurin): o JBR 25 do Android Studio atual não roda o Gradle 8.14.3 |
 
 ---
@@ -246,6 +263,8 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 
 Uma linha por sessão, mais recente no topo: `aaaa-mm-dd — o que foi feito — próximo passo`.
 
+- 2026-12-03 — 1.1 `Db` + adaptadores (better-sqlite3, sql.js, Capacitor) + migration v1 com gatilhos append-only
+  (D-21); plano aprovado pelo Zocca com 5 ajustes — 1.2 Portas e composition root
 - 2026-12-03 — `/design` só em modo dev (fora do build e do APK); Fase 0 fechada — 1.1 `Db` + migrations
 - 2026-12-03 — 0.9 Capacitor 8.6.3 + APK debug (D-20) na sessão Local no Windows: Android Studio, JDK 21 e API 36
   instalados pelo Zocca; ícone, splash, safe areas e cor das barras por tema; `/design` conferida no S24 Ultra nos

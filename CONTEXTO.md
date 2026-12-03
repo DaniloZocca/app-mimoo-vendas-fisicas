@@ -190,7 +190,9 @@ As mesmas tabelas existem no SQLite do celular e (Fase 2) no MariaDB do site.
 - `price_list`: variant_id, sale_price_cents, valid_from, valid_to.
 
 **Estoque**
-- `stock_locations`: type (`warehouse|event|device`), name, event_id, device_id. Sempre existe o warehouse "Ateliê".
+- `stock_locations`: type (`warehouse|event|device`), name, event_id (só em `event`), holder_device_id (o aparelho que
+  guarda o estoque, só em `device`; o `device_id` segue a convenção de "aparelho que criou"). Sempre existe o
+  warehouse "Ateliê".
 - `stock_movements`: variant_id, location_id, qty (+/−), type (`production_in`, `allocate_out`, `allocate_in`, `sale`,
   `sale_void`, `adjust`, `return_out`, `return_in`, `loss`), ref_type/ref_id, reason (obrigatório em adjust/loss).
 - Saldo = `SUM(qty) GROUP BY variant_id, location_id`. Transferência = par de movimentações com o mesmo `ref_id`.
@@ -211,7 +213,14 @@ As mesmas tabelas existem no SQLite do celular e (Fase 2) no MariaDB do site.
 
 **Configuração e sync**: `settings` (chave/valor: pix_key, pix_merchant_name, pix_merchant_city, owner_pin_hash,
 theme, keep_screen_on, device_id), `outbox` (entity, entity_id, op, payload, attempts, last_error, sent_at),
-`sync_state` (checkpoint, server_time_offset_ms, last_backup_at), `schema_version`.
+`sync_state` (linha única: checkpoint, server_time_offset_ms, last_backup_at), `schema_version` (version, name,
+applied_at; criada pelo runner de migrations).
+
+**No banco (migration v1, passo 1.1):** todas as tabelas `STRICT`; `CHECK` nos tipos fixos, nos valores ≥ 0, em
+`total = subtotal − desconto`, no troco (`change = received − amount`, só em dinheiro) e no motivo de ajuste/perda;
+códigos únicos (`code`, `sku`, `letter`) só entre os não apagados (índice parcial); gatilhos bloqueiam `UPDATE` e
+`DELETE` nas tabelas de evento. O adaptador do Android nunca usa colunas `sql_deleted`/`last_modified` (o plugin
+transforma `DELETE` em `UPDATE` quando elas existem).
 
 ## 7. Regras de negócio (especificação testável — vive em `src/domain/`)
 
