@@ -9,9 +9,9 @@ A especificação está em `CONTEXTO.md`.
 ## Estado atual
 
 - **Fase:** 0 — Fundamentos
-- **Último passo concluído:** 0.8 Domínio `pix`
-- **Próximo passo:** 0.9 Capacitor 8.x (sessão Local no Windows, D-13)
-- **Bloqueios / aguardando o dono:** respostas P1–P6 (abaixo) antes do passo 0.10
+- **Último passo concluído:** 0.10 Importador da planilha (PR #9; 0.9 espera a sessão Local no Windows, D-13)
+- **Próximo passo:** 0.11 CI no GitHub Actions (o 0.9 Capacitor segue pendente para o Windows)
+- **Bloqueios / aguardando o dono:** respostas P1, P3, P4 e P6
 
 ---
 
@@ -116,8 +116,15 @@ Regras de coordenação:
       `npm view @capacitor/core@8 version` lista fora de ordem, então conferir ordenando por semver (ex.:
       `npm view @capacitor/core versions --json` e pegar a maior `8.x.y`). Criar aqui os scripts `android:sync` e
       `android:run`.
-- [ ] 0.10 Importador da planilha (`scripts/`, Node + Zod) lendo `data/privado/*.xlsx` → seed do schema novo +
+- [x] 0.10 Importador da planilha (`scripts/`, Node + Zod) lendo `data/privado/*.xlsx` → seed do schema novo +
       `data/mapa-materiais.json` proposto + lista de pendências para o dono.
+      *Feito:* `npm run importar:planilha` (`scripts/importar-planilha/`) lê só Catálogo, Precificação, Estoque e
+      Configurações; Vendas, Financeiro (retiradas PF, alimentação), Orçamento e Dashboard ficam de fora por
+      construção. Leitor de .xlsx próprio que mantém os números como texto (D-18); custos com o domínio `cost`
+      (Flor 1.239.360 e Cobrinha 3.981.210 batem). Gera `data/privado/seed.json` (validado com Zod) e
+      `data/privado/pendencias.md`. Propostas versionadas, sem valores em dinheiro: `data/mapa-materiais.json` (P2) e
+      `data/mapa-produtos.json` (linhas da Precificação/Estoque → produto do Catálogo ou novo com código
+      provisório). Mapas aprovados pelo dono em 2026-12-03 (ajustes de produtos e valores ficam para o app).
 - [ ] 0.11 CI no GitHub Actions: `npm ci` + `npm run check` em push/PR.
 
 **Pronto quando:** CI verde; 100% dos ramos de `src/domain/` testados; Flor e Cobrinha batem com a planilha; APK
@@ -189,7 +196,7 @@ Depois: conferir Pix pendentes, fechar feira, exportar, backup, anotar o que tra
 | # | Pergunta | Resposta |
 |---|---|---|
 | P1 | A embalagem entra no custo de cada peça? (a planilha não soma; o app propõe somar) | |
-| P2 | Mapa material → filamento: aprovar o arquivo gerado no passo 0.10 | |
+| P2 | Mapa material → filamento: aprovar o arquivo gerado no passo 0.10 | Aprovado em 2026-12-03: `data/mapa-materiais.json` e `data/mapa-produtos.json` como propostos; produtos e valores ajustáveis depois no app (1.10) |
 | P3 | Quais produtos têm variações reais (cor, material, tamanho) e quantas unidades de cada? | |
 | P4 | Chave Pix, nome (≤ 25) e cidade (≤ 15) do recebedor; conta bancária de cada forma de pagamento | |
 | P5 | Fontes e tokens oficiais do site: copiar o tema do `site-mimo` para alinhar o design? | Sim: tema do site em `docs/referencia-site/`, cores e fontes alinhadas no 0.4 (D-16) |
@@ -220,12 +227,17 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 | D-15 | 2026-12-03 | Fontes locais `@fontsource-variable/fredoka` 5.3.0 e `@fontsource-variable/nunito` 5.3.0 (versão exata, CSS `wght`; o navegador só baixa o subconjunto latino). Logos convertidos para WebP uma vez com Pillow, sem `sharp` no projeto. Sem lib de rotas: `#/design` por hash. Ícones (Lucide) só quando surgir o IconButton |
 | D-16 | 2026-12-03 | Cores e fontes do app seguem o tema do site (`docs/referencia-site/`): roxo `#7C3AED`, rosa `#FF85B2`, tinta `#18181B`, ok `#34D399`, alerta `#FBBF24`, fundo Padrão `#FAFAFE`. Mantidos do CONTEXTO: borda 3 px (o site usa 2 px), raios 20/14 px, erro `#FF6B6B` e o tema Noite `#121019`. Os logos ficam com o roxo original (não recolorir). Texto sempre tinta fora do roxo (o app não copia o texto branco sobre rosa do site) |
 | D-17 | 2026-12-03 | Cobertura com `@vitest/coverage-v8` 5.1.2 (mesma versão do Vitest; é o provedor oficial e não instrumenta o código). `npm run check` chama `test:coverage`, com limite de 100% em ramos, linhas, funções e comandos de `src/domain/**` (critério da Fase 0). Só relatório em texto, nada gravado no repo. |
+| D-18 | 2026-12-03 | Importador da planilha (0.10): `zod` 4.6.7 (já no stack) e **nenhuma lib de Excel**. Leitor de .xlsx próprio (~200 linhas, `node:zlib` + XML) porque mantém o número como o texto gravado no arquivo ("97.12") e o domínio converte para inteiro sem float; `exceljs`/`xlsx` trariam dezenas de dependências (ou CDN, no caso do SheetJS) para ler 4 abas. Scripts rodam com o Node 24 direto (`node arquivo.ts`, remoção de tipos nativa), sem `tsx`; por isso arquivos importados pelos scripts usam extensão `.ts` nos imports (`cost.ts` → `./money.ts`). `money.ts` ganhou `scaledFromSheet` (gramas → mg, horas → micro-horas) |
 
 ---
 
 ## Diário de sessões
 
 Uma linha por sessão, mais recente no topo: `aaaa-mm-dd — o que foi feito — próximo passo`.
+
+- 2026-12-03 — 0.10 Importador da planilha (D-18): seed + pendências privados, mapas de materiais e de produtos
+  propostos para aprovação. Feito sem aprovação prévia do plano (Zocca dormindo, pediu para seguir) — aprovação dos
+  mapas pelo dono; 0.11 CI
 
 - 2026-12-03 — 0.8 Domínio `pix` (BR Code estático + CRC16) com testes primeiro e 100% de cobertura; feito
   em paralelo ao 0.6 e 0.7, sem esperar aprovação (Zocca dormindo) — 0.9 Capacitor

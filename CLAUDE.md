@@ -33,6 +33,7 @@ npm run lint         # ESLint (typescript-eslint strict + react-hooks + fronteir
 npm test             # Vitest
 npm run test:coverage # Vitest + cobertura (100% dos ramos de src/domain/, D-17)
 npm run format       # Prettier em tudo
+npm run importar:planilha # lê data/privado/*.xlsx → data/privado/seed.json + pendencias.md (-- --propor-mapa)
 npm run android:sync # build + cap sync android            (criado no passo 0.9)
 npm run android:run  # build + instala no celular por USB  (criado no passo 0.9)
 ```

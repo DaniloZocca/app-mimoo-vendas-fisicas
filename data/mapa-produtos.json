@@ -1,0 +1,527 @@
+{
+  "$comment": "Proposta do passo 0.10: liga cada linha da Precificação e do Estoque a um produto do Catálogo ou a um produto novo (código provisório). Confira, corrija e mude \"aprovado\" para true.",
+  "aprovado": true,
+  "novos": [
+    {
+      "codigo": "BR008",
+      "nome": "Pandinha Flexi (Slinky)",
+      "categoria": "Brinquedos",
+      "status": "active",
+      "tags": [
+        "Sensorial"
+      ],
+      "nota": "Pode ser o mesmo produto do BR007 Mola: confirmar."
+    },
+    {
+      "codigo": "BR009",
+      "nome": "Dinossauro T-Rex Articulado",
+      "categoria": "Brinquedos",
+      "status": "active",
+      "tags": [
+        "Articulado"
+      ],
+      "nota": ""
+    },
+    {
+      "codigo": "BR010",
+      "nome": "Dragão Articulado",
+      "categoria": "Brinquedos",
+      "status": "active",
+      "tags": [
+        "Articulado"
+      ],
+      "nota": ""
+    },
+    {
+      "codigo": "BR011",
+      "nome": "Dragão Fúria da Luz",
+      "categoria": "Brinquedos",
+      "status": "active",
+      "tags": [
+        "Geek"
+      ],
+      "nota": ""
+    },
+    {
+      "codigo": "BR012",
+      "nome": "Dragão Fúria da Noite",
+      "categoria": "Brinquedos",
+      "status": "active",
+      "tags": [
+        "Geek"
+      ],
+      "nota": ""
+    },
+    {
+      "codigo": "BR013",
+      "nome": "Articumimoos",
+      "categoria": "Brinquedos",
+      "status": "active",
+      "tags": [
+        "Articulado"
+      ],
+      "nota": ""
+    },
+    {
+      "codigo": "BR014",
+      "nome": "Cubo Infinito",
+      "categoria": "Brinquedos",
+      "status": "active",
+      "tags": [
+        "Fidget"
+      ],
+      "nota": "Só aparece na aba Estoque: sem custo."
+    },
+    {
+      "codigo": "CH002",
+      "nome": "Chaveiro Homem-Aranha",
+      "categoria": "Chaveiros",
+      "status": "active",
+      "tags": [
+        "Geek"
+      ],
+      "nota": ""
+    },
+    {
+      "codigo": "CH003",
+      "nome": "Chaveiro Esqueleto 2",
+      "categoria": "Chaveiros",
+      "status": "active",
+      "tags": [],
+      "nota": "O \"Chaveiro Esqueleto 1\" foi ligado ao CH001."
+    },
+    {
+      "codigo": "CH004",
+      "nome": "Chaveiro Polvo Articulado",
+      "categoria": "Chaveiros",
+      "status": "active",
+      "tags": [
+        "Articulado"
+      ],
+      "nota": ""
+    },
+    {
+      "codigo": "CH005",
+      "nome": "Chaveiro Emblema Mario",
+      "categoria": "Chaveiros",
+      "status": "active",
+      "tags": [
+        "Geek"
+      ],
+      "nota": ""
+    },
+    {
+      "codigo": "CH006",
+      "nome": "Chaveiro T-Rex Articulado",
+      "categoria": "Chaveiros",
+      "status": "active",
+      "tags": [
+        "Articulado"
+      ],
+      "nota": ""
+    },
+    {
+      "codigo": "CH007",
+      "nome": "Chaveiro Gato Siamês",
+      "categoria": "Chaveiros",
+      "status": "active",
+      "tags": [],
+      "nota": ""
+    },
+    {
+      "codigo": "DC004",
+      "nome": "Leque de Penas",
+      "categoria": "Decoração",
+      "status": "active",
+      "tags": [],
+      "nota": ""
+    },
+    {
+      "codigo": "DC005",
+      "nome": "Porta Copos Dia dos Pais",
+      "categoria": "Decoração",
+      "status": "paused",
+      "tags": [
+        "Presente"
+      ],
+      "nota": "Data comemorativa: pausado até a próxima."
+    },
+    {
+      "codigo": "DC006",
+      "nome": "Porta Copo Star Wars",
+      "categoria": "Decoração",
+      "status": "active",
+      "tags": [
+        "Geek"
+      ],
+      "nota": ""
+    },
+    {
+      "codigo": "DC007",
+      "nome": "Papai Noel Tricô",
+      "categoria": "Decoração",
+      "status": "active",
+      "tags": [
+        "Natal"
+      ],
+      "nota": "Só aparece na aba Estoque: sem custo."
+    },
+    {
+      "codigo": "DC008",
+      "nome": "Boneco de Neve Tricô",
+      "categoria": "Decoração",
+      "status": "active",
+      "tags": [
+        "Natal"
+      ],
+      "nota": "Só aparece na aba Estoque: sem custo."
+    },
+    {
+      "codigo": "DC009",
+      "nome": "Reninha Tricô",
+      "categoria": "Decoração",
+      "status": "active",
+      "tags": [
+        "Natal"
+      ],
+      "nota": "Só aparece na aba Estoque: sem custo."
+    },
+    {
+      "codigo": "DC010",
+      "nome": "Letreiro Feliz Natal",
+      "categoria": "Decoração",
+      "status": "active",
+      "tags": [
+        "Natal"
+      ],
+      "nota": "Só aparece na aba Estoque: sem custo."
+    },
+    {
+      "codigo": "DC011",
+      "nome": "Papai Noel na Lareira",
+      "categoria": "Decoração",
+      "status": "active",
+      "tags": [
+        "Natal"
+      ],
+      "nota": "Só aparece na aba Estoque: sem custo."
+    },
+    {
+      "codigo": "DC012",
+      "nome": "Bota Porta Latas",
+      "categoria": "Decoração",
+      "status": "paused",
+      "tags": [],
+      "nota": "Na Precificação está como \"Bota horrivel\"; nome tirado da aba Vendas."
+    },
+    {
+      "codigo": "UT001",
+      "nome": "Porta Celular",
+      "categoria": "Utilidades",
+      "status": "active",
+      "tags": [],
+      "nota": "Categoria nova (Utilidades): confirmar."
+    },
+    {
+      "codigo": "CS001",
+      "nome": "Flor Passador de Linha",
+      "categoria": "Costura",
+      "status": "paused",
+      "tags": [
+        "Personalizado"
+      ],
+      "nota": "Encomenda de costura (Orçamento): pausado na feira."
+    },
+    {
+      "codigo": "CS002",
+      "nome": "Descanso de Agulha Magnético",
+      "categoria": "Costura",
+      "status": "paused",
+      "tags": [
+        "Personalizado"
+      ],
+      "nota": "Encomenda de costura: pausado na feira."
+    },
+    {
+      "codigo": "CS003",
+      "nome": "Caixa Porta Agulhas",
+      "categoria": "Costura",
+      "status": "paused",
+      "tags": [
+        "Personalizado"
+      ],
+      "nota": "Encomenda de costura: pausado na feira."
+    },
+    {
+      "codigo": "CS004",
+      "nome": "Plaquinha de Linha",
+      "categoria": "Costura",
+      "status": "paused",
+      "tags": [
+        "Personalizado"
+      ],
+      "nota": "Encomenda de costura: pausado na feira."
+    }
+  ],
+  "linhas": [
+    {
+      "aba": "precificacao",
+      "nome": "Flor Passador de Linha",
+      "produto": "CS001",
+      "tamanho": null,
+      "nota": ""
+    },
+    {
+      "aba": "precificacao",
+      "nome": "Descanso de Agulha Magnético",
+      "produto": "CS002",
+      "tamanho": null,
+      "nota": ""
+    },
+    {
+      "aba": "precificacao",
+      "nome": "Caixa Porta Agulhas",
+      "produto": "CS003",
+      "tamanho": null,
+      "nota": ""
+    },
+    {
+      "aba": "precificacao",
+      "nome": "Plaquinha de Linha",
+      "produto": "CS004",
+      "tamanho": null,
+      "nota": ""
+    },
+    {
+      "aba": "precificacao",
+      "nome": "Bota horrivel",
+      "produto": "DC012",
+      "tamanho": null,
+      "nota": ""
+    },
+    {
+      "aba": "precificacao",
+      "nome": "Leque de Penas",
+      "produto": "DC004",
+      "tamanho": null,
+      "nota": ""
+    },
+    {
+      "aba": "precificacao",
+      "nome": "Estrela Sensorial Flexível",
+      "produto": "BR002",
+      "tamanho": null,
+      "nota": "Catálogo: Estrela Flexível."
+    },
+    {
+      "aba": "precificacao",
+      "nome": "Estrela Sensoria (Fidget) (G)",
+      "produto": "BR003",
+      "tamanho": "G",
+      "nota": "Catálogo: Estrela Fidget Sensorial."
+    },
+    {
+      "aba": "precificacao",
+      "nome": "Estrela Sensoria (Fidget) (M)",
+      "produto": "BR003",
+      "tamanho": "M",
+      "nota": "Catálogo: Estrela Fidget Sensorial."
+    },
+    {
+      "aba": "precificacao",
+      "nome": "Chaveiro Homem Aranha 1",
+      "produto": "CH002",
+      "tamanho": null,
+      "nota": ""
+    },
+    {
+      "aba": "precificacao",
+      "nome": "Chaveiro Esqueleto 1",
+      "produto": "CH001",
+      "tamanho": null,
+      "nota": "Suposição: Catálogo Esqueleto Articulado."
+    },
+    {
+      "aba": "precificacao",
+      "nome": "Chaveiro Esqueleto 2",
+      "produto": "CH003",
+      "tamanho": null,
+      "nota": ""
+    },
+    {
+      "aba": "precificacao",
+      "nome": "Chaveiro Polvo Articulado Fofo",
+      "produto": "CH004",
+      "tamanho": null,
+      "nota": ""
+    },
+    {
+      "aba": "precificacao",
+      "nome": "Chaveiro Emblema Mario",
+      "produto": "CH005",
+      "tamanho": null,
+      "nota": ""
+    },
+    {
+      "aba": "precificacao",
+      "nome": "Chaveiro T-Rex Articulado (G)",
+      "produto": "CH006",
+      "tamanho": "G",
+      "nota": ""
+    },
+    {
+      "aba": "precificacao",
+      "nome": "Porta Celular",
+      "produto": "UT001",
+      "tamanho": null,
+      "nota": ""
+    },
+    {
+      "aba": "precificacao",
+      "nome": "Placa QR Code",
+      "produto": null,
+      "tamanho": null,
+      "nota": "Placa da banca (QR do Pix/Instagram), não é vendida."
+    },
+    {
+      "aba": "precificacao",
+      "nome": "Cobrinha Articulada (Mr. Snek)",
+      "produto": "BR006",
+      "tamanho": null,
+      "nota": "Catálogo: Cobra Articulada (Mr. Snek)."
+    },
+    {
+      "aba": "precificacao",
+      "nome": "Pandinha Flexi (Slinky)",
+      "produto": "BR008",
+      "tamanho": null,
+      "nota": ""
+    },
+    {
+      "aba": "precificacao",
+      "nome": "Porta Copos Dia dos Pais",
+      "produto": "DC005",
+      "tamanho": null,
+      "nota": ""
+    },
+    {
+      "aba": "precificacao",
+      "nome": "Dinossauro Articulado T-REX (G)",
+      "produto": "BR009",
+      "tamanho": "G",
+      "nota": ""
+    },
+    {
+      "aba": "precificacao",
+      "nome": "Dragão Articulado",
+      "produto": "BR010",
+      "tamanho": null,
+      "nota": "Tamanho padrão do Dragão Articulado."
+    },
+    {
+      "aba": "precificacao",
+      "nome": "Dragão Articulado (G)",
+      "produto": "BR010",
+      "tamanho": "G",
+      "nota": ""
+    },
+    {
+      "aba": "precificacao",
+      "nome": "Gato Siames Chaveiro",
+      "produto": "CH007",
+      "tamanho": null,
+      "nota": ""
+    },
+    {
+      "aba": "precificacao",
+      "nome": "Palheta Personalizada",
+      "produto": "MS003",
+      "tamanho": null,
+      "nota": "Catálogo: Palhetas."
+    },
+    {
+      "aba": "precificacao",
+      "nome": "Amplificador Porta Palhetas",
+      "produto": "MS001",
+      "tamanho": null,
+      "nota": "Catálogo: Porta Palhetas (AMP Fender)."
+    },
+    {
+      "aba": "precificacao",
+      "nome": "Dragão Furia da Luz",
+      "produto": "BR011",
+      "tamanho": null,
+      "nota": ""
+    },
+    {
+      "aba": "precificacao",
+      "nome": "Dragão Furia da Noite",
+      "produto": "BR012",
+      "tamanho": null,
+      "nota": ""
+    },
+    {
+      "aba": "precificacao",
+      "nome": "Porta Copo Star Wars",
+      "produto": "DC006",
+      "tamanho": null,
+      "nota": ""
+    },
+    {
+      "aba": "precificacao",
+      "nome": "Articumimoos",
+      "produto": "BR013",
+      "tamanho": null,
+      "nota": ""
+    },
+    {
+      "aba": "estoque",
+      "nome": "Estrela Sensorial",
+      "produto": "BR003",
+      "tamanho": null,
+      "nota": "Catálogo: Estrela Fidget Sensorial. Falta dizer se as 10 são G ou M."
+    },
+    {
+      "aba": "estoque",
+      "nome": "Cubo Infinito",
+      "produto": "BR014",
+      "tamanho": null,
+      "nota": ""
+    },
+    {
+      "aba": "estoque",
+      "nome": "Papai Noel Tricô",
+      "produto": "DC007",
+      "tamanho": null,
+      "nota": ""
+    },
+    {
+      "aba": "estoque",
+      "nome": "Boneco de Neve Tricô",
+      "produto": "DC008",
+      "tamanho": null,
+      "nota": ""
+    },
+    {
+      "aba": "estoque",
+      "nome": "Reninha Tricô",
+      "produto": "DC009",
+      "tamanho": null,
+      "nota": ""
+    },
+    {
+      "aba": "estoque",
+      "nome": "Letreiro Feliz Natal",
+      "produto": "DC010",
+      "tamanho": null,
+      "nota": ""
+    },
+    {
+      "aba": "estoque",
+      "nome": "Papai Noel na Lareira",
+      "produto": "DC011",
+      "tamanho": null,
+      "nota": ""
+    }
+  ]
+}

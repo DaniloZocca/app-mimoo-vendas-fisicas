@@ -129,6 +129,20 @@ function fromSheetNumber(value: number, scale: number): number | null {
   return scaleDecimalText(negative, intDigits, fracDigits, exponent, scale);
 }
 
+/**
+ * Number da planilha → inteiro escalado por 10^`scale`, half-up simétrico sobre o texto que o
+ * número mostra (gramas → mg com scale 3; horas → micro-horas com scale 6; 0,2 kWh/h → 200).
+ * Para dinheiro, prefira `centsFromSheet`/`microFromSheet`, que devolvem o tipo certo.
+ */
+export function scaledFromSheet(value: number, scale: number): number {
+  if (!Number.isSafeInteger(scale) || scale < 0 || scale > 9) {
+    throw new RangeError(`Escala inválida: ${String(scale)}`);
+  }
+  const scaled = fromSheetNumber(value, scale);
+  if (scaled === null) throw sheetError('Número', value);
+  return scaled;
+}
+
 function sheetError(what: string, value: number): RangeError {
   return new RangeError(`${what}: número da planilha inválido ou grande demais: ${String(value)}`);
 }

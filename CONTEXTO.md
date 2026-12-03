@@ -446,7 +446,11 @@ Problemas encontrados (o importador deve tratar e o dono deve confirmar):
 4. Estoque está por produto, sem cor/material: na importação, cada produto vira uma variante padrão até o dono
    detalhar as variações.
 
-A planilha fica em `data/privado/` (no `.gitignore` — tem dados financeiros); o importador lê dali.
+A planilha fica em `data/privado/` (no `.gitignore` — tem dados financeiros); o importador lê dali e grava ali
+`seed.json` e `pendencias.md`. O dono aprova dois mapas versionados (sem dinheiro): `data/mapa-materiais.json`
+(texto do material → filamento) e `data/mapa-produtos.json` (linha da Precificação/Estoque → produto e tamanho;
+produtos fora do Catálogo ganham código provisório). Retiradas pessoais (PF) e alimentação estão só na aba
+Financeiro, que não é lida.
 
 ## 13. Fora de escopo (até decisão em contrário)
 

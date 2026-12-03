@@ -14,6 +14,7 @@ import {
   multiplyCents,
   multiplyMicro,
   parseCents,
+  scaledFromSheet,
   subtractCents,
   sumCents,
   sumMicro,
@@ -177,6 +178,29 @@ describe('microFromSheet() — custo vindo da planilha', () => {
 
   it.each([Number.NaN, Number.NEGATIVE_INFINITY, 1e10])('rejeita %s', (value) => {
     expect(() => microFromSheet(value)).toThrow(RangeError);
+  });
+});
+
+describe('scaledFromSheet() — quantidades vindas da planilha', () => {
+  it.each([
+    [6.87, 3, 6870],
+    [16.82, 3, 16820],
+    [1.36, 6, 1360000],
+    [0.2, 3, 200],
+    [200, 2, 20000],
+    [83, 0, 83],
+    [0.0005, 3, 1],
+    [-0.0005, 3, -1],
+  ])('%s com escala %i → %i', (value, scale, expected) => {
+    expect(scaledFromSheet(value, scale)).toBe(expected);
+  });
+
+  it.each([-1, 10, 1.5])('rejeita escala %s', (scale) => {
+    expect(() => scaledFromSheet(1, scale)).toThrow(RangeError);
+  });
+
+  it.each([Number.NaN, 1e20])('rejeita %s', (value) => {
+    expect(() => scaledFromSheet(value, 3)).toThrow(RangeError);
   });
 });
 
