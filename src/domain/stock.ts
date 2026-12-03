@@ -96,18 +96,17 @@ export type SaleStockCheck =
   | { readonly ok: false; readonly error: 'invalid_qty' | 'insufficient_stock' };
 
 /**
- * Vender exige saldo ≥ qty no local do aparelho. Sem saldo, só o dono pode "vender mesmo assim",
- * e a venda fica marcada como divergência para o fechamento da feira.
+ * Vender exige saldo ≥ qty no local do aparelho. Sem saldo, só com "vender mesmo assim" (o
+ * operador confirma no aviso, qualquer aparelho, D-26), e a venda fica marcada como divergência.
  */
 export function checkSaleStock(input: {
   readonly balance: number;
   readonly qty: number;
-  readonly isOwner: boolean;
   readonly sellAnyway: boolean;
 }): SaleStockCheck {
   if (!isPositiveQty(input.qty)) return { ok: false, error: 'invalid_qty' };
   if (input.balance >= input.qty) return { ok: true, divergence: false };
-  if (input.isOwner && input.sellAnyway) return { ok: true, divergence: true };
+  if (input.sellAnyway) return { ok: true, divergence: true };
   return { ok: false, error: 'insufficient_stock' };
 }
 
@@ -268,19 +267,30 @@ export function allocateKitPrice(
   kitPrice: Cents,
   items: readonly { readonly unitPrice: Cents; readonly qty: number }[],
 ): Cents[] {
+  return allocateKitPriceItems(kitPrice, items).map(({ share }) => share);
+}
+
+/** Igual a `allocateKitPrice`, mas devolve cada item junto da sua parte (mesma ordem). */
+export function allocateKitPriceItems<
+  Item extends { readonly unitPrice: Cents; readonly qty: number },
+>(kitPrice: Cents, items: readonly Item[]): { readonly item: Item; readonly share: Cents }[] {
   if (items.length === 0) throw new RangeError('Kit sem itens');
   if (kitPrice < 0) throw new RangeError('Preço do kit não pode ser negativo');
-  const weights = items.map((item) => {
+  const weighted = items.map((item) => {
     if (item.unitPrice < 0) throw new RangeError('Preço cheio não pode ser negativo');
-    return safeProduct(item.unitPrice, positiveQty(item.qty, 'Quantidade do item do kit'));
+    const weight = safeProduct(item.unitPrice, positiveQty(item.qty, 'Quantidade do item do kit'));
+    return { item, weight };
   });
-  const totalWeight = weights.reduce((sum, w) => cents(sum + w), 0);
+  const totalWeight = weighted.reduce((sum, w) => cents(sum + w.weight), 0);
   if (totalWeight === 0) throw new RangeError('Kit sem preço cheio: não há como ratear');
   // kitPrice × peso é inteiro exato; o resto sai antes da divisão, então ela é exata.
-  const shares = weights.map((w) => {
-    const numerator = safeProduct(kitPrice, w);
-    return (numerator - (numerator % totalWeight)) / totalWeight;
+  const shares = weighted.map(({ item, weight }) => {
+    const numerator = safeProduct(kitPrice, weight);
+    return { item, share: (numerator - (numerator % totalWeight)) / totalWeight };
   });
-  const leftover = kitPrice - shares.reduce((sum, s) => sum + s, 0);
-  return shares.map((share, index) => cents(index === 0 ? share + leftover : share));
+  const leftover = kitPrice - shares.reduce((sum, s) => sum + s.share, 0);
+  return shares.map(({ item, share }, index) => ({
+    item,
+    share: cents(index === 0 ? share + leftover : share),
+  }));
 }

@@ -30,6 +30,23 @@ export function createSqlDeviceRepo(clock: Clock): DeviceRepo {
             lastSaleSeq: row.last_sale_seq,
           };
     },
+    async nextSaleSeq(db: Db, id: string) {
+      const updatedAt = clock.nowIso();
+      const { changes } = await db.execute(
+        'UPDATE devices SET last_sale_seq = last_sale_seq + 1, updated_at = ? ' +
+          'WHERE id = ? AND deleted_at IS NULL',
+        [updatedAt, id],
+      );
+      const rows = await db.query<{ last_sale_seq: number }>(
+        'SELECT last_sale_seq FROM devices WHERE id = ?',
+        [id],
+      );
+      const row = rows[0];
+      if (changes !== 1 || row === undefined) {
+        throw new Error(`Aparelho ${id} não está em devices`);
+      }
+      return { lastSaleSeq: row.last_sale_seq, updatedAt };
+    },
     async insert(db: Db, device: Omit<Device, 'lastSaleSeq'>): Promise<void> {
       const now = clock.nowIso();
       await db.execute(

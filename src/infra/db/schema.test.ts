@@ -357,3 +357,52 @@ describe.each(adapters)('esquema v1: $name', ({ open }) => {
     ).rejects.toThrow(/CHECK/);
   });
 });
+
+describe.each(adapters)('esquema v2 (cartão débito/crédito, D-24): $name', ({ open }) => {
+  let db: SqlConnection;
+
+  beforeEach(async () => {
+    db = await open();
+    await migrate(db);
+    await seed(db);
+  });
+
+  afterEach(async () => {
+    await db.close();
+  });
+
+  const card: Row = {
+    ...meta(testId(200)),
+    sale_id: ID.sale,
+    method: 'card_machine',
+    amount_cents: 2500,
+    status: 'confirmed',
+  };
+
+  it('cartão exige débito ou crédito', async () => {
+    await expect(insert(db, 'payments', card)).rejects.toThrow(/card_type é obrigatório/);
+    await expect(insert(db, 'payments', { ...card, card_type: 'pix' })).rejects.toThrow(/CHECK/);
+    await insert(db, 'payments', { ...card, card_type: 'debit' });
+    await insert(db, 'payments', { ...card, id: testId(201), card_type: 'credit' });
+  });
+
+  it('card_type só em cartão', async () => {
+    await expect(
+      insert(db, 'payments', { ...cashPayment, id: testId(202), card_type: 'debit' }),
+    ).rejects.toThrow(/card_type é obrigatório/);
+  });
+
+  it('parcelas só no crédito', async () => {
+    await expect(
+      insert(db, 'payments', { ...card, card_type: 'debit', installments: 2 }),
+    ).rejects.toThrow(/parcelas só no cartão de crédito/);
+    await expect(
+      insert(db, 'payments', {
+        ...cashPayment,
+        id: testId(203),
+        installments: 1,
+      }),
+    ).rejects.toThrow(/parcelas só no cartão de crédito/);
+    await insert(db, 'payments', { ...card, card_type: 'credit', installments: 3 });
+  });
+});

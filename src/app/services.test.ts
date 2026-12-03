@@ -8,6 +8,7 @@ import { DeviceMissingError, FIRST_DEVICE } from '@/application/device/ensureDev
 import { ManualClock, SequentialIdGen } from '@/application/testing/fakes';
 import { openBetterSqliteDb } from '@/infra/db/betterSqliteDb';
 import { migrate } from '@/infra/db/migrate';
+import { migrations } from '@/infra/db/migrations';
 import { createServices } from './services';
 
 const T0 = '2026-12-03T12:00:00.000Z';
@@ -27,7 +28,7 @@ afterEach(() => {
 describe('createServices', () => {
   it('banco novo: sobe as migrations e cria o aparelho A (dono) na primeira abertura', async () => {
     const services = await createServices(openBetterSqliteDb(), deps());
-    expect(services.schemaVersion).toBe(1);
+    expect(services.schemaVersion).toBe(migrations.length);
     expect(services.device).toEqual({ id: FIRST_ID, ...FIRST_DEVICE, lastSaleSeq: 0 });
     expect(await services.settings.get(services.db, 'device_id')).toBe(FIRST_ID);
     expect(
@@ -49,7 +50,9 @@ describe('createServices', () => {
 
     expect(second.device.id).toBe(first.device.id);
     expect(await second.db.query('SELECT count(*) AS n FROM devices')).toEqual([{ n: 1 }]);
-    expect(await second.db.query('SELECT count(*) AS n FROM schema_version')).toEqual([{ n: 1 }]);
+    expect(await second.db.query('SELECT count(*) AS n FROM schema_version')).toEqual([
+      { n: migrations.length },
+    ]);
     await second.close();
   });
 

@@ -9,8 +9,8 @@ A especificação está em `CONTEXTO.md`.
 ## Estado atual
 
 - **Fase:** 1 — MVP offline, 1 celular (Fase 0 fechada em 2026-12-03)
-- **Último passo concluído:** 1.3 Seed do catálogo (conferido no emulador; falta importar o seed real no celular)
-- **Próximo passo:** 1.4 Caso de uso `registrarVenda`
+- **Último passo concluído:** 1.4 Caso de uso `registrarVenda` (`registerSale`, D-25; pagamentos só registrados, D-24)
+- **Próximo passo:** 1.5 Tela **Vender**
 - **Bloqueios / aguardando o dono:** respostas P1, P3, P4 e P6
 
 ---
@@ -99,7 +99,7 @@ Regras de coordenação:
 - [x] 0.7 Domínio `stock` (saldo, transferência, kit e rateio — §7.3–7.4).
       *Feito:* `src/domain/stock.ts` só calcula e monta rascunhos de movimentação (`StockMovementDraft`, qty com
       sinal); id, data, aparelho e gravação ficam no caso de uso. Saldo = soma por variação + local; venda exige
-      saldo ≥ qty e só o dono "vende mesmo assim" (marca divergência); estorno gera `sale_void` no mesmo local;
+      saldo ≥ qty e "vender mesmo assim" marca divergência (só o dono até a D-26); estorno gera `sale_void` no mesmo local;
       ajuste (qty ≠ 0) e perda exigem motivo; transferência (`allocate`/`return`) recusa qty ≤ 0, qty > saldo e
       origem = destino, e gera o par com o mesmo `refId`; kit: disponível = min(⌊saldo/qty⌋), saldo negativo
       conta 0; rateio proporcional a preço cheio × qty, arredondado para baixo, sobra no primeiro item (vetores
@@ -190,9 +190,23 @@ debug abre no celular; mapa de materiais **aprovado pelo dono**.
       importa (6 produtos, 8 variações, 49 unidades) e continua lá depois de forçar parada e reabrir; logcat sem
       erro do Capacitor nem do SQLite.
       *Pendente:* importar o `seed.json` real (da planilha) no celular.
-- [ ] 1.4 Caso de uso `registrarVenda` (transação única, snapshot, short_code, movimentações, outbox) + integração.
+- [x] 1.4 Caso de uso `registrarVenda` (transação única, snapshot, short_code, movimentações, outbox) + integração.
+      *Feito:* domínio `src/domain/sale.ts` (testes primeiro, 100% de ramos): totais do §7.3, `kitSaleLines` (rateio
+      do §7.4 como desconto do item de kit, separado do desconto concedido pelo `bundle_id`), `checkPayments` (soma
+      = total, troco, débito/crédito, parcelas só no crédito, Pix `pending_confirmation`) e `formatShortCode`
+      (`V-A-0042`). `allocateKitPrice` ganhou `allocateKitPriceItems` (mesma conta, devolve item + parte). Caso de
+      uso `src/application/sales/registerSale.ts` (D-25): numa transação lê aparelho, local (feira aberta ou
+      Ateliê), custos vigentes, preço vigente e custo de cada variante, confere totais, pagamentos e saldo (somado
+      por variante) e só então sobe `last_sale_seq` e grava venda, itens, pagamentos, movimentações e outbox.
+      "Vender mesmo assim" é o sinal explícito do "Sim" no aviso, em qualquer aparelho (D-26). Porta `SalesRepo` e leituras
+      novas em `CatalogRepo`, `StockRepo` e `DeviceRepo`. Migration v2 (`card_type`, D-24). `registerSale` no
+      composition root (import estático, sem Zod). Testes de ponta a ponta nos três adaptadores: snapshot, outbox,
+      sequência, dividido, total zero, 11 recusas sem gravar nada, divergência, kit, feira e falha no meio que
+      desfaz tudo sem gastar número. JS inicial 83 KB gzip. Sem tela nova (a venda aparece no 1.5).
+      *Pendente:* medir "concluir venda < 300 ms" no celular quando a tela existir (1.5/1.6).
 - [ ] 1.5 Tela **Vender**: grade, filtros, sheet de variação, carrinho, barra "Cobrar".
-- [ ] 1.6 Pagamento: dinheiro com troco, Pix com QR em tela cheia, cartão, dividir.
+- [ ] 1.6 Pagamento (só registro, D-24): dinheiro com troco, Pix (conta, nasce "a conferir"), cartão débito/crédito
+      (+parcelas, NSU), outro, dividir. Sem QR Pix.
 - [ ] 1.7 Desfazer (5 s) + histórico + estorno com motivo.
 - [ ] 1.8 **Feira**: abrir, levar estoque, painel do dia, fechar (resumo, divergências, sobra volta ao Ateliê).
 - [ ] 1.9 **Estoque**: entrada de produção, ajuste, perda, histórico por SKU.
@@ -219,7 +233,7 @@ debug abre no celular; mapa de materiais **aprovado pelo dono**.
 - [ ] 3.4 (Opcional) sync local via Nearby Connections — só com decisão registrada.
 
 ### Fase 4 — Relatórios e extras
-Lucro por feira/produto/cor, curva ABC, sugestão de produção, impressão ESC/POS Bluetooth, leitura de QR/código de
+Lucro por feira/produto/cor, QR Pix com valor gerado no app (opcional, D-24, módulo `pix` do 0.8), curva ABC, sugestão de produção, impressão ESC/POS Bluetooth, leitura de QR/código de
 barras, XLSX, adaptador Mercado Pago (quando online), avaliar Capacitor 9.
 
 ---
@@ -237,8 +251,8 @@ Técnico (APK release, **modo avião** do início ao fim, Android de entrada):
 - [ ] Fechar a feira: resumo confere. Exportar CSV (abre certo no Excel) e backup.
 - [ ] Anotar consumo de bateria em 1 h de uso.
 
-Pix (com internet, uma vez por chave): QR de R$ 1,00 lido e pago por **dois apps de bancos diferentes**; nome, cidade
-e valor corretos; dinheiro caiu na conta certa.
+Pix (com internet, uma vez por chave): a placa com o QR sem valor é lida e paga (R$ 1,00) por **dois apps de bancos
+diferentes**; nome e cidade corretos; dinheiro caiu na conta certa.
 
 Antes de sair: catálogo/preços conferidos, estoque levado registrado, backup do dia anterior, power bank, maquininha
 carregada com chip, troco, placa com QR Pix sem valor, papel e caneta.
@@ -271,7 +285,7 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 | D-4 | 2026-12-02 | Dinheiro em inteiros (`Cents`, `Micro`), porcentagem em pontos-base, half-up |
 | D-5 | 2026-12-02 | Sync próprio (outbox → push/pull) com o Laravel na Hostinger compartilhada, na Fase 2 |
 | D-6 | 2026-12-02 | Vários aparelhos: alocação por aparelho + transferência por QR (Fase 3) |
-| D-7 | 2026-12-02 | Pagamentos: Pix estático gerado offline + maquininha avulsa; Mercado Pago integrado só na Fase 4 |
+| D-7 | 2026-12-02 | Pagamentos: Pix estático gerado offline + maquininha avulsa; Mercado Pago integrado só na Fase 4 (Pix gerado no app substituído pela D-24) |
 | D-8 | 2026-12-02 | Repositório separado do site; tokens de design copiados e alinhados à mão |
 | D-9 | 2026-12-02 | Node 24 LTS; Capacitor 8.x (não 9.0 até os plugins suportarem); TypeScript 6.0.x (typescript-eslint ainda não suporta 7); versões exatas |
 | D-10 | 2026-12-02 | Versões do 0.1: react/react-dom 19.3.1, vite 8.4.0, @vitejs/plugin-react 6.3.0, typescript 6.0.3, tailwindcss e @tailwindcss/vite 4.3.5, vitest 5.1.2, prettier 3.10.1, @types/node 24.19.4, @types/react 19.3.3, @types/react-dom 19.3.0. Vite 8.4.1 e plugin-react 6.3.1 saíram no mesmo dia e ficaram de fora. Dependências: só as do stack decidido |
@@ -287,6 +301,9 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 | D-21 | 2026-12-03 | Banco do 1.1: `@capacitor-community/sqlite` 8.1.1 (dependência; maior 8.x, peer `@capacitor/core >= 8`), `sql.js` 1.17.0 (dependência, só carregado com `import()` no dev web e no E2E; em memória, nada em IndexedDB), `better-sqlite3` 13.2.0, `@types/better-sqlite3` 9.6.0 e `@types/sql.js` 1.16.1 (dev). Tabelas `STRICT` (SQLite ≥ 3.37) dependem do SQLite embutido no plugin pelo **SQLCipher 4.17** (`net.zetetic:sqlcipher-android`), não do SQLite do sistema (3.9 no Android 7); sql.js e better-sqlite3 trazem o 3.54. Adaptador web com sql.js direto, não a versão web do plugin (jeep-sqlite + IndexedDB). Scripts de migration seguem as regras de divisão do plugin no Android (comando termina em `;` + quebra de linha, gatilho `BEGIN ...; END;`, nada de `--` dentro de texto) |
 | D-22 | 2026-12-03 | Ids do 1.2: ULID próprio em `src/domain/ulid.ts` (~70 linhas, sem a lib `ulid`), monotônico: no mesmo ms soma 1 na parte aleatória e, se o relógio do celular voltar, mantém o último tempo; estouro da parte aleatória no mesmo ms lança `RangeError`. Tempo vem do `Clock` injetado e os 80 bits do `crypto.getRandomValues`. **A ordem do ULID não é usada em regra de negócio**: para ordenar use `created_at` ou a sequência (`last_sale_seq`/short_code). Repositórios nascem junto do caso de uso que os usa; no 1.2 só `settings` e `devices`. Os repositórios recebem o `Db` (ou o `tx`) em cada método, como o `Outbox` |
 | D-23 | 2026-12-03 | Seed do 1.3: o seed só entra num banco **sem produtos** (importar de novo duplicaria o estoque append-only; correções pelo app no 1.9/1.10). Variantes sem preço entram sem `price_list` (o app não inventa preço; o dono define no 1.10); componente sem custo na planilha fica de fora e aparece no resumo; embalagem não é ligada à variante enquanto a P1 estiver aberta; campos nulos de peso/tempo/montagem viram 0 e o `swatch` começa vazio. Todo registro gravado vai para o outbox (`insert`, payload = linha gravada). No dev web o seed é importado a cada abertura (sql.js em memória), preferindo `data/privado/seed.json` ao `data/seed-exemplo.json` fictício; o `npm run dev` expõe a rede local (`host: true`), então o seed privado fica acessível no Wi-Fi enquanto o dev roda. Sem dependência nova |
+| D-24 | 2026-12-03 | Substitui parte da D-7 (pedido do dono no 1.4): o app **não recebe nem gera pagamento**, só registra a forma (dinheiro, Pix, cartão débito/crédito, outro), o valor e a conta bancária. QR Pix gerado no app sai da Fase 1 e vira opcional na Fase 4; o módulo `pix` do 0.8 fica sem uso em tela. Mantidos: Pix nasce `pending_confirmation` (só "a conferir" no fechamento, contra comprovante falso), dinheiro e cartão nascem `confirmed`, troco calculado. Débito/crédito em `payments.card_type` (migration v2: `ADD COLUMN` + gatilho que exige o tipo só em `card_machine`); o valor `pix_static` do `method` fica (trocar exigiria refazer a tabela) |
+| D-25 | 2026-12-03 | `registerSale` (1.4): uma transação sobe `devices.last_sale_seq` e grava venda, itens, pagamentos, movimentações `sale` e outbox (`insert` com a linha gravada; `update` do aparelho com o novo `last_sale_seq`). Preço vigente e custo (§7.2, custos vigentes, sem embalagem enquanto a P1 estiver aberta) lidos do banco na transação, não do carrinho; variante sem preço não vende. Baixa no local da feira (evento `open`) ou, sem feira, no Ateliê. "Vender mesmo assim": sinal explícito no comando; a movimentação leva o motivo "Vendido sem saldo" (papel do aparelho: ver D-26). Kit: um item por componente com o `bundle_id`, preço cheio no snapshot e o rateio (§7.4) no `discount_cents`, que **não é desconto concedido** (relatórios separam pelo `bundle_id`); desconto manual em item de kit é recusado. Erros de regra voltam como `{ ok: false, error }` sem gravar nada |
+| D-26 | 2026-12-03 | Substitui a regra "só o dono vende mesmo assim" (CONTEXTO §7.4, D-25), a pedido do dono: sem saldo, a tela mostra o aviso "Vender mesmo assim?" com Sim/Não e o "Sim" basta, em qualquer aparelho (o caso de uso não confere o papel). Continua valendo: sem o "Sim" a venda é recusada e a movimentação vendida sem saldo leva "Vendido sem saldo" (divergência no fechamento); vale também para kit e venda com desconto |
 | D-20 | 2026-12-03 | Capacitor do 0.9: `@capacitor/core` e `@capacitor/android` 8.6.3 (dependências) e `@capacitor/cli` 8.6.3 (dev), a maior 8.x por semver (a 9.0.0 fica de fora, D-9). Sem plugins extras: barras do sistema e safe areas pelo SystemBars que já vem no core 8 (sem `@capacitor/status-bar`/`safe-area`), splash pelo tema `Theme.SplashScreen` do modelo (sem `@capacitor/splash-screen`). Ícone e splash gerados uma vez com `npx @capacitor/assets@4.0.0`, fora do `package.json`. Build exige **JDK 21** separado (Temurin): o JBR 25 do Android Studio atual não roda o Gradle 8.14.3 |
 
 ---
@@ -295,6 +312,10 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 
 Uma linha por sessão, mais recente no topo: `aaaa-mm-dd — o que foi feito — próximo passo`.
 
+- 2026-12-03 — 1.4 `registerSale` numa transação (D-25), domínio `sale`, migration v2 do cartão débito/crédito;
+  plano aprovado pelo Zocca com mudança de escopo (o app só registra pagamento, QR Pix para a Fase 4, D-24) e dois
+  ajustes (rateio do kit fora do desconto concedido; "vender mesmo assim" por aviso Sim/Não em qualquer aparelho, D-26)
+  — 1.5 Vender
 - 2026-12-03 — 1.3 Seed: `importSeed` numa transação (D-23), schema do seed como contrato do app, seed
   automático no dev web (privado ou exemplo fictício), tela Ajustes com "Importar catálogo"; plano aprovado pelo
   Zocca sem ajustes — conferir a importação no Android e seguir para o 1.4 `registrarVenda`

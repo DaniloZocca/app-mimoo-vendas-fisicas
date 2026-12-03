@@ -27,6 +27,10 @@ export interface StockMovementRow {
 export interface StockRepo {
   /** O depósito (Ateliê) ainda não apagado, ou null num banco novo. */
   findWarehouseId(db: Db): Promise<string | null>;
+  /** Local de estoque da feira, só se ela estiver aberta (`open`). */
+  findOpenEventLocationId(db: Db, eventId: string): Promise<string | null>;
+  /** Saldo = SUM(qty) das movimentações da variante no local. */
+  balance(db: Db, variantId: string, locationId: string): Promise<number>;
   insertWarehouse(db: Db, row: WarehouseRow): Promise<WarehouseRow & Stamped>;
   /** Movimentação é evento: grava só created_at (não tem updated_at). */
   insertMovement(

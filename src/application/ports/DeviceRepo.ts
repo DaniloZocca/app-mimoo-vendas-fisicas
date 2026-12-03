@@ -16,4 +16,12 @@ export interface DeviceRepo {
   findById(db: Db, id: string): Promise<Device | null>;
   /** Cadastra o aparelho; `id` também vai em `device_id` (é ele quem cria o próprio registro). */
   insert(db: Db, device: Omit<Device, 'lastSaleSeq'>): Promise<void>;
+  /**
+   * Soma 1 em `last_sale_seq` (na transação da venda) e devolve o novo valor e o `updated_at`.
+   * Aparelho inexistente é erro.
+   */
+  nextSaleSeq(
+    db: Db,
+    id: string,
+  ): Promise<{ readonly lastSaleSeq: number; readonly updatedAt: string }>;
 }

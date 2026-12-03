@@ -82,9 +82,35 @@ export interface Stamped {
 
 export type Stored<Row> = Row & Stamped;
 
+/** O que a venda precisa de uma variante: preço vigente e as entradas do custo (§7.2). */
+export interface VariantForSale {
+  readonly id: string;
+  readonly sku: string;
+  /** Preço vigente no instante pedido; `null` = sem preço (não vende). */
+  readonly sale_price_cents: number | null;
+  readonly weight_mg: number;
+  /** `null` = variante sem filamento ligado (o custo do filamento não entra). */
+  readonly filament_price_per_kg_cents: number | null;
+  readonly print_seconds: number;
+  readonly assembly_minutes: number;
+  readonly components: readonly { readonly qty: number; readonly unit_cost_micro: number }[];
+}
+
+export interface BundleForSale {
+  readonly id: string;
+  readonly price_cents: number;
+  readonly items: readonly { readonly variant_id: string; readonly qty: number }[];
+}
+
 export interface CatalogRepo {
   /** Produtos não apagados. */
   countProducts(db: Db): Promise<number>;
+  /** Variante ativa e não apagada (de produto não apagado), com o preço vigente em `at`. */
+  findVariantForSale(db: Db, variantId: string, at: string): Promise<VariantForSale | null>;
+  /** Kit não apagado, com os itens não apagados. */
+  findBundleForSale(db: Db, bundleId: string): Promise<BundleForSale | null>;
+  /** Custos vigentes em `at` (o registro mais recente com valid_from ≤ at). */
+  findCostSettings(db: Db, at: string): Promise<CostSettingsRow | null>;
   insertMaterial(db: Db, row: MaterialRow): Promise<Stored<MaterialRow>>;
   insertFilament(db: Db, row: FilamentRow): Promise<Stored<FilamentRow>>;
   insertComponent(db: Db, row: ComponentRow): Promise<Stored<ComponentRow>>;

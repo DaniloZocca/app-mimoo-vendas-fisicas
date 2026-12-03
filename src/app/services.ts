@@ -8,7 +8,13 @@ import type { Device, DeviceRepo } from '@/application/ports/DeviceRepo';
 import type { IdGen } from '@/application/ports/IdGen';
 import type { Outbox } from '@/application/ports/Outbox';
 import type { SettingsRepo } from '@/application/ports/SettingsRepo';
+import type { SalesRepo } from '@/application/ports/SalesRepo';
 import type { StockRepo } from '@/application/ports/StockRepo';
+import {
+  registerSale,
+  type RegisterSaleCommand,
+  type RegisterSaleResult,
+} from '@/application/sales/registerSale';
 import { ensureDevice } from '@/application/device/ensureDevice';
 import { migrate } from '@/infra/db/migrate';
 import type { SqlConnection } from '@/infra/db/serialDb';
@@ -16,6 +22,7 @@ import { createSqlOutbox } from '@/infra/outbox/sqlOutbox';
 import { createSqlCatalogRepo } from '@/infra/repos/sqlCatalogRepo';
 import { createSqlDeviceRepo } from '@/infra/repos/sqlDeviceRepo';
 import { createSqlSettingsRepo } from '@/infra/repos/sqlSettingsRepo';
+import { createSqlSalesRepo } from '@/infra/repos/sqlSalesRepo';
 import { createSqlStockRepo } from '@/infra/repos/sqlStockRepo';
 
 export interface AppServices {
@@ -27,6 +34,9 @@ export interface AppServices {
   readonly devices: DeviceRepo;
   readonly catalog: CatalogRepo;
   readonly stock: StockRepo;
+  readonly sales: SalesRepo;
+  /** Caso de uso do 1.4: registra a venda numa transação (D-25). */
+  readonly registerSale: (cmd: RegisterSaleCommand) => Promise<RegisterSaleResult>;
   /** Caso de uso do 1.3: grava o seed do catálogo (validado com Zod) num banco sem produtos. */
   readonly importSeed: (input: unknown) => Promise<ImportSeedResult>;
   /** Este aparelho (criado na primeira abertura: letra A, dono). */
@@ -53,6 +63,7 @@ export async function createServices(
   const outbox = createSqlOutbox({ clock, idGen, deviceId: device.id });
   const catalog = createSqlCatalogRepo({ clock, deviceId: device.id });
   const stock = createSqlStockRepo({ clock, deviceId: device.id });
+  const sales = createSqlSalesRepo({ clock, deviceId: device.id });
   return {
     db: connection,
     clock,
@@ -62,6 +73,23 @@ export async function createServices(
     devices,
     catalog,
     stock,
+    sales,
+    // Caminho da venda: import estático (sem Zod, sem rede; precisa ser rápido).
+    registerSale: (cmd) =>
+      registerSale(
+        {
+          db: connection,
+          clock,
+          idGen,
+          outbox,
+          catalog,
+          stock,
+          sales,
+          devices,
+          deviceId: device.id,
+        },
+        cmd,
+      ),
     // Sob demanda: o Zod do schema (~25 KB gzip) fica fora do JS inicial (só Ajustes e o dev usam).
     importSeed: async (input) => {
       const { importSeed } = await import('@/application/catalog/importSeed');
