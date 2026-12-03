@@ -26,5 +26,7 @@ export default defineConfig({
       'eslint.config.test.ts',
     ],
     environment: 'node',
+    // O teste de contraste lê tokens.css como texto (?raw); sem isto o Vitest entrega CSS vazio.
+    css: { include: [/tokens\.css/] },
   },
 });
