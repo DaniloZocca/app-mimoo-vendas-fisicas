@@ -9,9 +9,9 @@ A especificação está em `CONTEXTO.md`.
 ## Estado atual
 
 - **Fase:** 1 — MVP offline, 1 celular (Fase 0 fechada em 2026-12-03)
-- **Último passo concluído:** 1.5 Tela **Vender** (grade, variação, aviso sem saldo, carrinho, Cobrar → Dinheiro exato)
-- **Próximo passo:** 1.6 Pagamento (completa o painel Cobrar do 1.5)
-- **Bloqueios / aguardando o dono:** respostas P1, P3, P4 e P6
+- **Último passo concluído:** 1.6 Pagamento (dinheiro com troco, Pix, cartão, outro, dividir, contas bancárias)
+- **Próximo passo:** 1.7 Desfazer (5 s) + histórico + estorno
+- **Bloqueios / aguardando o dono:** respostas P1, P3, P4, P6, P7 e P8
 
 ---
 
@@ -237,8 +237,25 @@ debug abre no celular; mapa de materiais **aprovado pelo dono**.
       "Desconto"; botão "Tema: Padrão" (`Button` ganhou o tamanho `compact`, 56 px). Bug achado na conferência:
       soltar o dedo depois do toque longo fechava a folha recém-aberta (click no fundo); o fundo agora só fecha com
       toque que começou nele (`src/ui/backdrop.ts`, com teste).
-- [ ] 1.6 Pagamento (só registro, D-24): dinheiro com troco, Pix (conta, nasce "a conferir"), cartão débito/crédito
+- [x] 1.6 Pagamento (só registro, D-24): dinheiro com troco, Pix (conta, nasce "a conferir"), cartão débito/crédito
       (+parcelas, NSU), outro, dividir. Sem QR Pix.
+      *Feito:* a folha Cobrar (`src/features/payment/ChargeSheet.tsx`) tem Dinheiro, Pix, Cartão, Outro e Dividir.
+      Dinheiro já entra em "Exato" (continua **4 toques**); notas R$ 10/20/50/100/200 só acima do valor e "Outro
+      valor" com teclado; **troco** em Fredoka 56 px. Pix: conta pré-marcada e o aviso "fica a conferir até o
+      fechamento" (nunca "recebido"). Cartão: Débito ou Crédito sem padrão (para não gravar errado), conta, parcelas
+      com − e + só no crédito (à vista a 12x) e NSU opcional. Outro: conta, se houver. Dividir: escolhe a forma, o
+      teclado vem com o que falta, "Adicionar" no pé da folha, lista com ✕ e "Falta R$ X" até "Total fechado".
+      Teclado próprio estilo maquininha com ⌫ e Limpar (`src/ui/MoneyKeypad.tsx`). Lógica pura com testes primeiro
+      (`paymentDraft.ts`). **À prova de toque duplo** (pedido do dono): o id da venda é gerado quando a folha abre, o
+      Concluir trava no primeiro toque (ref síncrona) e o `registerSale` recusa id repetido
+      (`sale_already_registered`, sem gravar nada; testado em sequência e com dois envios ao mesmo tempo nos três
+      adaptadores); a tela trata essa recusa como venda concluída. **Contas bancárias** (D-28): cadastro em Ajustes
+      (nome + Pix/Cartão/Outro, desativar em vez de apagar), domínio `bankAccount.ts` (100% de ramos), casos de uso
+      em `src/application/payment/`; o pagamento grava o nome da conta da hora; a última conta de cada forma fica em
+      `settings` e continua pré-marcada depois de fechar o app. Toast com o troco ("V-A-0002 · R$ 15,00 · troco
+      R$ 5,00"). Conferido no Chromium em 360×800 nos 3 temas: dinheiro exato **4 toques**, Pix com conta
+      pré-marcada 4, débito 5; duplo clique no Concluir grava uma venda só. JS inicial 112 KB gzip (era 106).
+      *Pendente:* conferir no emulador/celular; bandeira do cartão (`card_brand`) sem campo na tela (coluna mantida).
 - [ ] 1.7 Desfazer (5 s) + histórico + estorno com motivo.
 - [ ] 1.8 **Feira**: abrir, levar estoque, painel do dia, fechar (resumo, divergências, sobra volta ao Ateliê).
 - [ ] 1.9 **Estoque**: entrada de produção, ajuste, perda, histórico por SKU.
@@ -302,6 +319,7 @@ Depois: conferir Pix pendentes, fechar feira, exportar, backup, anotar o que tra
 | P4 | Chave Pix, nome (≤ 25) e cidade (≤ 15) do recebedor; conta bancária de cada forma de pagamento | |
 | P5 | Fontes e tokens oficiais do site: copiar o tema do `site-mimo` para alinhar o design? | Sim: tema do site em `docs/referencia-site/`, cores e fontes alinhadas no 0.4 (D-16) |
 | P6 | Aparelho de teste: modelo e versão do Android do celular que será usado nas feiras | Parcial: o S24 Ultra (SM-S928B, Android 16) do Zocca serve para os testes funcionais (0.9, "Banco pronto" do 1.2). Em 2026-12-03 o Zocca definiu que os testes de desempenho (0.9b e o ensaio de feira) serão no celular mais fraco que for usado na banca; falta saber qual é |
+| P8 | Taxas da maquininha (débito, crédito à vista e crédito parcelado, por maquininha/conta) para o lucro líquido no fechamento da feira (1.8). Não implementado no 1.6 | |
 | P7 | Cores do chip: aprovar `data/mapa-cores.json` (nome da cor → 1 a 3 cores; Silk Tricolor e os arco-íris marcados "confirmar") antes de o importador gravar o swatch no seed | |
 
 ---
@@ -338,6 +356,7 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 | D-25 | 2026-12-03 | `registerSale` (1.4): uma transação sobe `devices.last_sale_seq` e grava venda, itens, pagamentos, movimentações `sale` e outbox (`insert` com a linha gravada; `update` do aparelho com o novo `last_sale_seq`). Preço vigente e custo (§7.2, custos vigentes, sem embalagem enquanto a P1 estiver aberta) lidos do banco na transação, não do carrinho; variante sem preço não vende. Baixa no local da feira (evento `open`) ou, sem feira, no Ateliê. "Vender mesmo assim": sinal explícito no comando; a movimentação leva o motivo "Vendido sem saldo" (papel do aparelho: ver D-26). Kit: um item por componente com o `bundle_id`, preço cheio no snapshot e o rateio (§7.4) no `discount_cents`, que **não é desconto concedido** (relatórios separam pelo `bundle_id`); desconto manual em item de kit é recusado. Erros de regra voltam como `{ ok: false, error }` sem gravar nada |
 | D-26 | 2026-12-03 | Substitui a regra "só o dono vende mesmo assim" (CONTEXTO §7.4, D-25), a pedido do dono: sem saldo, a tela mostra o aviso "Vender mesmo assim?" com Sim/Não e o "Sim" basta, em qualquer aparelho (o caso de uso não confere o papel). Continua valendo: sem o "Sim" a venda é recusada e a movimentação vendida sem saldo leva "Vendido sem saldo" (divergência no fechamento); vale também para kit e venda com desconto. **No 1.10 (modo Banca) o "Sim" vai exigir o PIN do dono** (pedido do dono no 1.5) |
 | D-27 | 2026-12-03 | Tela Vender (1.5): `@tanstack/react-query` 5.108.4 e `zustand` 5.1.0 (dependências, já previstas no stack do §4) e **React Compiler** ligado no build (`babel-plugin-react-compiler` 1.0.0 pelo `reactCompilerPreset` do `@vitejs/plugin-react` 6.3.0 com `@rolldown/plugin-babel` 0.3.2, `@babel/core` 7.29.17 e `@types/babel__core` 7.20.5, só dev). Query com `networkMode: 'always'` (no padrão a biblioteca pausa consultas sem rede, e o app roda em modo avião), `staleTime: Infinity` e sem novas tentativas: quem grava invalida. Zustand só para o carrinho (memória; nada em `localStorage`), um seletor por card. Sem lib de ícones ainda: botões com texto. JS inicial 83 → 106 KB gzip |
+| D-28 | 2026-12-03 | Pagamento (1.6): contas bancárias em `settings.bank_accounts` (JSON) com **id estável** (IdGen) e ativa/inativa; nunca apagar, só desativar. Valem para Pix, Cartão e/ou Outro (dinheiro vai para o caixa). O pagamento grava o **nome da conta na hora** em `payments.bank_account` (coluna "Banco" do CSV), então renomear não muda vendas antigas. A última conta de cada forma fica em `settings.last_bank_accounts` e é pré-marcada (se ainda ativa; senão a única da forma). Leitura tolerante, sem Zod no caminho da venda (JSON quebrado = lista vazia; venda nunca trava por configuração). Id da venda gerado ao abrir a folha Cobrar e passado ao `registerSale` (`saleId`); id repetido é recusado sem gravar. Teclado próprio estilo maquininha. Sem dependência nova |
 | D-20 | 2026-12-03 | Capacitor do 0.9: `@capacitor/core` e `@capacitor/android` 8.6.3 (dependências) e `@capacitor/cli` 8.6.3 (dev), a maior 8.x por semver (a 9.0.0 fica de fora, D-9). Sem plugins extras: barras do sistema e safe areas pelo SystemBars que já vem no core 8 (sem `@capacitor/status-bar`/`safe-area`), splash pelo tema `Theme.SplashScreen` do modelo (sem `@capacitor/splash-screen`). Ícone e splash gerados uma vez com `npx @capacitor/assets@4.0.0`, fora do `package.json`. Build exige **JDK 21** separado (Temurin): o JBR 25 do Android Studio atual não roda o Gradle 8.14.3 |
 
 ---
@@ -345,6 +364,11 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 ## Diário de sessões
 
 Uma linha por sessão, mais recente no topo: `aaaa-mm-dd — o que foi feito — próximo passo`.
+
+- 2026-12-03 — 1.6 Pagamento: Dinheiro (exato, notas, teclado, troco), Pix a conferir, Cartão débito/crédito com
+  parcelas e NSU, Outro, Dividir; contas bancárias em Ajustes (D-28); Concluir à prova de toque duplo. Plano
+  aprovado pelo Zocca com 4 ajustes (id da venda na abertura + recusa de id repetido; contas com id e ativa/inativa,
+  nome da hora e última por forma em settings; teclado com ⌫ e Limpar; P8 taxas da maquininha) — 1.7 Desfazer
 
 - 2026-12-03 — 1.5 Tela Vender: grade, folha de variação, aviso "Vender mesmo assim?", carrinho com descontos e
   Cobrar → Dinheiro exato → Concluir (4 toques), toast e rolagem mantida; TanStack Query, Zustand e React Compiler

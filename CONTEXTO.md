@@ -216,7 +216,7 @@ As mesmas tabelas existem no SQLite do celular e (Fase 2) no MariaDB do site.
 - `cash_entries`: aporte/fundo de troco (type, amount_cents, bank_account, note).
 
 **Configuração e sync**: `settings` (chave/valor: pix_key, pix_merchant_name, pix_merchant_city, owner_pin_hash,
-theme, keep_screen_on, device_id), `outbox` (entity, entity_id, op, payload, attempts, last_error, sent_at),
+theme, keep_screen_on, device_id, bank_accounts, last_bank_accounts — contas do pagamento, D-28), `outbox` (entity, entity_id, op, payload, attempts, last_error, sent_at),
 `sync_state` (linha única: checkpoint, server_time_offset_ms, last_backup_at), `schema_version` (version, name,
 applied_at; criada pelo runner de migrations).
 

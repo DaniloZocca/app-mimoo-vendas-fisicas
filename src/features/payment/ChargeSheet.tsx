@@ -3,7 +3,7 @@
 // (débito/crédito, parcelas só no crédito, NSU opcional), Outro e Dividir. O Concluir trava no
 // primeiro toque (ref síncrona) e o id da venda vem de quem abriu a folha: um segundo envio com o
 // mesmo id é recusado pelo registerSale sem criar outra venda.
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type {
   PaymentCommand,
   RegisterSaleError,
@@ -201,6 +201,16 @@ export function ChargeSheet({
               {saleErrorMessage(error)}
             </p>
           )}
+          {split && current !== null && (
+            <Button
+              variant="secondary"
+              fullWidth
+              disabled={problem !== null || current.amount > remaining}
+              onClick={addPart}
+            >
+              Adicionar {formatBRL(current.amount)}
+            </Button>
+          )}
           {error?.error === 'insufficient_stock' && (
             <Button
               variant="secondary"
@@ -288,17 +298,6 @@ export function ChargeSheet({
       {current !== null && problem !== null && (
         <p className="text-lg font-bold">{PROBLEM_TEXT[problem]}</p>
       )}
-
-      {split && current !== null && (
-        <Button
-          variant="secondary"
-          fullWidth
-          disabled={problem !== null || current.amount > remaining}
-          onClick={addPart}
-        >
-          Adicionar {formatBRL(current.amount)}
-        </Button>
-      )}
     </BottomSheet>
   );
 }
@@ -371,8 +370,13 @@ function PartEditor({
   readonly onKeypad: (target: KeypadTarget) => void;
   readonly onChange: (part: PartDraft) => void;
 }) {
+  // Ao escolher a forma, traz os campos dela para a vista (a folha rola; o Concluir fica fixo).
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.scrollIntoView({ block: 'nearest' });
+  }, [part.method]);
   return (
-    <div className="flex flex-col gap-3">
+    <div ref={box} className="flex flex-col gap-3">
       {split && (
         <button
           type="button"
@@ -408,10 +412,11 @@ function PartEditor({
           Fica <strong>a conferir</strong> até o fechamento: confira no app do banco.
         </p>
       )}
-      {part.method === 'card_machine' && <CardFields part={part} onChange={onChange} />}
+      {part.method === 'card_machine' && <CardTypeFields part={part} onChange={onChange} />}
       {part.method !== 'cash' && (
         <AccountPicker method={part.method} part={part} accounts={accounts} onChange={onChange} />
       )}
+      {part.method === 'card_machine' && <CardExtraFields part={part} onChange={onChange} />}
 
       {keypad !== null && (
         <MoneyKeypad
@@ -494,7 +499,7 @@ function CashFields({
   );
 }
 
-function CardFields({
+function CardTypeFields({
   part,
   onChange,
 }: {
@@ -521,6 +526,19 @@ function CardFields({
           Crédito
         </Choice>
       </div>
+    </>
+  );
+}
+
+function CardExtraFields({
+  part,
+  onChange,
+}: {
+  readonly part: PartDraft;
+  readonly onChange: (part: PartDraft) => void;
+}) {
+  return (
+    <>
       {part.cardType === 'credit' && (
         <div className="flex items-center gap-3">
           <span className="flex-1 text-lg font-bold">Parcelas</span>
