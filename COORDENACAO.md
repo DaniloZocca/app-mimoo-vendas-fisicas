@@ -9,7 +9,7 @@ A especificação está em `CONTEXTO.md`.
 ## Estado atual
 
 - **Fase:** 0 — Fundamentos
-- **Último passo concluído:** 0.5 Domínio `money`
+- **Último passo concluído:** 0.7 Domínio `stock` (feito em paralelo: o 0.6 está no PR #6 e o 0.8 em andamento)
 - **Próximo passo:** 0.6 Domínio `cost` (§7.2 — vetores Flor e Cobrinha)
 - **Bloqueios / aguardando o dono:** respostas P1–P6 (abaixo) antes do passo 0.10
 
