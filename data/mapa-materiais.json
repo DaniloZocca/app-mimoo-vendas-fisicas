@@ -1,0 +1,333 @@
+{
+  "$comment": "Proposta do importador (passo 0.10). Confira cada linha; troque \"filamento\" pela chave certa da lista \"filamentos\" e mude \"aprovado\" para true.",
+  "aprovado": false,
+  "materiais": [
+    {
+      "texto": "",
+      "filamento": null,
+      "confianca": "sem_filamento",
+      "candidatos": [],
+      "nota": "Linha da Flor Passador de Linha: a planilha não cobra filamento nela (vetor do CONTEXTO §7.2). Confirmar se é assim mesmo."
+    },
+    {
+      "texto": "PLA Matte Bege - Elegoo",
+      "filamento": "pla-matte-bege-elegoo",
+      "confianca": "exata",
+      "candidatos": [
+        "pla-matte-bege-elegoo"
+      ],
+      "nota": "Texto da Precificação × \"PLA Matte - Bege\" (ELEGOO) nas Configurações: é o mesmo, só escrito diferente."
+    },
+    {
+      "texto": "PLA Matte Branco - Multifila",
+      "filamento": "pla-matte-branco-multifila",
+      "confianca": "exata",
+      "candidatos": [
+        "pla-matte-branco-multifila"
+      ],
+      "nota": "\"PLA Matte Branco\" (Multifila) aparece duas vezes nas Configurações, com o mesmo preço."
+    },
+    {
+      "texto": "PLA Silk Duocolor",
+      "filamento": "pla-silk-duocolor-red-blue-fulljoy",
+      "confianca": "provavel",
+      "candidatos": [
+        "pla-silk-duocolor-red-blue-fulljoy"
+      ],
+      "nota": "Sem cor nem marca no texto. Nas Configurações só existe o Duocolor Red Blue (Fulljoy); nas compras também há o Blue Green. Confirmar qual."
+    },
+    {
+      "texto": "PLA Silk Tricolor - Voolt",
+      "filamento": "pla-silk-tricolor-voolt",
+      "confianca": "exata",
+      "candidatos": [
+        "pla-silk-tricolor-voolt"
+      ],
+      "nota": "Existe também o \"PLA Silk Tricolor Dourado Verm. Azul\" da Multifila; a marca Voolt decide."
+    },
+    {
+      "texto": "PLA Vermelho - Multifila",
+      "filamento": "pla-vermelho-multifila",
+      "confianca": "exata",
+      "candidatos": [
+        "pla-basic-vermelho-multifila",
+        "pla-vermelho-multifila"
+      ],
+      "nota": "Há dois vermelhos da Multifila: \"PLA Vermelho\" e \"PLA Basic - Vermelho\" (preços diferentes). Escolhi o de nome idêntico."
+    },
+    {
+      "texto": "PLA Matte Rainbow Lolipop",
+      "filamento": "pla-matte-rainbow-lolipop-multifila",
+      "confianca": "exata",
+      "candidatos": [
+        "pla-matte-rainbow-lolipop-multifila"
+      ],
+      "nota": "Filamento da Cobrinha (vetor do CONTEXTO §7.2)."
+    },
+    {
+      "texto": "PLA Matte Preto - Multifila",
+      "filamento": "pla-matte-preto-multifila",
+      "confianca": "exata",
+      "candidatos": [
+        "pla-matte-preto-multifila"
+      ],
+      "nota": "\"PLA Matte - Preto\" e \"PLA Matte Preto\" (Multifila) viraram um filamento só; tinham preços diferentes e o importador usa o maior. Confirmar."
+    },
+    {
+      "texto": "PLA Verde - Multifila",
+      "filamento": "pla-matte-verde-oliva-multifila",
+      "confianca": "provavel",
+      "candidatos": [
+        "pla-matte-verde-oliva-multifila"
+      ],
+      "nota": "Não há PLA verde da Multifila na lista. Proposta: Matte Verde Oliva (Multifila). Outras opções: pla-basic-verde-bambu-lab, pla-matte-verde-broto-sunlu, pla-matte-verde-stflix."
+    }
+  ],
+  "filamentos": [
+    {
+      "chave": "pla-basic-amarelo-multifila",
+      "nome": "PLA Basic - Amarelo",
+      "marca": "Multifila"
+    },
+    {
+      "chave": "pla-basic-vermelho-multifila",
+      "nome": "PLA Basic - Vermelho",
+      "marca": "Multifila"
+    },
+    {
+      "chave": "pla-matte-preto-multifila",
+      "nome": "PLA Matte - Preto",
+      "marca": "Multifila"
+    },
+    {
+      "chave": "pla-basic-laranja-multifila",
+      "nome": "PLA Basic - Laranja",
+      "marca": "Multifila"
+    },
+    {
+      "chave": "pla-silk-azul-safira-voolt",
+      "nome": "PLA Silk - Azul Safira",
+      "marca": "VOOLT"
+    },
+    {
+      "chave": "pla-silk-tricolor-voolt",
+      "nome": "PLA Silk - Tricolor",
+      "marca": "VOOLT"
+    },
+    {
+      "chave": "pla-silk-branco-perola-voolt",
+      "nome": "PLA Silk - Branco Pérola",
+      "marca": "VOOLT"
+    },
+    {
+      "chave": "pla-basic-bege-caucasiano-velvet-voolt",
+      "nome": "PLA Basic - Bege Caucasiano Velvet",
+      "marca": "VOOLT"
+    },
+    {
+      "chave": "pla-basic-bege-nude-cor-de-pele-multifila",
+      "nome": "PLA Basic - Bege / Nude (Cor de Pele)",
+      "marca": "Multifila"
+    },
+    {
+      "chave": "pla-matte-marrom-voolt",
+      "nome": "PLA Matte - Marrom",
+      "marca": "VOOLT"
+    },
+    {
+      "chave": "pla-silk-inox-voolt",
+      "nome": "PLA Silk - Inox",
+      "marca": "VOOLT"
+    },
+    {
+      "chave": "pla-silk-rainbow-sweet-multifila",
+      "nome": "PLA Silk Rainbow Sweet",
+      "marca": "Multifila"
+    },
+    {
+      "chave": "pla-matte-rainbow-lolipop-multifila",
+      "nome": "PLA Matte Rainbow Lolipop",
+      "marca": "Multifila"
+    },
+    {
+      "chave": "pla-silk-tricolor-dourado-verm-azul-multifila",
+      "nome": "PLA Silk Tricolor Dourado Verm. Azul",
+      "marca": "Multifila"
+    },
+    {
+      "chave": "pla-matte-branco-multifila",
+      "nome": "PLA Matte Branco",
+      "marca": "Multifila"
+    },
+    {
+      "chave": "petg-preto-multifila",
+      "nome": "PETG Preto",
+      "marca": "Multifila"
+    },
+    {
+      "chave": "pla-vermelho-multifila",
+      "nome": "PLA Vermelho",
+      "marca": "Multifila"
+    },
+    {
+      "chave": "pla-silk-ouro-envelhecido-multifila",
+      "nome": "PLA Silk Ouro Envelhecido",
+      "marca": "Multifila"
+    },
+    {
+      "chave": "pla-matte-azul-claro-multifila",
+      "nome": "PLA Matte Azul Claro",
+      "marca": "Multifila"
+    },
+    {
+      "chave": "pla-silk-duo-shadow-laranja-e-preto-voolt",
+      "nome": "PLA Silk Duo Shadow Laranja e Preto",
+      "marca": "VOOLT"
+    },
+    {
+      "chave": "pla-galaxy-glitter-peacock-blue-elegoo",
+      "nome": "PLA Galaxy (Glitter) - Peacock Blue",
+      "marca": "ELEGOO"
+    },
+    {
+      "chave": "pla-matte-preto-elegoo",
+      "nome": "PLA Matte - Preto",
+      "marca": "ELEGOO"
+    },
+    {
+      "chave": "pla-silk-duocolor-red-blue-fulljoy",
+      "nome": "PLA Silk - Duocolor Red Blue",
+      "marca": "Fulljoy"
+    },
+    {
+      "chave": "pla-matte-bege-elegoo",
+      "nome": "PLA Matte - Bege",
+      "marca": "ELEGOO"
+    },
+    {
+      "chave": "pla-matte-rosa-elegoo",
+      "nome": "PLA Matte - Rosa",
+      "marca": "ELEGOO"
+    },
+    {
+      "chave": "pla-matte-marrom-earth-brown-elegoo",
+      "nome": "PLA Matte - Marrom Earth Brown",
+      "marca": "ELEGOO"
+    },
+    {
+      "chave": "pla-silk-prata-f3d",
+      "nome": "PLA Silk - Prata",
+      "marca": "F3D"
+    },
+    {
+      "chave": "pla-basic-verde-bambu-lab",
+      "nome": "PLA Basic - Verde",
+      "marca": "Bambu Lab"
+    },
+    {
+      "chave": "pla-matte-verde-broto-sunlu",
+      "nome": "PLA Matte Verde Broto",
+      "marca": "SUNLU"
+    },
+    {
+      "chave": "petg-preto-print-pulse",
+      "nome": "PETG - Preto",
+      "marca": "Print Pulse"
+    },
+    {
+      "chave": "petg-branco-print-pulse",
+      "nome": "PETG - Branco",
+      "marca": "Print Pulse"
+    },
+    {
+      "chave": "pla-high-speed-preto-nacional-3d",
+      "nome": "PLA High Speed - Preto",
+      "marca": "Nacional 3D"
+    },
+    {
+      "chave": "pla-high-speed-roxo-nacional-3d",
+      "nome": "PLA High Speed - Roxo",
+      "marca": "Nacional 3D"
+    },
+    {
+      "chave": "pla-high-speed-branco-osso-nacional-3d",
+      "nome": "PLA High Speed - Branco Osso",
+      "marca": "Nacional 3D"
+    },
+    {
+      "chave": "pla-high-speed-laranja-neon-nacional-3d",
+      "nome": "PLA High Speed - Laranja Neon",
+      "marca": "Nacional 3D"
+    },
+    {
+      "chave": "pla-basic-aqua-esun",
+      "nome": "PLA Basic - Aqua",
+      "marca": "eSun"
+    },
+    {
+      "chave": "pla-rainbow-translucido-brilha-no-escuro-multfila",
+      "nome": "PLA Rainbow Translucido (\"Brilha\" no escuro)",
+      "marca": "Multfila"
+    },
+    {
+      "chave": "pla-high-speed-rosa-pink-nacional-3d",
+      "nome": "PLA High Speed - Rosa Pink",
+      "marca": "Nacional 3D"
+    },
+    {
+      "chave": "pla-basic-vermelho-sangue-esun",
+      "nome": "PLA Basic Vermelho Sangue",
+      "marca": "eSun"
+    },
+    {
+      "chave": "pla-basic-roxo-anycubic",
+      "nome": "PLA Basic Roxo",
+      "marca": "Anycubic"
+    },
+    {
+      "chave": "petg-lilas-multifila",
+      "nome": "PETG - Lilás",
+      "marca": "Multifila"
+    },
+    {
+      "chave": "pla-matte-verde-oliva-multifila",
+      "nome": "PLA Matte - Verde Oliva",
+      "marca": "Multifila"
+    },
+    {
+      "chave": "pla-matte-rosa-pastel-flashforge",
+      "nome": "PLA Matte - Rosa Pastel",
+      "marca": "Flashforge"
+    },
+    {
+      "chave": "pla-matte-bala-arco-iris-stflix",
+      "nome": "PLA Matte - Bala Arco-Íris",
+      "marca": "STFLIX"
+    },
+    {
+      "chave": "pla-basic-vermelho-stflix",
+      "nome": "PLA Basic - Vermelho",
+      "marca": "STFLIX"
+    },
+    {
+      "chave": "pla-matte-verde-stflix",
+      "nome": "PLA Matte - Verde",
+      "marca": "STFLIX"
+    },
+    {
+      "chave": "pla-basic-laranja-stflix",
+      "nome": "PLA Basic - Laranja",
+      "marca": "STFLIX"
+    },
+    {
+      "chave": "pla-basic-cinza-claro-stflix",
+      "nome": "PLA Basic - Cinza Claro",
+      "marca": "STFLIX"
+    },
+    {
+      "chave": "pla-basic-branco-stflix",
+      "nome": "PLA Basic - Branco",
+      "marca": "STFLIX"
+    }
+  ]
+}
