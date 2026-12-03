@@ -17,6 +17,14 @@ import {
 } from '@/application/sales/registerSale';
 import { loadSellGrid, type SellGrid } from '@/application/sales/loadSellGrid';
 import { ensureDevice } from '@/application/device/ensureDevice';
+import {
+  loadPaymentAccounts,
+  rememberLastAccounts,
+  saveBankAccount,
+  type BankAccountInput,
+  type PaymentAccounts,
+} from '@/application/payment/bankAccounts';
+import type { AccountMethod, BankAccountsResult } from '@/domain/bankAccount';
 import { migrate } from '@/infra/db/migrate';
 import type { SqlConnection } from '@/infra/db/serialDb';
 import { createSqlOutbox } from '@/infra/outbox/sqlOutbox';
@@ -40,6 +48,12 @@ export interface AppServices {
   readonly registerSale: (cmd: RegisterSaleCommand) => Promise<RegisterSaleResult>;
   /** Leitura da tela Vender (1.5): produtos, preço vigente e saldo no local da venda. */
   readonly loadSellGrid: () => Promise<SellGrid>;
+  /** Contas bancárias do pagamento e a última usada em cada forma (1.6, D-28). */
+  readonly loadPaymentAccounts: () => Promise<PaymentAccounts>;
+  readonly saveBankAccount: (input: BankAccountInput) => Promise<BankAccountsResult>;
+  readonly rememberLastAccounts: (
+    used: readonly { readonly method: AccountMethod; readonly accountId: string }[],
+  ) => Promise<void>;
   /** Tema salvo em `settings.theme` (texto cru; quem valida é a tela). */
   readonly loadTheme: () => Promise<string | null>;
   readonly saveTheme: (theme: string) => Promise<void>;
@@ -97,6 +111,9 @@ export async function createServices(
         cmd,
       ),
     loadSellGrid: () => loadSellGrid({ db: connection, clock, catalog, stock }),
+    loadPaymentAccounts: () => loadPaymentAccounts({ db: connection, settings }),
+    saveBankAccount: (input) => saveBankAccount({ db: connection, settings, idGen }, input),
+    rememberLastAccounts: (used) => rememberLastAccounts({ db: connection, settings }, used),
     loadTheme: () => settings.get(connection, 'theme'),
     saveTheme: (theme) => settings.set(connection, 'theme', theme),
     // Sob demanda: o Zod do schema (~25 KB gzip) fica fora do JS inicial (só Ajustes e o dev usam).

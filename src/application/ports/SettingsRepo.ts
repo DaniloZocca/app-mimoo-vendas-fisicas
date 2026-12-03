@@ -10,7 +10,11 @@ export type SettingKey =
   | 'pix_merchant_city'
   | 'owner_pin_hash'
   | 'theme'
-  | 'keep_screen_on';
+  | 'keep_screen_on'
+  /** Contas bancárias do pagamento (JSON, domain/bankAccount, D-28). */
+  | 'bank_accounts'
+  /** Última conta usada em cada forma de pagamento (JSON). */
+  | 'last_bank_accounts';
 
 export interface SettingsRepo {
   get(db: Db, key: SettingKey): Promise<string | null>;
