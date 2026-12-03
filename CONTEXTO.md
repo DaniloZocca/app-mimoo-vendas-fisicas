@@ -464,6 +464,10 @@ A planilha fica em `data/privado/` (no `.gitignore` — tem dados financeiros); 
 produtos fora do Catálogo ganham código provisório). Retiradas pessoais (PF) e alimentação estão só na aba
 Financeiro, que não é lida.
 
+O `seed.json` entra no app pelo caso de uso `importSeed` (passo 1.3, D-23): em Ajustes, "Importar catálogo"
+escolhe o arquivo, só com o catálogo vazio. No `npm run dev` o seed é importado sozinho a cada abertura (o privado,
+se existir, ou o `data/seed-exemplo.json` fictício, versionado e usado também nos testes).
+
 ## 13. Fora de escopo (até decisão em contrário)
 
 iOS · nota fiscal (confirmar com contador) · venda por encomenda (fica no site) · PWA como app principal · pagamento
