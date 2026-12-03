@@ -9,8 +9,8 @@ A especificação está em `CONTEXTO.md`.
 ## Estado atual
 
 - **Fase:** 1 — MVP offline, 1 celular (Fase 0 fechada em 2026-12-03)
-- **Último passo concluído:** 1.4 Caso de uso `registrarVenda` (`registerSale`, D-25; pagamentos só registrados, D-24)
-- **Próximo passo:** 1.5 Tela **Vender**
+- **Último passo concluído:** 1.5 Tela **Vender** (grade, variação, aviso sem saldo, carrinho, Cobrar → Dinheiro exato)
+- **Próximo passo:** 1.6 Pagamento (completa o painel Cobrar do 1.5)
 - **Bloqueios / aguardando o dono:** respostas P1, P3, P4 e P6
 
 ---
@@ -204,7 +204,32 @@ debug abre no celular; mapa de materiais **aprovado pelo dono**.
       sequência, dividido, total zero, 11 recusas sem gravar nada, divergência, kit, feira e falha no meio que
       desfaz tudo sem gastar número. JS inicial 83 KB gzip. Sem tela nova (a venda aparece no 1.5).
       *Pendente:* medir "concluir venda < 300 ms" no celular quando a tela existir (1.5/1.6).
-- [ ] 1.5 Tela **Vender**: grade, filtros, sheet de variação, carrinho, barra "Cobrar".
+- [x] 1.5 Tela **Vender**: grade, filtros, sheet de variação, carrinho, barra "Cobrar".
+      *Feito:* o app abre direto em Vender (`src/features/sell/`); a tela provisória saiu e "Banco pronto", aparelho
+      e o botão da `/design` (só dev) foram para "Sobre este aparelho" em Ajustes. Leitura pelo caso de uso
+      `loadSellGrid` (2 consultas: variantes ativas com preço vigente + saldos do Ateliê num `GROUP BY`; portas
+      `CatalogRepo.listSellableVariants` e `StockRepo.balancesAt`), com TanStack Query (D-27). Cabeçalho com o
+      local ("Ateliê" até o 1.8), tema com 1 toque (Padrão → Sol → Noite, salvo em `settings.theme` e aplicado na
+      abertura) e "Mais" (Ajustes). Chips de categoria; busca só com mais de 40 produtos; grade 2/3/4/5 colunas.
+      Toque: `click` completo soma +1; toque longo de 450 ms cancelado por movimento > 10 px, rolagem ou
+      `pointercancel`, e o click ao soltar depois dele é ignorado (`src/ui/press.ts`, testado). Uma variação com
+      preço: +1 direto; várias: folha de variação (se só uma ainda tem saldo, +1 nela); toque longo: a mesma folha
+      com − e +. Sem saldo (esgotado ou carrinho no limite): aviso "Sem saldo. Vender mesmo assim?" Sim/Não
+      (D-26); o Sim marca o carrinho e a venda vai com `sellAnyway`. Sem preço: card cinza desabilitado. Carrinho
+      em funções puras (`cart.ts`, testes primeiro) num store Zustand; cada card lê só a quantidade do próprio
+      produto (seletor) e o React Compiler está ligado (D-27). Folha do carrinho com − e +, desconto por item e na
+      venda (motivo opcional). Barra fixa (64 px, safe area) com o total e **Cobrar**, que abre a primeira peça da
+      tela de pagamento: Dinheiro → valor exato → Concluir (venda de total zero conclui sem pagamento). Erro ao
+      gravar fica na folha (bloqueante) com frase humana; sem saldo na hora de gravar oferece "Vender mesmo
+      assim". Depois de concluir: carrinho limpo, toast verde "V-A-0001 · R$ 15,00" por 5 s e a grade na mesma
+      rolagem (não desmonta; a leitura é invalidada e troca só os números). Componentes novos em `src/ui/`:
+      `BottomSheet`, `Toast`, `CategoryChips`, `usePress`; `ProductTile` com toque longo e `noPrice` (esgotado
+      continua tocável). Conferido no Chromium em 360×800 nos 3 temas: **4 toques** (card → Cobrar → Dinheiro →
+      Concluir), 85 ms do Concluir ao toast no dev, arrastar com o dedo no card não soma, toque longo abre a folha
+      e não soma, rolagem igual antes e depois da venda. JS inicial 106 KB gzip (era 83).
+      *Pendente:* conferir no emulador/celular e medir "concluir < 300 ms" num Android de entrada (P6); vibração ao
+      somar e concluir (§8) fica para o 1.12 junto do ajuste de desligar; kits na grade quando o 1.10 permitir
+      criar kits (o seed não tem); o "Desfazer" do toast é o 1.7.
 - [ ] 1.6 Pagamento (só registro, D-24): dinheiro com troco, Pix (conta, nasce "a conferir"), cartão débito/crédito
       (+parcelas, NSU), outro, dividir. Sem QR Pix.
 - [ ] 1.7 Desfazer (5 s) + histórico + estorno com motivo.
@@ -303,7 +328,8 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 | D-23 | 2026-12-03 | Seed do 1.3: o seed só entra num banco **sem produtos** (importar de novo duplicaria o estoque append-only; correções pelo app no 1.9/1.10). Variantes sem preço entram sem `price_list` (o app não inventa preço; o dono define no 1.10); componente sem custo na planilha fica de fora e aparece no resumo; embalagem não é ligada à variante enquanto a P1 estiver aberta; campos nulos de peso/tempo/montagem viram 0 e o `swatch` começa vazio. Todo registro gravado vai para o outbox (`insert`, payload = linha gravada). No dev web o seed é importado a cada abertura (sql.js em memória), preferindo `data/privado/seed.json` ao `data/seed-exemplo.json` fictício; o `npm run dev` expõe a rede local (`host: true`), então o seed privado fica acessível no Wi-Fi enquanto o dev roda. Sem dependência nova |
 | D-24 | 2026-12-03 | Substitui parte da D-7 (pedido do dono no 1.4): o app **não recebe nem gera pagamento**, só registra a forma (dinheiro, Pix, cartão débito/crédito, outro), o valor e a conta bancária. QR Pix gerado no app sai da Fase 1 e vira opcional na Fase 4; o módulo `pix` do 0.8 fica sem uso em tela. Mantidos: Pix nasce `pending_confirmation` (só "a conferir" no fechamento, contra comprovante falso), dinheiro e cartão nascem `confirmed`, troco calculado. Débito/crédito em `payments.card_type` (migration v2: `ADD COLUMN` + gatilho que exige o tipo só em `card_machine`); o valor `pix_static` do `method` fica (trocar exigiria refazer a tabela) |
 | D-25 | 2026-12-03 | `registerSale` (1.4): uma transação sobe `devices.last_sale_seq` e grava venda, itens, pagamentos, movimentações `sale` e outbox (`insert` com a linha gravada; `update` do aparelho com o novo `last_sale_seq`). Preço vigente e custo (§7.2, custos vigentes, sem embalagem enquanto a P1 estiver aberta) lidos do banco na transação, não do carrinho; variante sem preço não vende. Baixa no local da feira (evento `open`) ou, sem feira, no Ateliê. "Vender mesmo assim": sinal explícito no comando; a movimentação leva o motivo "Vendido sem saldo" (papel do aparelho: ver D-26). Kit: um item por componente com o `bundle_id`, preço cheio no snapshot e o rateio (§7.4) no `discount_cents`, que **não é desconto concedido** (relatórios separam pelo `bundle_id`); desconto manual em item de kit é recusado. Erros de regra voltam como `{ ok: false, error }` sem gravar nada |
-| D-26 | 2026-12-03 | Substitui a regra "só o dono vende mesmo assim" (CONTEXTO §7.4, D-25), a pedido do dono: sem saldo, a tela mostra o aviso "Vender mesmo assim?" com Sim/Não e o "Sim" basta, em qualquer aparelho (o caso de uso não confere o papel). Continua valendo: sem o "Sim" a venda é recusada e a movimentação vendida sem saldo leva "Vendido sem saldo" (divergência no fechamento); vale também para kit e venda com desconto |
+| D-26 | 2026-12-03 | Substitui a regra "só o dono vende mesmo assim" (CONTEXTO §7.4, D-25), a pedido do dono: sem saldo, a tela mostra o aviso "Vender mesmo assim?" com Sim/Não e o "Sim" basta, em qualquer aparelho (o caso de uso não confere o papel). Continua valendo: sem o "Sim" a venda é recusada e a movimentação vendida sem saldo leva "Vendido sem saldo" (divergência no fechamento); vale também para kit e venda com desconto. **No 1.10 (modo Banca) o "Sim" vai exigir o PIN do dono** (pedido do dono no 1.5) |
+| D-27 | 2026-12-03 | Tela Vender (1.5): `@tanstack/react-query` 5.108.4 e `zustand` 5.1.0 (dependências, já previstas no stack do §4) e **React Compiler** ligado no build (`babel-plugin-react-compiler` 1.0.0 pelo `reactCompilerPreset` do `@vitejs/plugin-react` 6.3.0 com `@rolldown/plugin-babel` 0.3.2, `@babel/core` 7.29.17 e `@types/babel__core` 7.20.5, só dev). Query com `networkMode: 'always'` (no padrão a biblioteca pausa consultas sem rede, e o app roda em modo avião), `staleTime: Infinity` e sem novas tentativas: quem grava invalida. Zustand só para o carrinho (memória; nada em `localStorage`), um seletor por card. Sem lib de ícones ainda: botões com texto. JS inicial 83 → 106 KB gzip |
 | D-20 | 2026-12-03 | Capacitor do 0.9: `@capacitor/core` e `@capacitor/android` 8.6.3 (dependências) e `@capacitor/cli` 8.6.3 (dev), a maior 8.x por semver (a 9.0.0 fica de fora, D-9). Sem plugins extras: barras do sistema e safe areas pelo SystemBars que já vem no core 8 (sem `@capacitor/status-bar`/`safe-area`), splash pelo tema `Theme.SplashScreen` do modelo (sem `@capacitor/splash-screen`). Ícone e splash gerados uma vez com `npx @capacitor/assets@4.0.0`, fora do `package.json`. Build exige **JDK 21** separado (Temurin): o JBR 25 do Android Studio atual não roda o Gradle 8.14.3 |
 
 ---
@@ -312,6 +338,11 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 
 Uma linha por sessão, mais recente no topo: `aaaa-mm-dd — o que foi feito — próximo passo`.
 
+- 2026-12-03 — 1.5 Tela Vender: grade, folha de variação, aviso "Vender mesmo assim?", carrinho com descontos e
+  Cobrar → Dinheiro exato → Concluir (4 toques), toast e rolagem mantida; TanStack Query, Zustand e React Compiler
+  (D-27). Plano aprovado pelo Zocca com opção A (painel provisório = começo do pagamento) e 4 ajustes (+1 só no
+  click e toque longo cancelável com teste; seletor por card + React Compiler; PIN no modo Banca anotado na D-26;
+  carrinho limpo, toast e mesma rolagem) — 1.6 Pagamento
 - 2026-12-03 — 1.4 `registerSale` numa transação (D-25), domínio `sale`, migration v2 do cartão débito/crédito;
   plano aprovado pelo Zocca com mudança de escopo (o app só registra pagamento, QR Pix para a Fase 4, D-24) e dois
   ajustes (rateio do kit fora do desconto concedido; "vender mesmo assim" por aviso Sim/Não em qualquer aparelho, D-26)
