@@ -1,0 +1,118 @@
+// Tela de Ajustes (passo 1.3: só "Importar catálogo"; o 1.12 completa com Pix, tema etc.).
+// Carregada sob demanda (React.lazy) em #/ajustes. O arquivo vem do seletor do sistema (no Android,
+// o WebView do Capacitor abre o seletor de arquivos) e é validado com Zod no caso de uso.
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import type { ImportSeedResult } from '@/application/catalog/importSeed';
+import { Button } from '@/ui/Button.tsx';
+import { importMessage, notJsonMessage, type ImportMessage } from './importMessage';
+
+export interface SettingsPageProps {
+  readonly countProducts: () => Promise<number>;
+  readonly importSeed: (input: unknown) => Promise<ImportSeedResult>;
+  readonly onBack: () => void;
+}
+
+const TONE_CLASS = {
+  ok: 'bg-ok text-tinta',
+  erro: 'bg-erro text-tinta',
+} as const;
+
+function parseJson(text: string): { ok: true; value: unknown } | { ok: false } {
+  try {
+    return { ok: true, value: JSON.parse(text) as unknown };
+  } catch {
+    return { ok: false };
+  }
+}
+
+export default function SettingsPage({ countProducts, importSeed, onBack }: SettingsPageProps) {
+  const input = useRef<HTMLInputElement>(null);
+  const [products, setProducts] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<ImportMessage | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    void countProducts().then((n) => {
+      if (alive) setProducts(n);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [countProducts]);
+
+  async function onFile(event: ChangeEvent<HTMLInputElement>): Promise<void> {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (file === undefined) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      const json = parseJson(await file.text());
+      if (!json.ok) {
+        setMessage(notJsonMessage());
+        return;
+      }
+      setMessage(importMessage(await importSeed(json.value)));
+      setProducts(await countProducts());
+    } catch (error) {
+      setMessage({
+        tone: 'erro',
+        title: 'Não deu para importar',
+        lines: [error instanceof Error ? error.message : String(error), 'Nada foi alterado.'],
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-xl flex-col gap-6 px-4 py-6">
+      <header className="flex items-center justify-between gap-3">
+        <h1 className="text-3xl font-bold">Ajustes</h1>
+        <Button onClick={onBack}>Voltar</Button>
+      </header>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-2xl font-semibold">Catálogo</h2>
+        <p className="text-lg">
+          {products === null
+            ? 'Contando produtos…'
+            : products === 0
+              ? 'Nenhum produto neste aparelho.'
+              : `${String(products)} ${products === 1 ? 'produto' : 'produtos'} neste aparelho.`}
+        </p>
+        <p className="text-texto-suave">
+          Escolha o arquivo seed.json gerado a partir da planilha. Só funciona com o catálogo vazio.
+        </p>
+        <input
+          ref={input}
+          type="file"
+          accept="application/json,.json"
+          className="hidden"
+          onChange={(event) => void onFile(event)}
+        />
+        <Button
+          variant="primary"
+          size="lg"
+          fullWidth
+          disabled={busy || products === null || products > 0}
+          onClick={() => input.current?.click()}
+        >
+          {busy ? 'Importando…' : 'Importar catálogo'}
+        </Button>
+        {message && (
+          <div
+            role="status"
+            className={`border-chunky rounded-chunky shadow-chunky flex flex-col gap-1 p-4 ${TONE_CLASS[message.tone]}`}
+          >
+            <p className="font-display text-xl font-semibold">{message.title}</p>
+            {message.lines.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}

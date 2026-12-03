@@ -9,8 +9,8 @@ A especificação está em `CONTEXTO.md`.
 ## Estado atual
 
 - **Fase:** 1 — MVP offline, 1 celular (Fase 0 fechada em 2026-12-03)
-- **Último passo concluído:** 1.2 Portas e composition root (falta conferir o APK no S24 Ultra)
-- **Próximo passo:** 1.3 Seed: importar o catálogo aprovado (com seed automático no dev web)
+- **Último passo concluído:** 1.3 Seed do catálogo (conferido no emulador; falta importar o seed real no celular)
+- **Próximo passo:** 1.4 Caso de uso `registrarVenda`
 - **Bloqueios / aguardando o dono:** respostas P1, P3, P4 e P6
 
 ---
@@ -171,9 +171,25 @@ debug abre no celular; mapa de materiais **aprovado pelo dono**.
       WASM nunca são carregados); `createServices` roda as migrations, garante o aparelho e monta as portas; telas
       "Abrindo o banco…" e de erro com "Tentar de novo". A tela provisória mostra "Banco pronto · versão 1". JS
       inicial 78 KB gzip. Catálogo, estoque e vendas ganham repositório junto dos casos de uso (1.3 e 1.4).
-      *Pendente:* `npm run android:run` no Windows e conferir "Banco pronto" no S24 Ultra, inclusive depois de
-      fechar e reabrir o app (mesmo aparelho A, sem erro de migration).
-- [ ] 1.3 Seed: importar o catálogo aprovado (script + botão em Ajustes).
+      *Conferido no S24 Ultra (2026-12-03):* "Banco pronto" e o mesmo aparelho depois de fechar e reabrir.
+      Notas do teste: o plugin de SQLite gera muito log (desligar no build release); o Capacitor loga "Error
+      injecting safe area CSS" 3 vezes ao abrir, inofensivo; no Windows o `adb` só achou o celular com
+      `ADB_LIBUSB=0`.
+- [x] 1.3 Seed: importar o catálogo aprovado (script + botão em Ajustes).
+      *Feito:* o schema Zod do seed virou contrato do app (`src/application/catalog/seedSchema.ts`, o importador
+      da planilha reexporta), agora conferindo chaves repetidas e ligações (produto, filamento, material,
+      componente, SKU do estoque). Caso de uso `importSeed` (D-23): uma transação grava materiais, filamentos,
+      componentes com custo, `cost_settings` vigente desde agora, produtos, variantes, componentes da variante,
+      preços (só onde o seed tem), o Ateliê (se não existir) e um `production_in` por saldo (`ref_type`
+      `seed_import`), tudo no outbox; recusa se já houver produto. Portas `CatalogRepo` e `StockRepo` com SQL em
+      `src/infra/repos/`. Dev web: `npm run dev` importa sozinho a cada abertura o `data/privado/seed.json` (se
+      existir) ou o `data/seed-exemplo.json` fictício; nada disso entra no build. Tela `#/ajustes` (lazy) com
+      "Importar catálogo" pelo seletor de arquivo; a tela inicial mostra o total de produtos. O Zod vai junto
+      do caso de uso por `import()`: JS inicial 79 KB gzip.
+      *Conferido no emulador (Pixel 7, API 36, 2026-12-03):* seletor de arquivo do Android abre, o seed de exemplo
+      importa (6 produtos, 8 variações, 49 unidades) e continua lá depois de forçar parada e reabrir; logcat sem
+      erro do Capacitor nem do SQLite.
+      *Pendente:* importar o `seed.json` real (da planilha) no celular.
 - [ ] 1.4 Caso de uso `registrarVenda` (transação única, snapshot, short_code, movimentações, outbox) + integração.
 - [ ] 1.5 Tela **Vender**: grade, filtros, sheet de variação, carrinho, barra "Cobrar".
 - [ ] 1.6 Pagamento: dinheiro com troco, Pix com QR em tela cheia, cartão, dividir.
@@ -270,6 +286,7 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 | D-19 | 2026-12-03 | CI no GitHub Actions (0.11): `actions/checkout` v7.0.1 e `actions/setup-node` v7.2.0 fixadas pelo hash do commit; matriz `ubuntu-latest` + `windows-latest` (repositório público, minutos grátis; garante a D-13 de scripts nos dois sistemas); `npm ci` + `npm run check` + `npm run build`. Sem dependência nova; o CI não usa `data/privado/` (testes do importador geram planilha falsa) |
 | D-21 | 2026-12-03 | Banco do 1.1: `@capacitor-community/sqlite` 8.1.1 (dependência; maior 8.x, peer `@capacitor/core >= 8`), `sql.js` 1.17.0 (dependência, só carregado com `import()` no dev web e no E2E; em memória, nada em IndexedDB), `better-sqlite3` 13.2.0, `@types/better-sqlite3` 9.6.0 e `@types/sql.js` 1.16.1 (dev). Tabelas `STRICT` (SQLite ≥ 3.37) dependem do SQLite embutido no plugin pelo **SQLCipher 4.17** (`net.zetetic:sqlcipher-android`), não do SQLite do sistema (3.9 no Android 7); sql.js e better-sqlite3 trazem o 3.54. Adaptador web com sql.js direto, não a versão web do plugin (jeep-sqlite + IndexedDB). Scripts de migration seguem as regras de divisão do plugin no Android (comando termina em `;` + quebra de linha, gatilho `BEGIN ...; END;`, nada de `--` dentro de texto) |
 | D-22 | 2026-12-03 | Ids do 1.2: ULID próprio em `src/domain/ulid.ts` (~70 linhas, sem a lib `ulid`), monotônico: no mesmo ms soma 1 na parte aleatória e, se o relógio do celular voltar, mantém o último tempo; estouro da parte aleatória no mesmo ms lança `RangeError`. Tempo vem do `Clock` injetado e os 80 bits do `crypto.getRandomValues`. **A ordem do ULID não é usada em regra de negócio**: para ordenar use `created_at` ou a sequência (`last_sale_seq`/short_code). Repositórios nascem junto do caso de uso que os usa; no 1.2 só `settings` e `devices`. Os repositórios recebem o `Db` (ou o `tx`) em cada método, como o `Outbox` |
+| D-23 | 2026-12-03 | Seed do 1.3: o seed só entra num banco **sem produtos** (importar de novo duplicaria o estoque append-only; correções pelo app no 1.9/1.10). Variantes sem preço entram sem `price_list` (o app não inventa preço; o dono define no 1.10); componente sem custo na planilha fica de fora e aparece no resumo; embalagem não é ligada à variante enquanto a P1 estiver aberta; campos nulos de peso/tempo/montagem viram 0 e o `swatch` começa vazio. Todo registro gravado vai para o outbox (`insert`, payload = linha gravada). No dev web o seed é importado a cada abertura (sql.js em memória), preferindo `data/privado/seed.json` ao `data/seed-exemplo.json` fictício; o `npm run dev` expõe a rede local (`host: true`), então o seed privado fica acessível no Wi-Fi enquanto o dev roda. Sem dependência nova |
 | D-20 | 2026-12-03 | Capacitor do 0.9: `@capacitor/core` e `@capacitor/android` 8.6.3 (dependências) e `@capacitor/cli` 8.6.3 (dev), a maior 8.x por semver (a 9.0.0 fica de fora, D-9). Sem plugins extras: barras do sistema e safe areas pelo SystemBars que já vem no core 8 (sem `@capacitor/status-bar`/`safe-area`), splash pelo tema `Theme.SplashScreen` do modelo (sem `@capacitor/splash-screen`). Ícone e splash gerados uma vez com `npx @capacitor/assets@4.0.0`, fora do `package.json`. Build exige **JDK 21** separado (Temurin): o JBR 25 do Android Studio atual não roda o Gradle 8.14.3 |
 
 ---
@@ -278,6 +295,9 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 
 Uma linha por sessão, mais recente no topo: `aaaa-mm-dd — o que foi feito — próximo passo`.
 
+- 2026-12-03 — 1.3 Seed: `importSeed` numa transação (D-23), schema do seed como contrato do app, seed
+  automático no dev web (privado ou exemplo fictício), tela Ajustes com "Importar catálogo"; plano aprovado pelo
+  Zocca sem ajustes — conferir a importação no Android e seguir para o 1.4 `registrarVenda`
 - 2026-12-03 — 1.2 ULID próprio (D-22), portas `Clock`/`IdGen`/`Outbox`/`SettingsRepo`/`DeviceRepo`, aparelho A
   criado na primeira abertura e composition root em `src/app/` com o banco ligado; plano aprovado pelo Zocca com 4
   ajustes; P6 atualizada — conferir o APK no S24 Ultra e seguir para o 1.3 Seed
