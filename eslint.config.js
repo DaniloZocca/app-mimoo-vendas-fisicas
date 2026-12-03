@@ -57,7 +57,7 @@ const CLOCK_SYNTAX = [
 ];
 
 export default defineConfig(
-  globalIgnores(['dist/', 'coverage/', 'android/', 'node_modules/']),
+  globalIgnores(['dist/', 'coverage/', 'android/', 'node_modules/', 'docs/referencia-site/']),
 
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
