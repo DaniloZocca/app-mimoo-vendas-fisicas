@@ -9,8 +9,8 @@ A especificação está em `CONTEXTO.md`.
 ## Estado atual
 
 - **Fase:** 0 — Fundamentos
-- **Último passo concluído:** 0.10 Importador da planilha (PR #9; 0.9 espera a sessão Local no Windows, D-13)
-- **Próximo passo:** 0.11 CI no GitHub Actions (o 0.9 Capacitor segue pendente para o Windows)
+- **Último passo concluído:** 0.11 CI no GitHub Actions (0.9 espera a sessão Local no Windows, D-13)
+- **Próximo passo:** 0.9 Capacitor, em sessão Local no Windows (último passo da Fase 0)
 - **Bloqueios / aguardando o dono:** respostas P1, P3, P4 e P6
 
 ---
@@ -125,7 +125,10 @@ Regras de coordenação:
       `data/privado/pendencias.md`. Propostas versionadas, sem valores em dinheiro: `data/mapa-materiais.json` (P2) e
       `data/mapa-produtos.json` (linhas da Precificação/Estoque → produto do Catálogo ou novo com código
       provisório). Mapas aprovados pelo dono em 2026-12-03 (ajustes de produtos e valores ficam para o app).
-- [ ] 0.11 CI no GitHub Actions: `npm ci` + `npm run check` em push/PR.
+- [x] 0.11 CI no GitHub Actions: `npm ci` + `npm run check` em push/PR.
+      *Feito:* `.github/workflows/ci.yml` (D-19) roda `npm ci`, `npm run check` e `npm run build` no Ubuntu e no
+      Windows, em todo PR, push no `master` e manualmente. Node do `.nvmrc`, cache do npm, actions fixadas por hash,
+      permissão só de leitura, cancela execução antiga do mesmo PR, limite de 15 min.
 
 **Pronto quando:** CI verde; 100% dos ramos de `src/domain/` testados; Flor e Cobrinha batem com a planilha; APK
 debug abre no celular; mapa de materiais **aprovado pelo dono**.
@@ -228,6 +231,7 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 | D-16 | 2026-12-03 | Cores e fontes do app seguem o tema do site (`docs/referencia-site/`): roxo `#7C3AED`, rosa `#FF85B2`, tinta `#18181B`, ok `#34D399`, alerta `#FBBF24`, fundo Padrão `#FAFAFE`. Mantidos do CONTEXTO: borda 3 px (o site usa 2 px), raios 20/14 px, erro `#FF6B6B` e o tema Noite `#121019`. Os logos ficam com o roxo original (não recolorir). Texto sempre tinta fora do roxo (o app não copia o texto branco sobre rosa do site) |
 | D-17 | 2026-12-03 | Cobertura com `@vitest/coverage-v8` 5.1.2 (mesma versão do Vitest; é o provedor oficial e não instrumenta o código). `npm run check` chama `test:coverage`, com limite de 100% em ramos, linhas, funções e comandos de `src/domain/**` (critério da Fase 0). Só relatório em texto, nada gravado no repo. |
 | D-18 | 2026-12-03 | Importador da planilha (0.10): `zod` 4.6.7 (já no stack) e **nenhuma lib de Excel**. Leitor de .xlsx próprio (~200 linhas, `node:zlib` + XML) porque mantém o número como o texto gravado no arquivo ("97.12") e o domínio converte para inteiro sem float; `exceljs`/`xlsx` trariam dezenas de dependências (ou CDN, no caso do SheetJS) para ler 4 abas. Scripts rodam com o Node 24 direto (`node arquivo.ts`, remoção de tipos nativa), sem `tsx`; por isso arquivos importados pelos scripts usam extensão `.ts` nos imports (`cost.ts` → `./money.ts`). `money.ts` ganhou `scaledFromSheet` (gramas → mg, horas → micro-horas) |
+| D-19 | 2026-12-03 | CI no GitHub Actions (0.11): `actions/checkout` v7.0.1 e `actions/setup-node` v7.2.0 fixadas pelo hash do commit; matriz `ubuntu-latest` + `windows-latest` (repositório público, minutos grátis; garante a D-13 de scripts nos dois sistemas); `npm ci` + `npm run check` + `npm run build`. Sem dependência nova; o CI não usa `data/privado/` (testes do importador geram planilha falsa) |
 
 ---
 
@@ -235,6 +239,8 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 
 Uma linha por sessão, mais recente no topo: `aaaa-mm-dd — o que foi feito — próximo passo`.
 
+- 2026-12-03 — 0.11 CI no GitHub Actions (D-19): check + build em Linux e Windows, plano aprovado pelo dono — 0.9
+  Capacitor no Windows
 - 2026-12-03 — 0.10 Importador da planilha (D-18): seed + pendências privados, mapas de materiais e de produtos
   propostos para aprovação. Feito sem aprovação prévia do plano (Zocca dormindo, pediu para seguir) — aprovação dos
   mapas pelo dono; 0.11 CI
