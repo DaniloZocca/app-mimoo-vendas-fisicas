@@ -290,34 +290,40 @@ estilo do site por causa do app.
 Nunca distorcer ou recolorir. Ícone adaptativo do Android: vaquinha sobre branco, margem de segurança 18%. Gerar
 versões WebP leves para uso no app.
 
-**Cores** (extraídas dos logos):
-| Token | Hex | Uso |
-|---|---|---|
-| roxo | `#8939FC` | ação primária (Cobrar, Concluir), seleção, foco |
-| roxo-escuro | `#6A1FD6` | pressionado; texto roxo sobre claro |
-| roxo-claro | `#EFE4FF` | fundo de item selecionado |
-| rosa | `#FFA3DF` | ação secundária, chips, destaques |
-| rosa-claro | `#FFE3F5` | fundo da foto no card, fundo rosado |
-| tinta | `#000000` | contorno, texto, sombra dura |
-| papel | `#FFFFFF` | superfícies, texto sobre roxo |
-| ok | `#4ADE80` | saldo ok, concluído (texto preto) |
-| alerta | `#FFD43B` | estoque baixo (≤ 2), Pix pendente (texto preto) |
-| erro | `#FF6B6B` | esgotado, erro, estorno (texto preto) |
+**Cores** (alinhadas ao tema do site em `docs/referencia-site/`, D-16; os logos mantêm o roxo próprio deles):
+| Token | Hex | Origem no site | Uso |
+|---|---|---|---|
+| roxo | `#7C3AED` | `mimoo.purple` | ação primária (Cobrar, Concluir), seleção, foco |
+| roxo-escuro | `#6D28D9` | `mimoo.purple-dark` | pressionado; texto roxo sobre claro |
+| roxo-claro | `#F3E8FF` | `mimoo.purple-soft` | fundo de item selecionado |
+| rosa | `#FF85B2` | `mimoo.pink` | ação secundária, chips, destaques; sombra no tema Noite |
+| rosa-claro | `#FFF0F6` | `mimoo.pink-light` | fundo da foto no card, fundo rosado |
+| tinta | `#18181B` | `mimoo.dark` | contorno, texto, sombra dura |
+| tinta-suave | `#52525B` | — | texto secundário sobre claro |
+| papel | `#FFFFFF` | `mimoo.card` | superfícies, texto sobre roxo |
+| cinza | `#E4E4E7` | — | esgotado, desabilitado |
+| ok | `#34D399` | `mimoo.mint` | saldo ok, concluído (texto tinta) |
+| alerta | `#FBBF24` | `mimoo.yellow` | estoque baixo (≤ 2), Pix pendente (texto tinta) |
+| erro | `#FF6B6B` | — (o site não tem) | esgotado, erro, estorno (texto tinta) |
+| claro | `#FAFAFE` | fundo do `body` | fundo do tema Padrão |
+| noite | `#121019` | — | fundo do tema Noite |
 
-Contraste calculado: branco sobre roxo 5,2:1 ✓; **preto sobre roxo 4,0:1 ✗ (não usar)**; roxo-escuro sobre branco
-7,6:1; preto sobre rosa 11,6:1, ok 12,1:1, alerta 14,7:1, erro 7,6:1. Regra: **sobre roxo, texto branco; no resto,
-texto preto**. Nunca texto rosa sobre branco.
+Contraste (calculado pelo teste `src/styles/contrast.test.ts`, que falha abaixo de AA): branco sobre roxo 5,7:1 ✓;
+**tinta sobre roxo 3,1:1 ✗ (não usar em texto)**; tinta sobre rosa 7,8:1, ok 9,2:1, alerta 10,6:1, erro 6,4:1.
+Regra: **sobre roxo, texto branco; no resto, texto tinta**. Nunca texto rosa sobre branco (o site usa texto branco
+sobre rosa em `btn-chunky-pink`, 2,3:1; o app não copia isso). Texto ≥ 4,5:1; contorno, foco e componentes ≥ 3:1
+(WCAG 1.4.11).
 
 **Tipografia** (local, offline — `@fontsource-variable/fredoka` e `@fontsource-variable/nunito`): Fredoka 600–700
 para títulos, preços e números (total/troco 40–56 px, `tabular-nums`); Nunito 600–800 para texto (16–18 px, mínimo
 14 px).
 
-**Forma chunky:** borda 3 px preta (4 px no tema Sol); raio 20 px (cards/botões) e 14 px (chips/inputs); sombra
-**dura sem blur** `4px 4px 0 #000` (pequena `2px 2px 0`); pressionado = `translate(3px,3px)` + sombra `1px 1px 0` em
-80 ms. Grade de 4 px; gap da grade de produtos 12 px.
+**Forma chunky:** borda 3 px tinta (4 px no tema Sol; o site usa 2 px, o app engrossa para ler sob sol); raio
+20 px (cards/botões) e 14 px (chips/inputs); sombra **dura sem blur** `4px 4px 0` tinta (pequena `2px 2px 0`; rosa
+no tema Noite); pressionado = `translate(3px,3px)` em 80 ms (só o transform anima) + sombra `1px 1px 0`. Grade de 4 px; gap da grade de produtos 12 px.
 
-**Temas** (variáveis CSS em `[data-tema]` no `<html>`, troca com 1 toque): **Padrão** (fundo `#FFF5FB`), **Sol**
-(fundo branco, borda 4 px, para luz forte), **Noite** (fundo `#121019`, cards claros, para salões escuros).
+**Temas** (variáveis CSS em `[data-tema]` no `<html>`, troca com 1 toque): **Padrão** (fundo `#FAFAFE`, o do site), **Sol**
+(fundo branco, borda 4 px, para luz forte), **Noite** (fundo `#121019`, cards claros, sombra e foco rosa, para salões escuros).
 
 **Movimento:** só `transform`/`opacity`, 80–150 ms, `ease-out`; nada contínuo; respeitar `prefers-reduced-motion`;
 vibração curta (10–20 ms) ao adicionar item e concluir venda (desligável).
@@ -327,23 +333,15 @@ vibração curta (10–20 ms) ao adicionar item e concluir venda (desligável).
 
 **Componentes base (`src/ui/`):** Button (primário/secundário/neutro/perigo) · IconButton · ProductTile (foto, nome
 curto, chip de cor, preço, badge "restam N", contador) · ColorChip (1–3 faixas) · BottomSheet · Keypad · Toast (com
-"Desfazer") · Badge · StatTile · EmptyState (vaquinha + frase) · SyncIndicator. Uma tela `/design` (só em dev)
-mostra todos nos três temas.
+"Desfazer") · Badge · StatTile · EmptyState (vaquinha + frase) · SyncIndicator. Uma tela `/design` (`#/design`)
+mostra todos nos três temas; fica no build até o 0.9 e, antes da Fase 1, passa a só dev ou atrás do PIN.
+O `ProductTile` recebe o preço como texto pronto (`priceLabel`): a formatação de `Cents` fica em `features/`.
 
-**Tokens (Tailwind v4):**
-```css
-@theme {
-  --color-roxo: #8939fc;   --color-roxo-escuro: #6a1fd6;  --color-roxo-claro: #efe4ff;
-  --color-rosa: #ffa3df;   --color-rosa-claro: #ffe3f5;
-  --color-tinta: #000000;  --color-papel: #ffffff;
-  --color-ok: #4ade80;     --color-alerta: #ffd43b;       --color-erro: #ff6b6b;
-  --font-display: 'Fredoka Variable', ui-rounded, system-ui, sans-serif;
-  --font-body: 'Nunito Variable', ui-rounded, system-ui, sans-serif;
-  --radius-chunky: 1.25rem; --radius-chunky-sm: 0.875rem;
-  --shadow-chunky: 4px 4px 0 0 #000; --shadow-chunky-sm: 2px 2px 0 0 #000;
-  --spacing-toque-min: 3rem; --spacing-toque: 3.5rem; --spacing-toque-lg: 4rem;
-}
-```
+**Tokens (Tailwind v4):** a fonte da verdade é `src/styles/tokens.css` (paleta em `@theme`, variáveis semânticas
+por tema em `[data-tema]` — `fundo`, `texto`, `texto-suave`, `borda`, `sombra`, `foco`, `espessura-borda` — e as
+utilidades `border-chunky`, `shadow-chunky`, `rounded-chunky`, `toque`, `pressiona`, `foco-chunky`). Alvos de toque
+usam `toque` (`-webkit-tap-highlight-color: transparent`, `touch-action: manipulation`, `user-select: none`); a
+imagem do tile tem `draggable={false}` e `pointer-events: none` (o toque longo abrirá o seletor de quantidade).
 
 ## 9. UX do PDV — rápido e fácil
 

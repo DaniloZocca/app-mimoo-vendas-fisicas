@@ -10,5 +10,8 @@ CONTEXTO.md
 COORDENACAO.md
 PROMPT-INICIAL.md
 
+# Cópia literal do tema do site (referência, D-16)
+docs/referencia-site/
+
 # Mapas gerados pelo importador e editados à mão pelo dono (JSON.stringify, 2 espaços)
 data/*.json

@@ -61,7 +61,8 @@ Mantenha esta seção atualizada. Scripts encadeados com `&&` (funciona no `cmd.
 ## Identidade visual e velocidade (detalhes: CONTEXTO §8 e §9)
 
 - **Kawaii Chunky** igual ao site: contorno preto 3 px, cantos bem arredondados, sombra **dura sem blur**
-  (`4px 4px 0 #000`), roxo `#8939FC`, rosa `#FFA3DF`, preto e branco. Logos em `assets/brand/`.
+  (`4px 4px 0`), roxo `#7C3AED`, rosa `#FF85B2`, tinta `#18181B` e branco (tokens do site, D-16). Tokens em
+  `src/styles/tokens.css`; logos originais em `assets/brand/`, WebP em `src/assets/brand/`.
 - Use **só tokens** (`bg-roxo`, `rounded-chunky`, `shadow-chunky`…), nunca hex solto. Sobre roxo, texto branco; no
   resto, texto preto.
 - Fredoka (títulos e números, `tabular-nums`) + Nunito (texto), fontes locais.
