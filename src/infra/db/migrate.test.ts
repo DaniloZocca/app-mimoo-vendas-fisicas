@@ -12,6 +12,7 @@ import { adapters } from './testing/adapters';
  */
 const FROZEN_SHA256: Readonly<Record<number, string>> = {
   1: 'e78cea09c8207b1d9d93e20aedc2ea4ddf59298f9443624384620c6fb06c89e5',
+  2: '959a11b051f553763d089a085ece5138a6b43090bce1ca16e0ebaff7a4a613fa',
 };
 
 async function sha256(text: string): Promise<string> {

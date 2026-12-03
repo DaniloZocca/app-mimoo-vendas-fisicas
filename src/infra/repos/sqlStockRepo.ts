@@ -19,6 +19,22 @@ export function createSqlStockRepo({ clock, deviceId }: SqlStockRepoDeps): Stock
       );
       return rows[0]?.id ?? null;
     },
+    async findOpenEventLocationId(db: Db, eventId: string): Promise<string | null> {
+      const rows = await db.query<{ id: string }>(
+        'SELECT l.id FROM stock_locations l JOIN events e ON e.id = l.event_id ' +
+          "WHERE e.id = ? AND e.status = 'open' AND e.deleted_at IS NULL " +
+          "AND l.type = 'event' AND l.deleted_at IS NULL ORDER BY l.created_at, l.id LIMIT 1",
+        [eventId],
+      );
+      return rows[0]?.id ?? null;
+    },
+    async balance(db: Db, variantId: string, locationId: string): Promise<number> {
+      const rows = await db.query<{ n: number }>(
+        'SELECT coalesce(sum(qty), 0) AS n FROM stock_movements WHERE variant_id = ? AND location_id = ?',
+        [variantId, locationId],
+      );
+      return rows[0]?.n ?? 0;
+    },
     async insertWarehouse(db: Db, row: WarehouseRow): Promise<WarehouseRow & Stamped> {
       const now = clock.nowIso();
       const stored = { ...row, device_id: deviceId, created_at: now, updated_at: now };
