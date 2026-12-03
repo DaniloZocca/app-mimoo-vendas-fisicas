@@ -9,6 +9,7 @@ import type {
   MaterialRow,
   PriceRow,
   ProductRow,
+  SellableVariantRow,
   Stamped,
   Stored,
   VariantComponentRow,
@@ -23,6 +24,12 @@ export interface SqlCatalogRepoDeps {
   readonly clock: Clock;
   /** Aparelho que cria os registros (`settings.device_id`). */
   readonly deviceId: string;
+}
+
+/** `swatch` é JSON validado pelo CHECK do banco; aqui só ficam os textos (cores CSS). */
+function parseSwatch(json: string): string[] {
+  const value: unknown = JSON.parse(json);
+  return Array.isArray(value) ? value.filter((c): c is string => typeof c === 'string') : [];
 }
 
 export function createSqlCatalogRepo({ clock, deviceId }: SqlCatalogRepoDeps): CatalogRepo {
@@ -49,6 +56,22 @@ export function createSqlCatalogRepo({ clock, deviceId }: SqlCatalogRepoDeps): C
         'SELECT count(*) AS n FROM products WHERE deleted_at IS NULL',
       );
       return rows[0]?.n ?? 0;
+    },
+    async listSellableVariants(db: Db, at: string): Promise<SellableVariantRow[]> {
+      const rows = await db.query<Omit<SellableVariantRow, 'swatch'> & { swatch: string }>(
+        'SELECT p.id AS product_id, p.code, p.name, p.short_name, p.category, p.sort_order, ' +
+          'p.photo_path, v.id AS variant_id, v.sku, v.size, v.color_label, v.swatch, ' +
+          '(SELECT pl.sale_price_cents FROM price_list pl WHERE pl.variant_id = v.id ' +
+          'AND pl.deleted_at IS NULL AND pl.valid_from <= ? ' +
+          'AND (pl.valid_to IS NULL OR pl.valid_to > ?) ' +
+          'ORDER BY pl.valid_from DESC, pl.id DESC LIMIT 1) AS sale_price_cents ' +
+          'FROM variants v JOIN products p ON p.id = v.product_id ' +
+          "WHERE p.status = 'active' AND p.deleted_at IS NULL " +
+          'AND v.active = 1 AND v.deleted_at IS NULL ' +
+          'ORDER BY p.sort_order, p.name, p.id, v.sku',
+        [at, at],
+      );
+      return rows.map((r) => ({ ...r, swatch: parseSwatch(r.swatch) }));
     },
     async findVariantForSale(
       db: Db,

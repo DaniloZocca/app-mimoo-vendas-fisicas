@@ -102,9 +102,33 @@ export interface BundleForSale {
   readonly items: readonly { readonly variant_id: string; readonly qty: number }[];
 }
 
+/** Linha da grade de Vender (1.5): variante ativa de produto ativo, com o preço vigente. */
+export interface SellableVariantRow {
+  readonly product_id: string;
+  readonly code: string;
+  readonly name: string;
+  readonly short_name: string;
+  readonly category: string;
+  readonly sort_order: number;
+  readonly photo_path: string | null;
+  readonly variant_id: string;
+  readonly sku: string;
+  readonly size: 'P' | 'M' | 'G' | null;
+  readonly color_label: string | null;
+  /** 1–3 cores do chip; vazio até o dono escolher (1.10). */
+  readonly swatch: readonly string[];
+  /** `null` = sem preço vigente (não vende, D-23). */
+  readonly sale_price_cents: number | null;
+}
+
 export interface CatalogRepo {
   /** Produtos não apagados. */
   countProducts(db: Db): Promise<number>;
+  /**
+   * Variantes ativas de produtos ativos (não apagados), com o preço vigente em `at`, em
+   * `sort_order` do produto, depois nome e SKU. Uma consulta só (a grade abre em < 2 s).
+   */
+  listSellableVariants(db: Db, at: string): Promise<SellableVariantRow[]>;
   /** Variante ativa e não apagada (de produto não apagado), com o preço vigente em `at`. */
   findVariantForSale(db: Db, variantId: string, at: string): Promise<VariantForSale | null>;
   /** Kit não apagado, com os itens não apagados. */

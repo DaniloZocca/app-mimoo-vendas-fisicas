@@ -35,6 +35,14 @@ export function createSqlStockRepo({ clock, deviceId }: SqlStockRepoDeps): Stock
       );
       return rows[0]?.n ?? 0;
     },
+    async balancesAt(db: Db, locationId: string): Promise<Map<string, number>> {
+      const rows = await db.query<{ variant_id: string; n: number }>(
+        'SELECT variant_id, sum(qty) AS n FROM stock_movements WHERE location_id = ? ' +
+          'GROUP BY variant_id',
+        [locationId],
+      );
+      return new Map(rows.map((r) => [r.variant_id, r.n]));
+    },
     async insertWarehouse(db: Db, row: WarehouseRow): Promise<WarehouseRow & Stamped> {
       const now = clock.nowIso();
       const stored = { ...row, device_id: deviceId, created_at: now, updated_at: now };
