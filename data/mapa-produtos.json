@@ -1,6 +1,6 @@
 {
   "$comment": "Proposta do passo 0.10: liga cada linha da Precificação e do Estoque a um produto do Catálogo ou a um produto novo (código provisório). Confira, corrija e mude \"aprovado\" para true.",
-  "aprovado": false,
+  "aprovado": true,
   "novos": [
     {
       "codigo": "BR008",

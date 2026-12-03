@@ -1,6 +1,6 @@
 {
   "$comment": "Proposta do importador (passo 0.10). Confira cada linha; troque \"filamento\" pela chave certa da lista \"filamentos\" e mude \"aprovado\" para true.",
-  "aprovado": false,
+  "aprovado": true,
   "materiais": [
     {
       "texto": "",

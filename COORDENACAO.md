@@ -11,7 +11,7 @@ A especificação está em `CONTEXTO.md`.
 - **Fase:** 0 — Fundamentos
 - **Último passo concluído:** 0.10 Importador da planilha (PR #9; 0.9 espera a sessão Local no Windows, D-13)
 - **Próximo passo:** 0.11 CI no GitHub Actions (o 0.9 Capacitor segue pendente para o Windows)
-- **Bloqueios / aguardando o dono:** aprovar `data/mapa-materiais.json` e `data/mapa-produtos.json` (P2, PR #9); respostas P1, P3, P4 e P6
+- **Bloqueios / aguardando o dono:** respostas P1, P3, P4 e P6
 
 ---
 
@@ -124,7 +124,7 @@ Regras de coordenação:
       (Flor 1.239.360 e Cobrinha 3.981.210 batem). Gera `data/privado/seed.json` (validado com Zod) e
       `data/privado/pendencias.md`. Propostas versionadas, sem valores em dinheiro: `data/mapa-materiais.json` (P2) e
       `data/mapa-produtos.json` (linhas da Precificação/Estoque → produto do Catálogo ou novo com código
-      provisório). **Falta a aprovação do dono nos dois mapas** (`"aprovado": true`).
+      provisório). Mapas aprovados pelo dono em 2026-12-03 (ajustes de produtos e valores ficam para o app).
 - [ ] 0.11 CI no GitHub Actions: `npm ci` + `npm run check` em push/PR.
 
 **Pronto quando:** CI verde; 100% dos ramos de `src/domain/` testados; Flor e Cobrinha batem com a planilha; APK
@@ -196,7 +196,7 @@ Depois: conferir Pix pendentes, fechar feira, exportar, backup, anotar o que tra
 | # | Pergunta | Resposta |
 |---|---|---|
 | P1 | A embalagem entra no custo de cada peça? (a planilha não soma; o app propõe somar) | |
-| P2 | Mapa material → filamento: aprovar o arquivo gerado no passo 0.10 | Proposta em `data/mapa-materiais.json` (e `data/mapa-produtos.json`), aguardando |
+| P2 | Mapa material → filamento: aprovar o arquivo gerado no passo 0.10 | Aprovado em 2026-12-03: `data/mapa-materiais.json` e `data/mapa-produtos.json` como propostos; produtos e valores ajustáveis depois no app (1.10) |
 | P3 | Quais produtos têm variações reais (cor, material, tamanho) e quantas unidades de cada? | |
 | P4 | Chave Pix, nome (≤ 25) e cidade (≤ 15) do recebedor; conta bancária de cada forma de pagamento | |
 | P5 | Fontes e tokens oficiais do site: copiar o tema do `site-mimo` para alinhar o design? | Sim: tema do site em `docs/referencia-site/`, cores e fontes alinhadas no 0.4 (D-16) |
