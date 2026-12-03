@@ -1,5 +1,6 @@
 import iconePiscando from '@/assets/brand/icone-piscando.webp';
 import { ColorChip } from '@/ui/ColorChip.tsx';
+import { usePress } from '@/ui/usePress';
 
 /** Saldo a partir do qual o badge "restam N" fica amarelo (CONTEXTO §9). */
 export const LOW_STOCK_THRESHOLD = 2;
@@ -16,7 +17,15 @@ export interface ProductTileProps {
   cartQty?: number;
   /** Foto WebP 400×400. Sem foto, aparece a vaquinha. */
   imageSrc?: string;
+  /**
+   * Toque completo (click), nunca no pointerdown: rolar a grade com o dedo no card não soma. Esgotado
+   * continua tocável (cinza): quem chama mostra o aviso "Vender mesmo assim?" (D-26).
+   */
   onAdd?: () => void;
+  /** Toque longo (~450 ms): escolher variação e quantidade. */
+  onLongPress?: () => void;
+  /** Sem preço vigente: card cinza e desabilitado (o dono define o preço no 1.10). */
+  noPrice?: boolean;
 }
 
 export type StockLevel = 'out' | 'low' | 'ok';
@@ -47,17 +56,20 @@ export function ProductTile({
   cartQty = 0,
   imageSrc,
   onAdd,
+  onLongPress,
+  noPrice = false,
 }: ProductTileProps) {
   const level = stockLevel(stock);
-  const soldOut = level === 'out';
+  const soldOut = level === 'out' || noPrice;
   const stockText = stockLabel(stock);
   const cartText = cartQty > 0 ? `, ${String(cartQty)} no carrinho` : '';
+  const press = usePress(() => onAdd?.(), onLongPress);
 
   return (
     <button
       type="button"
-      disabled={soldOut}
-      onClick={onAdd}
+      disabled={noPrice}
+      {...press}
       aria-label={`${name}, ${colorLabel}, ${priceLabel}, ${stockText}${cartText}`}
       className={[
         'toque pressiona foco-chunky border-chunky rounded-chunky shadow-chunky',

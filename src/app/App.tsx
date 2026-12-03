@@ -1,9 +1,10 @@
-// Tela provisória até o passo 1.5 (Vender); mostra "Banco pronto" (1.2) e o catálogo (1.3), com o
-// caminho para Ajustes (#/ajustes, carregada sob demanda, no build também).
-// A tela /design abre por #/design (hash funciona no WebView do Capacitor sem servidor), é carregada sob demanda e existe só no `npm run dev`: no build de produção (e no APK)
-// `import.meta.env.DEV` vira `false` e o Vite tira a tela, o import dela e o botão.
-import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react';
-import { Button } from '@/ui/Button.tsx';
+// Raiz das telas: abre direto em Vender (passo 1.5, CONTEXTO §9). Rotas por hash (funciona no WebView
+// do Capacitor sem servidor): #/ajustes (lazy, no build também) e #/design (lazy, só no `npm run dev`:
+// no build `import.meta.env.DEV` vira `false` e o Vite tira a tela, o import dela e o botão).
+import { useQueryClient } from '@tanstack/react-query';
+import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
+import SellPage, { SELL_GRID_KEY } from '@/features/sell/SellPage.tsx';
+import { applyTheme, type Theme } from '@/ui/theme';
 import type { BootResult } from './bootstrap';
 
 const DesignPage = import.meta.env.DEV
@@ -42,19 +43,16 @@ const DEV_SEED_LABEL = {
 
 export function App({ boot }: { readonly boot: BootResult }) {
   const { services, databaseKind, devSeed } = boot;
+  const queryClient = useQueryClient();
   const hash = useSyncExternalStore(subscribeHash, readHash);
-  const [products, setProducts] = useState<number | null>(null);
+  const [theme, setTheme] = useState<Theme>(boot.theme);
 
-  useEffect(() => {
-    if (hash === SETTINGS_HASH) return;
-    let alive = true;
-    void services.catalog.countProducts(services.db).then((n) => {
-      if (alive) setProducts(n);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [hash, services]);
+  function changeTheme(next: Theme): void {
+    setTheme(next);
+    applyTheme(next);
+    // Só visual: se não gravar, o tema volta ao salvo na próxima abertura.
+    services.saveTheme(next).catch(() => undefined);
+  }
 
   if (DesignPage && hash === DESIGN_HASH) {
     return (
@@ -65,11 +63,28 @@ export function App({ boot }: { readonly boot: BootResult }) {
   }
 
   if (hash === SETTINGS_HASH) {
+    const about = [
+      `Banco pronto · versão ${String(services.schemaVersion)}`,
+      `Aparelho ${services.device.letter} · ${DATABASE_LABEL[databaseKind]}`,
+      ...(devSeed ? [`Dev: ${DEV_SEED_LABEL[devSeed]}`] : []),
+    ];
     return (
       <Suspense fallback={null}>
         <SettingsPage
           countProducts={() => services.catalog.countProducts(services.db)}
-          importSeed={services.importSeed}
+          importSeed={async (input) => {
+            const result = await services.importSeed(input);
+            await queryClient.invalidateQueries({ queryKey: SELL_GRID_KEY });
+            return result;
+          }}
+          about={about}
+          onOpenDesign={
+            import.meta.env.DEV
+              ? () => {
+                  go(DESIGN_HASH);
+                }
+              : undefined
+          }
           onBack={() => {
             go('');
           }}
@@ -79,38 +94,15 @@ export function App({ boot }: { readonly boot: BootResult }) {
   }
 
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
-      <h1 className="text-3xl font-bold">Mimoo PDV</h1>
-      <p className="text-lg font-semibold">Vendas em feiras, sem internet.</p>
-      <p role="status" className="text-lg font-semibold">
-        Banco pronto · versão {services.schemaVersion}
-      </p>
-      <p className="text-texto-suave text-sm">
-        Aparelho {services.device.letter} · {DATABASE_LABEL[databaseKind]}
-      </p>
-      <p className="text-lg">
-        {products === null
-          ? 'Contando produtos…'
-          : `Catálogo: ${String(products)} ${products === 1 ? 'produto' : 'produtos'}`}
-        {devSeed && ` · ${DEV_SEED_LABEL[devSeed]}`}
-      </p>
-      <Button
-        onClick={() => {
-          go(SETTINGS_HASH);
-        }}
-      >
-        Ajustes
-      </Button>
-      {import.meta.env.DEV && (
-        <Button
-          variant="primary"
-          onClick={() => {
-            go(DESIGN_HASH);
-          }}
-        >
-          Ver design system
-        </Button>
-      )}
-    </main>
+    <SellPage
+      loadGrid={services.loadSellGrid}
+      registerSale={services.registerSale}
+      deviceLetter={services.device.letter}
+      theme={theme}
+      onThemeChange={changeTheme}
+      onOpenSettings={() => {
+        go(SETTINGS_HASH);
+      }}
+    />
   );
 }
