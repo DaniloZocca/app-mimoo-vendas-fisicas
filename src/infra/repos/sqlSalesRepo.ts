@@ -22,6 +22,13 @@ export function createSqlSalesRepo({ clock, deviceId }: SqlSalesRepoDeps): Sales
   }
 
   return {
+    findShortCode: async (db, saleId) => {
+      const rows = await db.query<{ short_code: string }>(
+        'SELECT short_code FROM sales WHERE id = ?',
+        [saleId],
+      );
+      return rows[0]?.short_code ?? null;
+    },
     insertSale: (db, row) => insert(db, 'sales', row),
     insertItem: (db, row) => insert(db, 'sale_items', row),
     insertPayment: (db, row) => insert(db, 'payments', row),

@@ -67,6 +67,11 @@ export interface PaymentCommand {
 }
 
 export interface RegisterSaleCommand {
+  /**
+   * Id da venda gerado quando a folha Cobrar abre: o mesmo id de novo (toque duplo, nova
+   * tentativa) é recusado sem criar outra venda. Ausente = gerado aqui.
+   */
+  readonly saleId?: string;
   readonly items: readonly CartItem[];
   readonly payments: readonly PaymentCommand[];
   readonly discountCents?: number;
@@ -98,7 +103,13 @@ export type RegisterSaleError =
   | { readonly ok: false; readonly error: 'no_warehouse' }
   | { readonly ok: false; readonly error: 'no_cost_settings' }
   | { readonly ok: false; readonly error: PaymentError; readonly index: number }
-  | { readonly ok: false; readonly error: 'payments_mismatch' };
+  | { readonly ok: false; readonly error: 'payments_mismatch' }
+  | {
+      readonly ok: false;
+      readonly error: 'sale_already_registered';
+      readonly saleId: string;
+      readonly shortCode: string;
+    };
 
 export type RegisterSaleResult =
   { readonly ok: true; readonly sale: RegisteredSale } | RegisterSaleError;
@@ -146,6 +157,13 @@ export async function registerSale(
 
   return deps.db.transaction(async (tx): Promise<RegisterSaleResult> => {
     const now = deps.clock.nowIso();
+
+    // 0. Venda já gravada com este id (toque duplo no Concluir): recusa sem gravar nada.
+    const saleId = cmd.saleId ?? idGen.newId();
+    const existing = await deps.sales.findShortCode(tx, saleId);
+    if (existing !== null) {
+      return { ok: false, error: 'sale_already_registered', saleId, shortCode: existing };
+    }
 
     // 1. Quem vende e de onde sai o estoque.
     const device = await deps.devices.findById(tx, deps.deviceId);
@@ -281,7 +299,7 @@ export async function registerSale(
     );
 
     const sale = await deps.sales.insertSale(tx, {
-      id: idGen.newId(),
+      id: saleId,
       short_code: formatShortCode(device.letter, seq.lastSaleSeq),
       event_id: eventId,
       customer_origin: optionalText(cmd.customerOrigin),

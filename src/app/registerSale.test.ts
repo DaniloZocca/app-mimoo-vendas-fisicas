@@ -214,6 +214,54 @@ describe.each(adapters)('registerSale: $name', ({ open }) => {
     expect(codes).toEqual(['V-A-0001', 'V-A-0002', 'V-A-0003']);
   });
 
+  it('id da venda vindo da tela vira o id da venda gravada', async () => {
+    const saleId = '01JEZZZZZZZZZZZZZZZZZZZZZ1';
+    const result = await services.registerSale({
+      saleId,
+      items: [{ kind: 'variant', variantId: sku('MS001'), qty: 1 }],
+      payments: [{ method: 'cash', amountCents: 500 }],
+    });
+    expect(result).toMatchObject({ ok: true, sale: { saleId, shortCode: 'V-A-0001' } });
+    expect(await services.db.query('SELECT id FROM sales')).toEqual([{ id: saleId }]);
+  });
+
+  it('mesmo id de novo (toque duplo no Concluir) é recusado sem criar outra venda', async () => {
+    const cmd: RegisterSaleCommand = {
+      saleId: '01JEZZZZZZZZZZZZZZZZZZZZZ2',
+      items: [{ kind: 'variant', variantId: sku('MS001'), qty: 1 }],
+      payments: [{ method: 'cash', amountCents: 500 }],
+    };
+    expect(await services.registerSale(cmd)).toMatchObject({ ok: true });
+    const before = await snapshot();
+    const stockBefore = await balance('MS001');
+    expect(await services.registerSale(cmd)).toEqual({
+      ok: false,
+      error: 'sale_already_registered',
+      saleId: '01JEZZZZZZZZZZZZZZZZZZZZZ2',
+      shortCode: 'V-A-0001',
+    });
+    expect(await snapshot()).toEqual(before);
+    expect(await balance('MS001')).toBe(stockBefore);
+  });
+
+  it('dois Concluir ao mesmo tempo com o mesmo id: um grava, o outro é recusado', async () => {
+    const cmd: RegisterSaleCommand = {
+      saleId: '01JEZZZZZZZZZZZZZZZZZZZZZ3',
+      items: [{ kind: 'variant', variantId: sku('MS001'), qty: 1 }],
+      payments: [{ method: 'cash', amountCents: 500 }],
+    };
+    const results = await Promise.all([services.registerSale(cmd), services.registerSale(cmd)]);
+    expect(results.map((r) => (r.ok ? 'ok' : r.error)).sort()).toEqual([
+      'ok',
+      'sale_already_registered',
+    ]);
+    expect(await count('sales')).toBe(1);
+    expect(await count('payments')).toBe(1);
+    expect(
+      (await one<{ n: number }>("SELECT count(*) AS n FROM stock_movements WHERE type = 'sale'")).n,
+    ).toBe(1);
+  });
+
   it('dividido: Pix nasce a conferir, cartão de crédito parcelado confirmado, conta e NSU gravados', async () => {
     const result = await services.registerSale({
       items: [{ kind: 'variant', variantId: sku('BR001-G-SILKTRI'), qty: 2 }],
