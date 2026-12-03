@@ -27,5 +27,5 @@ export function testId(n: number): string {
   return `01JE${String(n).padStart(22, '0')}`;
 }
 
-/** Instante fixo dos testes (o Clock de verdade chega no 1.2). */
+/** Instante fixo dos testes de banco (o Clock entrou no 1.2; ver application/testing). */
 export const T0 = '2026-12-03T12:00:00.000Z';

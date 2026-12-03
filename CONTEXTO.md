@@ -140,9 +140,10 @@ interface Db {
   transaction<T>(fn: (tx: Db) => Promise<T>): Promise<T>;
 }
 interface Clock { nowIso(): string }
-interface IdGen { newId(): string }   // ULID monotônico
+interface IdGen { newId(): string }   // ULID monotônico; a ordem não é regra de negócio (D-22)
 interface Outbox { enqueue(op: OutboxOp, tx: Db): Promise<void> }
-// + repositórios (SalesRepo, StockRepo, CatalogRepo...), SyncTransport (Fase 2), ReceiptPrinter (Fase 4)
+// + repositórios que recebem o Db/tx por método (SettingsRepo e DeviceRepo no 1.2; SalesRepo, StockRepo,
+// CatalogRepo... junto dos casos de uso), SyncTransport (Fase 2), ReceiptPrinter (Fase 4)
 ```
 
 **Fluxo de uma venda (sem rede):**
