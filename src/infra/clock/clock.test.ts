@@ -10,6 +10,12 @@ describe('systemClock', () => {
   it('devolve ISO-8601 UTC com milissegundos', () => {
     expect(systemClock.nowIso()).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
   });
+
+  it('fuso em minutos a leste de UTC, inteiro e dentro de ±14 h', () => {
+    const offset = systemClock.offsetMinutesAt('2026-12-04T01:30:00.000Z');
+    expect(Number.isSafeInteger(offset)).toBe(true);
+    expect(Math.abs(offset)).toBeLessThanOrEqual(14 * 60);
+  });
 });
 
 describe('cryptoRandomBytes', () => {

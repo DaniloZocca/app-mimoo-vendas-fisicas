@@ -43,6 +43,12 @@ export function createSqlStockRepo({ clock, deviceId }: SqlStockRepoDeps): Stock
       );
       return new Map(rows.map((r) => [r.variant_id, r.n]));
     },
+    listMovementsByRef: (db, refType, refId) =>
+      db.query<StockMovementRow>(
+        'SELECT id, variant_id, location_id, qty, type, ref_type, ref_id, reason ' +
+          'FROM stock_movements WHERE ref_type = ? AND ref_id = ? ORDER BY created_at, id',
+        [refType, refId],
+      ),
     async insertWarehouse(db: Db, row: WarehouseRow): Promise<WarehouseRow & Stamped> {
       const now = clock.nowIso();
       const stored = { ...row, device_id: deviceId, created_at: now, updated_at: now };
