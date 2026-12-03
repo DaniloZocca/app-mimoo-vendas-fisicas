@@ -9,8 +9,8 @@ A especificação está em `CONTEXTO.md`.
 ## Estado atual
 
 - **Fase:** 0 — Fundamentos
-- **Último passo concluído:** 0.6 Domínio `cost` (PR empilhado sobre o do 0.5)
-- **Próximo passo:** 0.7 Domínio `stock` (saldo, transferência, kit e rateio — §7.3–7.4)
+- **Último passo concluído:** 0.7 Domínio `stock`
+- **Próximo passo:** 0.8 Domínio `pix` (BR Code + CRC16 — §7.6)
 - **Bloqueios / aguardando o dono:** respostas P1–P6 (abaixo) antes do passo 0.10
 
 ---
@@ -96,7 +96,15 @@ Regras de coordenação:
       `realMarginBp` (margem real sobre o custo, half-up simétrico; custo zero → `null`). Divisões inteiras pelo resto
       exato, entradas negativas/fracionárias e estouro viram `RangeError`. Flor (1.239.360) e Cobrinha (3.981.210)
       literais nos testes, escritos antes do código.
-- [ ] 0.7 Domínio `stock` (saldo, transferência, kit e rateio — §7.3–7.4).
+- [x] 0.7 Domínio `stock` (saldo, transferência, kit e rateio — §7.3–7.4).
+      *Feito:* `src/domain/stock.ts` só calcula e monta rascunhos de movimentação (`StockMovementDraft`, qty com
+      sinal); id, data, aparelho e gravação ficam no caso de uso. Saldo = soma por variação + local; venda exige
+      saldo ≥ qty e só o dono "vende mesmo assim" (marca divergência); estorno gera `sale_void` no mesmo local;
+      ajuste (qty ≠ 0) e perda exigem motivo; transferência (`allocate`/`return`) recusa qty ≤ 0, qty > saldo e
+      origem = destino, e gera o par com o mesmo `refId`; kit: disponível = min(⌊saldo/qty⌋), saldo negativo
+      conta 0; rateio proporcional a preço cheio × qty, arredondado para baixo, sobra no primeiro item (vetores
+      1000 em 3 × 500 → 334/333/333 e 2500 em 1000/1500/2000 → 556/833/1111). Erros de regra que a tela mostra
+      voltam como `{ ok: false, error }`; entrada impossível lança `RangeError`.
 - [ ] 0.8 Domínio `pix` (BR Code + CRC16 — §7.6).
 - [ ] 0.9 Capacitor 8.x: appId `br.com.mimoolab.pdv`, nome "Mimoo PDV", Android, ícone e splash da marca, safe areas.
       APK debug abre a tela `/design` no celular.
@@ -215,6 +223,9 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 
 Uma linha por sessão, mais recente no topo: `aaaa-mm-dd — o que foi feito — próximo passo`.
 
+- 2026-12-03 — 0.7 Domínio `stock` com testes primeiro (saldo, venda/estorno, ajuste/perda, transferência, kit e
+  rateio), 100% de ramos; feito em paralelo ao 0.6 e 0.8, sem aprovação prévia do plano (Zocca dormindo, pediu para
+  seguir) — 0.8 Domínio `pix`
 - 2026-12-03 — 0.6 Domínio `cost` com testes primeiro (Flor e Cobrinha), preço sugerido e margem real; 100% de
   cobertura mantida. Seguiu sem aprovação prévia do plano (Zocca dormindo, pediu para continuar) — 0.7 Domínio `stock`
 - 2026-12-03 — 0.5 Domínio `money` com testes primeiro (vetores do §7.1) e 100% de ramos exigido no `check`;
