@@ -255,7 +255,14 @@ debug abre no celular; mapa de materiais **aprovado pelo dono**.
       `settings` e continua pré-marcada depois de fechar o app. Toast com o troco ("V-A-0002 · R$ 15,00 · troco
       R$ 5,00"). Conferido no Chromium em 360×800 nos 3 temas: dinheiro exato **4 toques**, Pix com conta
       pré-marcada 4, débito 5; duplo clique no Concluir grava uma venda só. JS inicial 112 KB gzip (era 106).
-      *Pendente:* conferir no emulador/celular; bandeira do cartão (`card_brand`) sem campo na tela (coluna mantida).
+      *Conferido no emulador (Pixel 7, API 36, 2026-12-03):* conta salva, dinheiro exato em 4 toques, troco, Pix
+      com a conta marcada e `pending_confirmation` no banco, crédito 2x; depois de forçar parada e reabrir, estoque,
+      sequência (V-A-0005) e a conta pré-marcada continuam; venda num único begin/commit; nada sob as barras do
+      sistema. Ajustes depois do teste: − e + das parcelas com 56 px e "à vista" sem quebrar linha; folga na rolagem
+      das folhas para a sombra dura não ser cortada à direita; botão Editar da conta afastado da borda.
+      *Pendente:* repetir a memória da última conta com 2 contas cadastradas; bandeira do cartão (`card_brand`) sem
+      campo na tela (coluna mantida); no card do 1.5 o selo "restam N" encosta na borda de cima quando o contador
+      do carrinho aparece; desligar o log verbose do plugin de SQLite no release (já anotado no 1.2).
 - [ ] 1.7 Desfazer (5 s) + histórico + estorno com motivo.
 - [ ] 1.8 **Feira**: abrir, levar estoque, painel do dia, fechar (resumo, divergências, sobra volta ao Ateliê).
 - [ ] 1.9 **Estoque**: entrada de produção, ajuste, perda, histórico por SKU.

@@ -101,7 +101,7 @@ function Choice({
       aria-label={label}
       onClick={onClick}
       className={[
-        'toque pressiona foco-chunky border-chunky rounded-chunky-sm shadow-chunky-sm min-h-toque px-3',
+        'toque pressiona foco-chunky border-chunky rounded-chunky-sm shadow-chunky-sm min-h-toque min-w-toque px-3',
         'font-display text-lg font-semibold tabular-nums',
         selected ? 'bg-roxo text-papel' : 'bg-papel text-tinta',
       ].join(' ')}
@@ -540,7 +540,7 @@ function CardExtraFields({
   return (
     <>
       {part.cardType === 'credit' && (
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <span className="flex-1 text-lg font-bold">Parcelas</span>
           <Choice
             selected={false}
@@ -553,7 +553,7 @@ function CardExtraFields({
           </Choice>
           <span
             aria-live="polite"
-            className="w-16 text-center font-display text-2xl font-semibold tabular-nums"
+            className="w-24 text-center font-display text-2xl font-semibold whitespace-nowrap tabular-nums"
           >
             {part.installments === 1 ? 'à vista' : `${String(part.installments)}x`}
           </span>
