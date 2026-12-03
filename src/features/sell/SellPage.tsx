@@ -9,8 +9,10 @@ import type {
   RegisterSaleCommand,
   RegisterSaleResult,
 } from '@/application/sales/registerSale';
-import { formatBRL } from '@/domain/money';
-import { ChargeSheet } from '@/features/payment/ChargeSheet.tsx';
+import type { PaymentAccounts } from '@/application/payment/bankAccounts';
+import type { AccountMethod } from '@/domain/bankAccount';
+import { cents, formatBRL } from '@/domain/money';
+import { ChargeSheet, type ChargeSheetProps } from '@/features/payment/ChargeSheet.tsx';
 import { Button } from '@/ui/Button.tsx';
 import { CategoryChips } from '@/ui/CategoryChips.tsx';
 import { THEME_LABEL, THEMES, type Theme } from '@/ui/theme';
@@ -27,6 +29,16 @@ import { VariantSheet } from './VariantSheet.tsx';
 /** Chave da leitura da grade: quem muda catálogo ou estoque invalida. */
 export const SELL_GRID_KEY = ['sell-grid'] as const;
 
+/** Chave das contas do pagamento: Ajustes e a venda (última conta usada) invalidam. */
+export const PAYMENT_ACCOUNTS_KEY = ['payment-accounts'] as const;
+
+const NO_ACCOUNTS: PaymentAccounts = { accounts: [], last: {} };
+
+export interface UsedAccount {
+  readonly method: AccountMethod;
+  readonly accountId: string;
+}
+
 /** Busca só com catálogo grande (CONTEXTO §9). */
 export const SEARCH_THRESHOLD = 40;
 
@@ -35,6 +47,10 @@ const TOAST_MS = 5000;
 export interface SellPageProps {
   readonly loadGrid: () => Promise<SellGrid>;
   readonly registerSale: (cmd: RegisterSaleCommand) => Promise<RegisterSaleResult>;
+  /** Id da venda, gerado quando a folha Cobrar abre (toque duplo no Concluir não duplica). */
+  readonly newSaleId: () => string;
+  readonly loadPaymentAccounts: () => Promise<PaymentAccounts>;
+  readonly rememberLastAccounts: (used: readonly UsedAccount[]) => Promise<void>;
   readonly deviceLetter: string;
   readonly theme: Theme;
   readonly onThemeChange: (theme: Theme) => void;
@@ -51,7 +67,7 @@ type Sheet =
       readonly back: Sheet | null;
     }
   | { readonly kind: 'cart' }
-  | { readonly kind: 'charge' };
+  | { readonly kind: 'charge'; readonly saleId: string };
 
 function nextTheme(theme: Theme): Theme {
   return THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length] ?? 'padrao';
@@ -60,6 +76,9 @@ function nextTheme(theme: Theme): Theme {
 export default function SellPage({
   loadGrid,
   registerSale,
+  newSaleId,
+  loadPaymentAccounts,
+  rememberLastAccounts,
   deviceLetter,
   theme,
   onThemeChange,
@@ -67,6 +86,10 @@ export default function SellPage({
 }: SellPageProps) {
   const queryClient = useQueryClient();
   const grid = useQuery({ queryKey: SELL_GRID_KEY, queryFn: loadGrid });
+  const paymentAccounts = useQuery({
+    queryKey: PAYMENT_ACCOUNTS_KEY,
+    queryFn: loadPaymentAccounts,
+  });
   const add = useCartStore((s) => s.add);
   const [category, setCategory] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -135,25 +158,49 @@ export default function SellPage({
   }
 
   async function conclude(
+    saleId: string,
     payments: readonly PaymentCommand[],
     sellAnyway: boolean,
+    used: readonly UsedAccount[],
   ): Promise<RegisterSaleResult> {
     const cart = useCartStore.getState().cart;
-    const command = toSaleCommand(cart, payments);
+    const command = { ...toSaleCommand(cart, payments), saleId };
     const result = await registerSale(sellAnyway ? { ...command, sellAnyway: true } : command);
-    if (result.ok) {
+    // Id repetido = a venda já foi gravada (segundo envio): fecha como se tivesse concluído agora.
+    const done = result.ok
+      ? {
+          shortCode: result.sale.shortCode,
+          total: result.sale.totalCents,
+          change: result.sale.changeCents,
+        }
+      : result.error === 'sale_already_registered'
+        ? { shortCode: result.shortCode, total: null, change: cents(0) }
+        : null;
+    if (done !== null) {
       useCartStore.getState().clear();
       setSheet(null);
-      const text = `${result.sale.shortCode} · ${formatBRL(result.sale.totalCents)}`;
+      const text = [
+        done.shortCode,
+        ...(done.total === null ? [] : [formatBRL(done.total)]),
+        ...(done.change > 0 ? [`troco ${formatBRL(done.change)}`] : []),
+      ].join(' · ');
       // id novo a cada venda: o toast reinicia o prazo e a animação mesmo se já estiver na tela.
       setToast((prev) => ({ id: (prev?.id ?? 0) + 1, text }));
       void queryClient.invalidateQueries({ queryKey: SELL_GRID_KEY });
+      // Fora do caminho da venda: lembrar a conta não pode atrasar nem desfazer a venda.
+      if (used.length > 0) {
+        rememberLastAccounts(used)
+          .then(() => queryClient.invalidateQueries({ queryKey: PAYMENT_ACCOUNTS_KEY }))
+          .catch(() => undefined);
+      }
     }
     return result;
   }
 
   function openCharge(): void {
-    if (cartCount(useCartStore.getState().cart) > 0) setSheet({ kind: 'charge' });
+    if (cartCount(useCartStore.getState().cart) > 0) {
+      setSheet({ kind: 'charge', saleId: newSaleId() });
+    }
   }
 
   return (
@@ -289,10 +336,13 @@ export default function SellPage({
       )}
       {sheet?.kind === 'charge' && (
         <ChargeTotal
+          accounts={paymentAccounts.data ?? NO_ACCOUNTS}
           onClose={() => {
             setSheet(null);
           }}
-          onConclude={conclude}
+          onConclude={(payments, sellAnyway, used) =>
+            conclude(sheet.saleId, payments, sellAnyway, used)
+          }
         />
       )}
     </div>
@@ -301,14 +351,13 @@ export default function SellPage({
 
 /** A cobrança lê o total do carrinho na hora de abrir. */
 function ChargeTotal({
+  accounts,
   onClose,
   onConclude,
 }: {
+  readonly accounts: PaymentAccounts;
   readonly onClose: () => void;
-  readonly onConclude: (
-    payments: readonly PaymentCommand[],
-    sellAnyway: boolean,
-  ) => Promise<RegisterSaleResult>;
+  readonly onConclude: ChargeSheetProps['onConclude'];
 }) {
   const cart = useCartStore((s) => s.cart);
   const totals = cartTotals(cart);
@@ -317,6 +366,8 @@ function ChargeTotal({
     <ChargeSheet
       totalCents={totals.totals.total}
       itemCount={cartCount(cart)}
+      accounts={accounts.accounts}
+      lastAccounts={accounts.last}
       onClose={onClose}
       onConclude={onConclude}
     />

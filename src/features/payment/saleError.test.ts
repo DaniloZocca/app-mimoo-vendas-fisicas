@@ -18,6 +18,10 @@ describe('saleErrorMessage', () => {
     [{ ok: false, error: 'no_warehouse' }, 'Ajustes'],
     [{ ok: false, error: 'no_cost_settings' }, 'Ajustes'],
     [{ ok: false, error: 'payments_mismatch' }, 'não fecha'],
+    [
+      { ok: false, error: 'sale_already_registered', saleId: 's', shortCode: 'V-A-0007' },
+      'já foi registrada (V-A-0007)',
+    ],
     [{ ok: false, error: 'cash_received_short', index: 0 }, 'não foi aceito'],
   ];
 

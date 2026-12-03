@@ -25,6 +25,8 @@ export function saleErrorMessage(result: RegisterSaleError): string {
     case 'no_warehouse':
     case 'no_cost_settings':
       return 'O catálogo ainda não foi importado. Importe em Ajustes antes de vender.';
+    case 'sale_already_registered':
+      return `Esta venda já foi registrada (${result.shortCode}).`;
     case 'payments_mismatch':
       return 'O pagamento não fecha com o total. Feche e cobre de novo.';
     default:

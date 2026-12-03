@@ -3,7 +3,7 @@
 // no build `import.meta.env.DEV` vira `false` e o Vite tira a tela, o import dela e o botão).
 import { useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
-import SellPage, { SELL_GRID_KEY } from '@/features/sell/SellPage.tsx';
+import SellPage, { PAYMENT_ACCOUNTS_KEY, SELL_GRID_KEY } from '@/features/sell/SellPage.tsx';
 import { applyTheme, type Theme } from '@/ui/theme';
 import type { BootResult } from './bootstrap';
 
@@ -77,6 +77,12 @@ export function App({ boot }: { readonly boot: BootResult }) {
             await queryClient.invalidateQueries({ queryKey: SELL_GRID_KEY });
             return result;
           }}
+          loadPaymentAccounts={services.loadPaymentAccounts}
+          saveBankAccount={async (input) => {
+            const result = await services.saveBankAccount(input);
+            await queryClient.invalidateQueries({ queryKey: PAYMENT_ACCOUNTS_KEY });
+            return result;
+          }}
           about={about}
           onOpenDesign={
             import.meta.env.DEV
@@ -97,6 +103,9 @@ export function App({ boot }: { readonly boot: BootResult }) {
     <SellPage
       loadGrid={services.loadSellGrid}
       registerSale={services.registerSale}
+      newSaleId={() => services.idGen.newId()}
+      loadPaymentAccounts={services.loadPaymentAccounts}
+      rememberLastAccounts={services.rememberLastAccounts}
       deviceLetter={services.device.letter}
       theme={theme}
       onThemeChange={changeTheme}
