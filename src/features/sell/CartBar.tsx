@@ -17,7 +17,7 @@ export function CartBar({ onOpenCart, onCharge }: CartBarProps) {
   return (
     <div
       className={[
-        'pb-safe fixed inset-x-0 bottom-0 z-30 flex gap-3 border-t-[length:var(--espessura-borda)] border-borda bg-fundo pt-3',
+        'pb-safe fixed inset-x-0 bottom-0 z-30 flex gap-3 border-t-[length:var(--espessura-borda)] border-borda bg-fundo pt-2',
         'pr-[calc(1rem+var(--safe-right))] pl-[calc(1rem+var(--safe-left))]',
       ].join(' ')}
     >

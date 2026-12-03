@@ -19,6 +19,7 @@ export function SellTile({ product, onTap, onLongPress }: SellTileProps) {
     <ProductTile
       name={product.shortName}
       priceLabel={view.priceLabel}
+      pricePrefix={view.pricePrefix ?? undefined}
       colors={view.colors}
       colorLabel={view.colorLabel}
       stock={view.stock}

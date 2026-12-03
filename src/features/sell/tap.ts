@@ -33,6 +33,8 @@ export function tapAction(product: SellProduct, inCart: (variantId: string) => n
 
 export interface TileView {
   readonly priceLabel: string;
+  /** "desde" quando as variações vendáveis têm preços diferentes (fica na linha do preço). */
+  readonly pricePrefix: string | null;
   readonly colorLabel: string;
   /** Até 3 cores do chip, sem repetir. */
   readonly colors: readonly string[];
@@ -52,10 +54,8 @@ export function tileView(product: SellProduct): TileView {
   const prices = sellable.flatMap((v) => (v.priceCents === null ? [] : [v.priceCents]));
   const min = prices.reduce<Cents | null>((low, p) => (low === null || p < low ? p : low), null);
   return {
-    priceLabel:
-      min === null
-        ? 'sem preço'
-        : `${prices.some((p) => p !== min) ? 'desde ' : ''}${formatBRL(min)}`,
+    priceLabel: min === null ? 'sem preço' : formatBRL(min),
+    pricePrefix: min !== null && prices.some((p) => p !== min) ? 'desde' : null,
     colorLabel: labels.length === 1 ? (labels[0] ?? 'sem cor') : `${String(labels.length)} cores`,
     colors,
     stock,

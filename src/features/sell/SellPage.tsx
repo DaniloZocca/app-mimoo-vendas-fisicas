@@ -172,14 +172,17 @@ export default function SellPage({
             </p>
           </div>
           <Button
-            aria-label={`Tema ${THEME_LABEL[theme]}. Tocar troca para ${THEME_LABEL[nextTheme(theme)]}`}
+            size="compact"
+            aria-label={`Tema: ${THEME_LABEL[theme]}. Tocar troca para ${THEME_LABEL[nextTheme(theme)]}`}
             onClick={() => {
               onThemeChange(nextTheme(theme));
             }}
           >
-            {THEME_LABEL[theme]}
+            Tema: {THEME_LABEL[theme]}
           </Button>
-          <Button onClick={onOpenSettings}>Mais</Button>
+          <Button size="compact" onClick={onOpenSettings}>
+            Mais
+          </Button>
         </div>
         {products.length > SEARCH_THRESHOLD && (
           <input
@@ -198,7 +201,7 @@ export default function SellPage({
         )}
       </header>
 
-      <main className="flex-1 px-4 pt-4 pb-[calc(7rem+var(--safe-bottom))]">
+      <main className="flex-1 px-4 pt-3 pb-[calc(6.5rem+var(--safe-bottom))]">
         {grid.isPending && (
           <p role="status" className="py-10 text-center text-lg font-semibold">
             Carregando produtos…

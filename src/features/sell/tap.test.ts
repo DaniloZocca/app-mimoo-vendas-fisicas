@@ -76,6 +76,7 @@ describe('tileView', () => {
   it('uma variante: cor, preço e saldo dela', () => {
     expect(tileView(product([variant('a', { stock: 5 })]))).toEqual({
       priceLabel: 'R$ 20,00',
+      pricePrefix: null,
       colorLabel: 'Rosa',
       colors: ['#ff85b2'],
       stock: 5,
@@ -97,7 +98,8 @@ describe('tileView', () => {
       ]),
     );
     expect(view).toEqual({
-      priceLabel: 'desde R$ 25,00',
+      priceLabel: 'R$ 25,00',
+      pricePrefix: 'desde',
       colorLabel: '2 cores',
       colors: ['#111111', '#eeeeee'],
       stock: 2,
@@ -111,6 +113,7 @@ describe('tileView', () => {
     );
     expect(view.colorLabel).toBe('Rosa');
     expect(view.priceLabel).toBe('R$ 20,00');
+    expect(view.pricePrefix).toBeNull();
     expect(view.colors).toEqual(['#ff85b2']);
   });
 
@@ -120,6 +123,7 @@ describe('tileView', () => {
     );
     expect(view).toEqual({
       priceLabel: 'sem preço',
+      pricePrefix: null,
       colorLabel: 'sem cor',
       colors: [],
       stock: 3,
