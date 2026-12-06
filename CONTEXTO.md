@@ -200,6 +200,7 @@ As mesmas tabelas existem no SQLite do celular e (Fase 2) no MariaDB do site.
 
 **Feiras e vendas**
 - `events`: name, venue, city, starts_on, ends_on, booth_cost_cents, travel_cost_cents, status (`planned|open|closed`).
+  Uma feira aberta por vez neste aparelho (índice parcial da migration v3, D-30; revisar na Fase 2/3).
 - `devices`: name, letter (A, B…), role (`owner|helper`), last_sale_seq.
 - `sales`: short_code (`V-{letra}-{seq:4}`, ex. `V-A-0042`), event_id, device_id, customer_origin, subtotal_cents,
   discount_cents, total_cents, discount_reason.
@@ -213,7 +214,8 @@ As mesmas tabelas existem no SQLite do celular e (Fase 2) no MariaDB do site.
   registro em `payment_confirmations`.
 - `sale_voids`: sale_id, reason (estorno não altera a venda; gera também movimentações `sale_void`).
 - `bundles` (kits): name, price_cents; `bundle_items`: bundle_id, variant_id, qty.
-- `cash_entries`: aporte/fundo de troco (type, amount_cents, bank_account, note).
+- `cash_entries`: aporte/fundo de troco (type, amount_cents, bank_account, note, event_id; o fundo de troco da feira
+  é `change_fund` com o `event_id`, migration v3, D-30).
 
 **Configuração e sync**: `settings` (chave/valor: pix_key, pix_merchant_name, pix_merchant_city, owner_pin_hash,
 theme, keep_screen_on, device_id, bank_accounts, last_bank_accounts — contas do pagamento, D-28), `outbox` (entity, entity_id, op, payload, attempts, last_error, sent_at),

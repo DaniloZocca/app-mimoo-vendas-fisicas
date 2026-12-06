@@ -2,7 +2,12 @@
 import type { Stamped } from '@/application/ports/CatalogRepo';
 import type { Clock } from '@/application/ports/Clock';
 import type { Db } from '@/application/ports/Db';
-import type { StockMovementRow, StockRepo, WarehouseRow } from '@/application/ports/StockRepo';
+import type {
+  EventLocationRow,
+  StockMovementRow,
+  StockRepo,
+  WarehouseRow,
+} from '@/application/ports/StockRepo';
 import { insertRow } from './insertRow';
 
 export interface SqlStockRepoDeps {
@@ -10,7 +15,14 @@ export interface SqlStockRepoDeps {
   readonly deviceId: string;
 }
 
+const MOVEMENT_COLUMNS = 'id, variant_id, location_id, qty, type, ref_type, ref_id, reason';
+
 export function createSqlStockRepo({ clock, deviceId }: SqlStockRepoDeps): StockRepo {
+  function stamp(): Stamped {
+    const now = clock.nowIso();
+    return { device_id: deviceId, created_at: now, updated_at: now };
+  }
+
   return {
     async findWarehouseId(db: Db): Promise<string | null> {
       const rows = await db.query<{ id: string }>(
@@ -45,13 +57,23 @@ export function createSqlStockRepo({ clock, deviceId }: SqlStockRepoDeps): Stock
     },
     listMovementsByRef: (db, refType, refId) =>
       db.query<StockMovementRow>(
-        'SELECT id, variant_id, location_id, qty, type, ref_type, ref_id, reason ' +
-          'FROM stock_movements WHERE ref_type = ? AND ref_id = ? ORDER BY created_at, id',
+        `SELECT ${MOVEMENT_COLUMNS} FROM stock_movements WHERE ref_type = ? AND ref_id = ? ` +
+          'ORDER BY created_at, id',
         [refType, refId],
       ),
+    listMovementsAt: (db, locationId) =>
+      db.query<StockMovementRow>(
+        `SELECT ${MOVEMENT_COLUMNS} FROM stock_movements WHERE location_id = ? ` +
+          'ORDER BY created_at, id',
+        [locationId],
+      ),
     async insertWarehouse(db: Db, row: WarehouseRow): Promise<WarehouseRow & Stamped> {
-      const now = clock.nowIso();
-      const stored = { ...row, device_id: deviceId, created_at: now, updated_at: now };
+      const stored = { ...row, ...stamp() };
+      await insertRow(db, 'stock_locations', stored);
+      return stored;
+    },
+    async insertEventLocation(db: Db, row: EventLocationRow): Promise<EventLocationRow & Stamped> {
+      const stored = { ...row, ...stamp() };
       await insertRow(db, 'stock_locations', stored);
       return stored;
     },

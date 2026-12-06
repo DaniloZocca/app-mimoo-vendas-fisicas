@@ -16,12 +16,14 @@ import type { PaymentAccounts } from '@/application/payment/bankAccounts';
 import type { AccountMethod } from '@/domain/bankAccount';
 import { cents, formatBRL } from '@/domain/money';
 import { UNDO_REASON } from '@/domain/saleVoid';
+import { FAIR_KEY } from '@/features/fair/keys';
 import { SALES_HISTORY_KEY, TODAY_SALES_KEY } from '@/features/history/keys';
 import { ChargeSheet, type ChargeSheetProps } from '@/features/payment/ChargeSheet.tsx';
 import { Button } from '@/ui/Button.tsx';
 import { CategoryChips } from '@/ui/CategoryChips.tsx';
 import { THEME_LABEL, THEMES, type Theme } from '@/ui/theme';
 import { Toast } from '@/ui/Toast.tsx';
+import { locationChipLabel } from '@/features/fair/fairText';
 import { cartCount, cartTotals, checkAdd, qtyOf, toSaleCommand, type Cart } from './cart';
 import { CartBar } from './CartBar.tsx';
 import { CartSheet } from './CartSheet.tsx';
@@ -65,6 +67,8 @@ export interface SellPageProps {
   readonly onOpenSettings: () => void;
   /** Histórico de vendas do dia (1.7). */
   readonly onOpenSales: () => void;
+  /** Tela da feira (1.8): o chip do local abre. */
+  readonly onOpenFair: () => void;
   /** Vendas de hoje (contador do cabeçalho; mesma leitura do histórico). */
   readonly loadTodaySales: () => Promise<SalesDay>;
 }
@@ -117,6 +121,7 @@ export default function SellPage({
   onThemeChange,
   onOpenSettings,
   onOpenSales,
+  onOpenFair,
   loadTodaySales,
 }: SellPageProps) {
   const queryClient = useQueryClient();
@@ -171,6 +176,7 @@ export default function SellPage({
     setUndoing(false);
     void queryClient.invalidateQueries({ queryKey: SELL_GRID_KEY });
     void queryClient.invalidateQueries({ queryKey: SALES_HISTORY_KEY });
+    void queryClient.invalidateQueries({ queryKey: FAIR_KEY });
   }
 
   const products = grid.data?.products ?? [];
@@ -231,7 +237,12 @@ export default function SellPage({
     used: readonly UsedAccount[],
   ): Promise<RegisterSaleResult> {
     const cart = useCartStore.getState().cart;
-    const command = { ...toSaleCommand(cart, payments), saleId };
+    // Com feira aberta a venda baixa do local dela (1.8); fechada no meio, o caso de uso recusa.
+    const command = {
+      ...toSaleCommand(cart, payments),
+      saleId,
+      eventId: grid.data?.eventId ?? null,
+    };
     const result = await registerSale(sellAnyway ? { ...command, sellAnyway: true } : command);
     // Id repetido = a venda já foi gravada (segundo envio): fecha como se tivesse concluído agora.
     const done = result.ok
@@ -256,6 +267,8 @@ export default function SellPage({
       showToast({ text, tone: 'ok', undo: undoable });
       void queryClient.invalidateQueries({ queryKey: SELL_GRID_KEY });
       void queryClient.invalidateQueries({ queryKey: SALES_HISTORY_KEY });
+      void queryClient.invalidateQueries({ queryKey: FAIR_KEY });
+      void queryClient.invalidateQueries({ queryKey: FAIR_KEY });
       // Fora do caminho da venda: lembrar a conta não pode atrasar nem desfazer a venda.
       if (used.length > 0) {
         rememberLastAccounts(used)
@@ -271,6 +284,27 @@ export default function SellPage({
       setSheet({ kind: 'charge', saleId: newSaleId() });
     }
   }
+
+  const eventId = grid.data?.eventId ?? null;
+  // Onde a venda baixa o estoque, com cara de botão (pedido do dono): abre a tela da feira.
+  const locationChip = (
+    <button
+      type="button"
+      onClick={onOpenFair}
+      aria-label={
+        eventId === null
+          ? 'Vendendo do Ateliê, sem feira aberta. Abrir a tela da feira'
+          : `Feira aberta: ${grid.data?.locationName ?? ''}. Abrir o painel da feira`
+      }
+      className={[
+        'toque pressiona foco-chunky border-chunky rounded-chunky shadow-chunky-sm min-h-toque min-w-0 px-3',
+        'truncate font-display text-lg font-semibold whitespace-nowrap text-tinta',
+        eventId === null ? 'bg-papel' : 'bg-rosa',
+      ].join(' ')}
+    >
+      {grid.data ? locationChipLabel(grid.data.locationName, eventId) : '…'}
+    </button>
+  );
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -295,9 +329,7 @@ export default function SellPage({
             <span className="truncate font-display text-lg leading-tight font-semibold tabular-nums">
               {salesCountLabel(todaySales.data?.validCount)} ›
             </span>
-            <span className="truncate text-xs font-bold">
-              {grid.data?.locationName ?? '…'} · {deviceLetter}
-            </span>
+            <span className="truncate text-xs font-bold">hoje · {deviceLetter}</span>
           </button>
           <Button
             size="compact"
@@ -324,8 +356,15 @@ export default function SellPage({
             className="foco-chunky border-chunky rounded-chunky-sm mb-2 min-h-toque w-full bg-papel px-3 text-lg text-tinta"
           />
         )}
-        {categories.length > 1 && (
-          <CategoryChips categories={categories} selected={category} onSelect={setCategory} />
+        {categories.length > 1 ? (
+          <CategoryChips
+            categories={categories}
+            selected={category}
+            onSelect={setCategory}
+            leading={locationChip}
+          />
+        ) : (
+          <div className="flex pt-1 pb-2">{locationChip}</div>
         )}
       </header>
 

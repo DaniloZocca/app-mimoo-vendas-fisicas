@@ -1,6 +1,6 @@
 // Porta das tabelas de venda (CONTEXTO §6): sales, sale_items, payments e sale_voids, todas eventos
 // (append-only, só INSERT). Nasceu com o caso de uso registerSale (passo 1.4, D-25); o estorno e as
-// leituras do histórico vieram no 1.7. O repositório completa device_id e created_at e devolve a
+// leituras do histórico vieram no 1.7 e a confirmação do Pix no 1.8. O repositório completa device_id e created_at e devolve a
 // linha gravada (que também vai para o outbox).
 import type { CardType, PaymentMethod, PaymentStatus } from '@/domain/sale';
 import type { Db } from './Db';
@@ -47,6 +47,25 @@ export interface SaleVoidRow {
   readonly id: string;
   readonly sale_id: string;
   readonly reason: string;
+}
+
+/** Confirmação manual de um Pix (1.8): registro novo, o pagamento nunca muda. */
+export interface PaymentConfirmationRow {
+  readonly id: string;
+  readonly payment_id: string;
+  readonly note: string | null;
+}
+
+/** O que a confirmação do Pix precisa saber do pagamento. */
+export interface PaymentToConfirmRow {
+  readonly id: string;
+  readonly sale_id: string;
+  readonly method: PaymentMethod;
+  readonly status: PaymentStatus;
+  /** 1 = já tem `payment_confirmations`. */
+  readonly confirmed: number;
+  /** 1 = a venda foi estornada. */
+  readonly voided: number;
 }
 
 /** Venda no histórico: cabeçalho, peças e o estorno (se houver). */
@@ -117,6 +136,11 @@ export interface SalesRepo {
   /** Estorno da venda, ou `null` se não foi estornada (`sale_voids.sale_id` é UNIQUE). */
   findVoid(db: Db, saleId: string): Promise<{ readonly id: string } | null>;
   insertVoid(db: Db, row: SaleVoidRow): Promise<SaleVoidRow & EventStamp>;
+  findPaymentToConfirm(db: Db, paymentId: string): Promise<PaymentToConfirmRow | null>;
+  insertPaymentConfirmation(
+    db: Db,
+    row: PaymentConfirmationRow,
+  ): Promise<PaymentConfirmationRow & EventStamp>;
   /** Vendas com `created_at` em [fromIso, toIso), mais recentes primeiro. */
   listSalesBetween(db: Db, fromIso: string, toIso: string): Promise<HistorySaleRow[]>;
   /** Pagamentos das vendas com `created_at` em [fromIso, toIso). */
