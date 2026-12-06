@@ -1,5 +1,5 @@
 // Porta do estoque (CONTEXTO §6): locais e o livro-razão de movimentações (append-only, só INSERT).
-// Nasceu com o importSeed (passo 1.3, D-22); a venda (1.4) e o estoque (1.9) completam.
+// Nasceu com o importSeed (passo 1.3, D-22); a venda (1.4), a feira (1.8) e o estoque (1.9) completam.
 import type { StockMovementType } from '@/domain/stock';
 import type { Db } from './Db';
 import type { Stamped } from './CatalogRepo';
@@ -11,6 +11,14 @@ export interface WarehouseRow {
   readonly id: string;
   readonly type: 'warehouse';
   readonly name: string;
+}
+
+/** Local de estoque da feira (1.8): um por feira, aberto junto com ela. */
+export interface EventLocationRow {
+  readonly id: string;
+  readonly type: 'event';
+  readonly name: string;
+  readonly event_id: string;
 }
 
 export interface StockMovementRow {
@@ -35,7 +43,10 @@ export interface StockRepo {
   balancesAt(db: Db, locationId: string): Promise<Map<string, number>>;
   /** Movimentações de um documento (ex.: a baixa `sale` de uma venda), na ordem gravada. */
   listMovementsByRef(db: Db, refType: string, refId: string): Promise<StockMovementRow[]>;
+  /** Livro-razão do local, na ordem gravada (resumo da feira, 1.8). */
+  listMovementsAt(db: Db, locationId: string): Promise<StockMovementRow[]>;
   insertWarehouse(db: Db, row: WarehouseRow): Promise<WarehouseRow & Stamped>;
+  insertEventLocation(db: Db, row: EventLocationRow): Promise<EventLocationRow & Stamped>;
   /** Movimentação é evento: grava só created_at (não tem updated_at). */
   insertMovement(
     db: Db,

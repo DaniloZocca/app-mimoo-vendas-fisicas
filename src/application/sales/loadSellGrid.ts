@@ -1,10 +1,12 @@
 // Leitura da tela Vender (passo 1.5, CONTEXTO §9): produtos ativos com as variantes, preço vigente
 // e saldo no local da venda. Duas consultas (variantes + saldos num GROUP BY), nada por produto,
-// para a grade abrir em < 2 s. Sem feira (1.8), o local é o Ateliê, o mesmo do registerSale.
+// para a grade abrir em < 2 s. Com feira aberta (1.8) o local é o dela; sem feira, o Ateliê (o
+// mesmo local de onde o registerSale baixa).
 import { cents, type Cents } from '@/domain/money';
 import type { CatalogRepo } from '../ports/CatalogRepo';
 import type { Clock } from '../ports/Clock';
 import type { Db } from '../ports/Db';
+import type { FairRepo } from '../ports/FairRepo';
 import { WAREHOUSE_NAME, type StockRepo } from '../ports/StockRepo';
 
 export interface LoadSellGridDeps {
@@ -12,6 +14,7 @@ export interface LoadSellGridDeps {
   readonly clock: Clock;
   readonly catalog: CatalogRepo;
   readonly stock: StockRepo;
+  readonly fairs: FairRepo;
 }
 
 export interface SellVariant {
@@ -37,8 +40,10 @@ export interface SellProduct {
 }
 
 export interface SellGrid {
-  /** Onde a venda baixa o estoque: o Ateliê enquanto não houver feira aberta (1.8). */
+  /** Onde a venda baixa o estoque: "Ateliê" ou o nome da feira aberta. */
   readonly locationName: string;
+  /** Feira aberta (vai no registerSale), ou `null` = vende do Ateliê. */
+  readonly eventId: string | null;
   /** Em `sort_order` (mais vendidos primeiro), depois nome. */
   readonly products: readonly SellProduct[];
 }
@@ -46,9 +51,11 @@ export interface SellGrid {
 export async function loadSellGrid(deps: LoadSellGridDeps): Promise<SellGrid> {
   const { db, catalog, stock } = deps;
   const rows = await catalog.listSellableVariants(db, deps.clock.nowIso());
-  const warehouseId = await stock.findWarehouseId(db);
+  const fair = await deps.fairs.findOpen(db);
+  const locationId =
+    fair !== null && fair.location_id !== null ? fair.location_id : await stock.findWarehouseId(db);
   const balances =
-    warehouseId === null ? new Map<string, number>() : await stock.balancesAt(db, warehouseId);
+    locationId === null ? new Map<string, number>() : await stock.balancesAt(db, locationId);
 
   const products = new Map<
     string,
@@ -82,7 +89,8 @@ export async function loadSellGrid(deps: LoadSellGridDeps): Promise<SellGrid> {
   }
 
   return {
-    locationName: WAREHOUSE_NAME,
+    locationName: fair === null ? WAREHOUSE_NAME : fair.name,
+    eventId: fair?.id ?? null,
     products: [...products.values()].map(({ product, variants }) => ({ ...product, variants })),
   };
 }

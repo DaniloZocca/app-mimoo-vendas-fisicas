@@ -10,6 +10,31 @@ import type { Outbox } from '@/application/ports/Outbox';
 import type { SettingsRepo } from '@/application/ports/SettingsRepo';
 import type { SalesRepo } from '@/application/ports/SalesRepo';
 import type { StockRepo } from '@/application/ports/StockRepo';
+import type { FairRepo } from '@/application/ports/FairRepo';
+import {
+  openFair,
+  takeStock,
+  type OpenFairCommand,
+  type OpenFairResult,
+  type TakeLine,
+  type TakeStockResult,
+} from '@/application/fair/openFair';
+import {
+  closeFair,
+  confirmPix,
+  type CloseFairCommand,
+  type CloseFairResult,
+  type ConfirmPixResult,
+} from '@/application/fair/closeFair';
+import {
+  listFairs,
+  loadFairReport,
+  loadOpenFair,
+  loadTakeStock,
+  type FairInfo,
+  type FairReport,
+  type TakeProduct,
+} from '@/application/fair/fairReport';
 import {
   registerSale,
   type RegisterSaleCommand,
@@ -37,6 +62,7 @@ import type { SqlConnection } from '@/infra/db/serialDb';
 import { createSqlOutbox } from '@/infra/outbox/sqlOutbox';
 import { createSqlCatalogRepo } from '@/infra/repos/sqlCatalogRepo';
 import { createSqlDeviceRepo } from '@/infra/repos/sqlDeviceRepo';
+import { createSqlFairRepo } from '@/infra/repos/sqlFairRepo';
 import { createSqlSettingsRepo } from '@/infra/repos/sqlSettingsRepo';
 import { createSqlSalesRepo } from '@/infra/repos/sqlSalesRepo';
 import { createSqlStockRepo } from '@/infra/repos/sqlStockRepo';
@@ -51,6 +77,17 @@ export interface AppServices {
   readonly catalog: CatalogRepo;
   readonly stock: StockRepo;
   readonly sales: SalesRepo;
+  readonly fairs: FairRepo;
+  /** Feira (1.8, D-30): abrir com o estoque levado, levar mais, conferir Pix e fechar. */
+  readonly openFair: (cmd: OpenFairCommand) => Promise<OpenFairResult>;
+  readonly takeStock: (eventId: string, take: readonly TakeLine[]) => Promise<TakeStockResult>;
+  readonly confirmPix: (paymentId: string) => Promise<ConfirmPixResult>;
+  readonly closeFair: (cmd: CloseFairCommand) => Promise<CloseFairResult>;
+  readonly loadOpenFair: () => Promise<FairInfo | null>;
+  readonly listFairs: () => Promise<FairInfo[]>;
+  readonly loadFairReport: (eventId: string) => Promise<FairReport | null>;
+  /** Lista de "Levar estoque": saldo no Ateliê e na feira (`null` = abrindo a feira). */
+  readonly loadTakeStock: (eventId: string | null) => Promise<TakeProduct[]>;
   /** Caso de uso do 1.4: registra a venda numa transação (D-25). */
   readonly registerSale: (cmd: RegisterSaleCommand) => Promise<RegisterSaleResult>;
   /** Caso de uso do 1.7: estorno (Desfazer do toast ou histórico), só registros novos. */
@@ -96,6 +133,8 @@ export async function createServices(
   const catalog = createSqlCatalogRepo({ clock, deviceId: device.id });
   const stock = createSqlStockRepo({ clock, deviceId: device.id });
   const sales = createSqlSalesRepo({ clock, deviceId: device.id });
+  const fairs = createSqlFairRepo({ clock, deviceId: device.id });
+  const fairDeps = { db: connection, clock, idGen, outbox, fairs, stock };
   return {
     db: connection,
     clock,
@@ -106,6 +145,15 @@ export async function createServices(
     catalog,
     stock,
     sales,
+    fairs,
+    openFair: (cmd) => openFair(fairDeps, cmd),
+    takeStock: (eventId, take) => takeStock(fairDeps, { eventId, take }),
+    confirmPix: (paymentId) => confirmPix({ db: connection, idGen, outbox, sales }, { paymentId }),
+    closeFair: (cmd) => closeFair(fairDeps, cmd),
+    loadOpenFair: () => loadOpenFair(fairDeps),
+    listFairs: () => listFairs(fairDeps),
+    loadFairReport: (eventId) => loadFairReport(fairDeps, eventId),
+    loadTakeStock: (eventId) => loadTakeStock({ ...fairDeps, catalog }, eventId),
     // Caminho da venda: import estático (sem Zod, sem rede; precisa ser rápido).
     registerSale: (cmd) =>
       registerSale(
@@ -125,7 +173,7 @@ export async function createServices(
     voidSale: (cmd) => voidSale({ db: connection, clock, idGen, outbox, sales, stock }, cmd),
     loadSalesDay: (daysBack) => loadSalesDay({ db: connection, clock, sales }, daysBack),
     loadSaleDetail: (saleId) => loadSaleDetail({ db: connection, clock, sales }, saleId),
-    loadSellGrid: () => loadSellGrid({ db: connection, clock, catalog, stock }),
+    loadSellGrid: () => loadSellGrid({ db: connection, clock, catalog, stock, fairs }),
     loadPaymentAccounts: () => loadPaymentAccounts({ db: connection, settings }),
     saveBankAccount: (input) => saveBankAccount({ db: connection, settings, idGen }, input),
     rememberLastAccounts: (used) => rememberLastAccounts({ db: connection, settings }, used),

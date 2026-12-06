@@ -1,5 +1,5 @@
-// `SalesRepo` sobre sales, sale_items, payments e sale_voids (passos 1.4 e 1.7). São eventos: só
-// INSERT, com device_id e created_at carimbados aqui. As leituras do histórico juntam o estorno
+// `SalesRepo` sobre sales, sale_items, payments, sale_voids e payment_confirmations (passos 1.4,
+// 1.7 e 1.8). São eventos: só INSERT, com device_id e created_at carimbados aqui. As leituras do histórico juntam o estorno
 // (`sale_voids`) e a confirmação do Pix (`payment_confirmations`) sem alterar nada.
 import type { Clock } from '@/application/ports/Clock';
 import type { Db } from '@/application/ports/Db';
@@ -7,6 +7,7 @@ import type {
   EventStamp,
   HistoryPaymentRow,
   HistorySaleRow,
+  PaymentToConfirmRow,
   SaleDetailItemRow,
   SaleDetailPaymentRow,
   SaleDetailRow,
@@ -57,6 +58,17 @@ export function createSqlSalesRepo({ clock, deviceId }: SqlSalesRepoDeps): Sales
       return rows[0] ?? null;
     },
     insertVoid: (db, row) => insert(db, 'sale_voids', row),
+    findPaymentToConfirm: async (db, paymentId) => {
+      const rows = await db.query<PaymentToConfirmRow>(
+        'SELECT p.id, p.sale_id, p.method, p.status, ' +
+          '(EXISTS (SELECT 1 FROM payment_confirmations c WHERE c.payment_id = p.id)) AS confirmed, ' +
+          '(EXISTS (SELECT 1 FROM sale_voids v WHERE v.sale_id = p.sale_id)) AS voided ' +
+          'FROM payments p WHERE p.id = ?',
+        [paymentId],
+      );
+      return rows[0] ?? null;
+    },
+    insertPaymentConfirmation: (db, row) => insert(db, 'payment_confirmations', row),
     listSalesBetween: (db, fromIso, toIso) =>
       db.query<HistorySaleRow>(
         `SELECT ${HISTORY_SALE_COLUMNS} FROM sales s LEFT JOIN sale_voids v ON v.sale_id = s.id ` +

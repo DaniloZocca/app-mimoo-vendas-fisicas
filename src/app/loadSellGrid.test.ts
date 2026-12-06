@@ -36,7 +36,11 @@ describe.each(adapters)('loadSellGrid: $name', ({ open }) => {
   }
 
   it('banco sem catálogo: grade vazia no Ateliê', async () => {
-    expect(await services.loadSellGrid()).toEqual({ locationName: 'Ateliê', products: [] });
+    expect(await services.loadSellGrid()).toEqual({
+      locationName: 'Ateliê',
+      eventId: null,
+      products: [],
+    });
   });
 
   it('produtos em sort_order, variantes por SKU, preço vigente, sem preço e saldo do Ateliê', async () => {
