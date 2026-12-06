@@ -295,8 +295,15 @@ export function ChargeSheet({
         />
       )}
 
-      {current !== null && problem !== null && (
-        <p className="text-lg font-bold">{PROBLEM_TEXT[problem]}</p>
+      {/* A linha do aviso fica reservada: quando o aviso some (ex.: escolheu débito), nada sobe de
+          lugar e o próximo toque não cai em outro botão (achado na conferência do 1.8). */}
+      {current !== null && (
+        <p
+          aria-hidden={problem === null}
+          className={['text-lg font-bold', problem === null ? 'invisible' : ''].join(' ')}
+        >
+          {problem === null ? ' ' : PROBLEM_TEXT[problem]}
+        </p>
       )}
     </BottomSheet>
   );
