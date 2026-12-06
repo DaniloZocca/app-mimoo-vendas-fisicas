@@ -118,6 +118,7 @@ export function FairSummary({ report, counted }: FairSummaryProps) {
                   </span>
                   {line.soldWithoutStock && <Badge tone="erro">vendeu sem saldo</Badge>}
                 </span>
+                {/* Espaço entre as linhas para o leitor de tela não juntar as palavras. */}{' '}
                 <span className="text-sm font-semibold tabular-nums">
                   {stockText(
                     line,

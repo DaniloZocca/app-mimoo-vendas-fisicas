@@ -23,7 +23,13 @@ import { Toast } from '@/ui/Toast.tsx';
 import { CountView } from './CountView.tsx';
 import { FairPanel } from './FairPanel.tsx';
 import { FairSummary } from './FairSummary.tsx';
-import { earlyCloseQuestion, fairDates, fairErrorMessage, piecesText } from './fairText';
+import {
+  fairOpenedText,
+  earlyCloseQuestion,
+  fairDates,
+  fairErrorMessage,
+  piecesText,
+} from './fairText';
 import { FAIR_KEY } from './keys';
 import { OpenFairForm } from './OpenFairForm.tsx';
 import { BottomBar, PageHeader } from './parts.tsx';
@@ -192,7 +198,7 @@ export default function FairPage(props: FairPageProps) {
                 }),
               (result) => {
                 go({ kind: 'main' });
-                showToast(`Feira ${fair.name} aberta · ${piecesText(result.takenQty)} levadas`);
+                showToast(`${fairOpenedText(fair.name)} · ${piecesText(result.takenQty)} levadas`);
               },
               (result) => {
                 setError(fairErrorMessage(result));

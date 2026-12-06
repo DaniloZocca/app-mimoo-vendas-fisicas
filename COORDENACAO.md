@@ -300,8 +300,17 @@ debug abre no celular; mapa de materiais **aprovado pelo dono**.
       3 temas: abrir = **5 toques** fora a digitação (chip → Abrir feira → Escolher o estoque → Levar tudo → Abrir
       feira), fechar = **3 toques** com "Tudo confere" (4 antes do último dia), conferir Pix = 1. JS inicial 121 KB
       gzip (era 115). Capturas em `passo-1.8/` dos arquivos do projeto.
-      *Pendente:* conferir no emulador Pixel 7 junto com o pendente do 1.7 (Desfazer, estorno, contador e a última
-      conta com 2 contas depois de reabrir o app); taxas da maquininha no lucro líquido quando a P8 for respondida;
+      *Conferido no emulador (Pixel 7, API 36, 2026-12-06):* abrir com fundo de troco e Levar tudo, chip "Feira: …",
+      vendas em dinheiro (4 toques), Pix e cartão na feira, Desfazer (1 toque) e estorno pelo histórico (4); depois de
+      forçar parada e reabrir, contador, histórico, feira aberta e a **última conta de Pix e de Cartão com 2 contas**
+      continuam certos (fecha o pendente do 1.7); painel, Conferir Pix, aviso antes do último dia, contagem com 1
+      diferença, resumo (CMV e lucro batem) e saldo de volta no Ateliê; nada sob as barras do sistema, logcat sem
+      erros, grade pronta em 1,4–1,7 s a frio. Ajustes depois do teste: a linha do aviso da folha Cobrar ("Escolha
+      débito ou crédito") fica reservada para o conteúdo não pular e o toque seguinte não cair na conta errada;
+      toast "Feira … aberta" sem repetir "Feira"; folga no fim do painel para o toast não cobrir os botões; espaço
+      para o leitor de tela no resumo. O Desfazer sumiu antes de ~3 s numa tentativa: o prazo no código é 5 s (a
+      conferir no celular de entrada).
+      *Pendente:* taxas da maquininha no lucro líquido quando a P8 for respondida;
       exportar/backup no fechamento é o 1.11; o "Sim" de fechar antes do fim e o estorno pedem PIN no modo Banca
       (1.10); barra inferior Vender · Feira · Estoque · Mais a decidir no 1.9.
 - [ ] 1.9 **Estoque**: entrada de produção, ajuste, perda, histórico por SKU.

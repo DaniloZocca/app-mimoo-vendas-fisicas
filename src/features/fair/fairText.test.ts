@@ -5,6 +5,7 @@ import {
   earlyCloseQuestion,
   fairDates,
   fairErrorMessage,
+  fairOpenedText,
   locationChipLabel,
   piecesText,
   takeLines,
@@ -103,5 +104,14 @@ describe('rótulos', () => {
 
   it('aviso de fechar antes do último dia', () => {
     expect(earlyCloseQuestion('2026-12-07')).toBe('A feira vai até 07/12. Fechar mesmo assim?');
+  });
+});
+
+describe('fairOpenedText', () => {
+  it('não repete "Feira" quando o nome já começa com ela', () => {
+    expect(fairOpenedText('AnimeCon')).toBe('Feira AnimeCon aberta');
+    expect(fairOpenedText('Feira Teste')).toBe('Feira Teste aberta');
+    expect(fairOpenedText('feira do bairro')).toBe('feira do bairro aberta');
+    expect(fairOpenedText('Feiraço')).toBe('Feira Feiraço aberta');
   });
 });

@@ -44,7 +44,7 @@ export function FairPanel({
         onBack={onBack}
         backLabel="Vender"
       />
-      <main className="flex flex-1 flex-col gap-3 px-4 pt-3 pb-[calc(6.5rem+var(--safe-bottom))]">
+      <main className="flex flex-1 flex-col gap-3 px-4 pt-3 pb-[calc(11rem+var(--safe-bottom))]">
         <div className="grid grid-cols-2 gap-3">
           <StatCard
             label="Hoje"

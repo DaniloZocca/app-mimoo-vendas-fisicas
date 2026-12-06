@@ -86,3 +86,10 @@ export function locationChipLabel(locationName: string, eventId: string | null):
 export function earlyCloseQuestion(endsOn: string): string {
   return `A feira vai até ${dayMonth(endsOn)}. Fechar mesmo assim?`;
 }
+
+/** "Feira AnimeCon aberta", sem repetir quando o nome já começa com "Feira". */
+export function fairOpenedText(name: string): string {
+  return /^feira(\s|$)/i.test(name.trim())
+    ? `${name.trim()} aberta`
+    : `Feira ${name.trim()} aberta`;
+}
