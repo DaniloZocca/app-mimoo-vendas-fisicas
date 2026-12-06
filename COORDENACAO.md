@@ -9,8 +9,8 @@ A especificação está em `CONTEXTO.md`.
 ## Estado atual
 
 - **Fase:** 1 — MVP offline, 1 celular (Fase 0 fechada em 2026-12-03)
-- **Último passo concluído:** 1.7 Desfazer (5 s) + histórico + estorno com motivo
-- **Próximo passo:** 1.8 Feira (abrir, levar estoque, painel do dia, fechar)
+- **Último passo concluído:** 1.8 Feira (abrir, levar estoque, painel do dia, fechar)
+- **Próximo passo:** 1.9 Estoque (entrada de produção, ajuste, perda, histórico por SKU)
 - **Bloqueios / aguardando o dono:** respostas P1, P3, P4, P6, P7 e P8
 
 ---
@@ -280,7 +280,30 @@ debug abre no celular; mapa de materiais **aprovado pelo dono**.
       *Pendente:* conferir no emulador (Desfazer, estorno, contador e a última conta com 2 contas depois de
       reabrir o app); PIN do dono no estorno no modo Banca (1.10); o fechamento (1.8) tira as estornadas do
       esperado em caixa; o CSV (1.11) usa `localParts` para a data (mesmo critério do histórico).
-- [ ] 1.8 **Feira**: abrir, levar estoque, painel do dia, fechar (resumo, divergências, sobra volta ao Ateliê).
+- [x] 1.8 **Feira**: abrir, levar estoque, painel do dia, fechar (resumo, divergências, sobra volta ao Ateliê).
+      *Feito:* domínio `fair.ts` com testes primeiro (dados da abertura, resumo por SKU a partir do livro-razão
+      do local da feira, contagem no fechamento, faturamento e CMV só de vendas não estornadas com half-up só na
+      soma, lucro bruto e líquido, soma por forma, caixa esperado = dinheiro + fundo de troco, top 5). Migration
+      v3 (D-30): uma feira aberta por vez (regra **local do aparelho**, revisar na Fase 2/3) e
+      `cash_entries.event_id`. Casos de uso em `src/application/fair/`, cada um numa transação, só INSERT no
+      livro-razão + outbox: `openFair` (feira + local + fundo de troco + alocação), `takeStock` ("Levar mais"),
+      `confirmPix` (`payment_confirmations`) e `closeFair` (contagem → ajuste "Contagem no fechamento", sobra
+      contada volta ao Ateliê, `events.status = 'closed'` com outbox `update`). 36 testes de ponta a ponta nos três
+      adaptadores. Vender: com feira aberta a grade e a baixa usam o local dela; **chip-botão** do local ("Ateliê ▸"
+      / "Feira: AnimeCon ▸", pedido do dono) ao lado dos chips de categoria abre `#/feira` (lazy). Feira: abrir em 2
+      passos (dados com hoje por padrão → Levar estoque com − e + e "Levar tudo"); painel com **hoje e feira toda**
+      lado a lado, Pix a conferir com "Conferir" (1 toque), por forma de pagamento, mais vendidos, Vendas › e Levar
+      mais; Fechar feira: antes do último dia pergunta "A feira vai até dd/mm. Fechar mesmo assim?", a **contagem
+      vem preenchida com a sobra esperada** (só − e + onde difere; "Tudo confere" ou "Seguir com N diferenças"),
+      o resumo mostra resultado, caixa, divergências e o aviso de que as taxas da maquininha ainda não entram
+      (P8); feiras fechadas em `#/feira/<id>` a partir de "Feiras anteriores". Conferido no Chromium em 360×800 nos
+      3 temas: abrir = **5 toques** fora a digitação (chip → Abrir feira → Escolher o estoque → Levar tudo → Abrir
+      feira), fechar = **3 toques** com "Tudo confere" (4 antes do último dia), conferir Pix = 1. JS inicial 121 KB
+      gzip (era 115). Capturas em `passo-1.8/` dos arquivos do projeto.
+      *Pendente:* conferir no emulador Pixel 7 junto com o pendente do 1.7 (Desfazer, estorno, contador e a última
+      conta com 2 contas depois de reabrir o app); taxas da maquininha no lucro líquido quando a P8 for respondida;
+      exportar/backup no fechamento é o 1.11; o "Sim" de fechar antes do fim e o estorno pedem PIN no modo Banca
+      (1.10); barra inferior Vender · Feira · Estoque · Mais a decidir no 1.9.
 - [ ] 1.9 **Estoque**: entrada de produção, ajuste, perda, histórico por SKU.
 - [ ] 1.10 **Preços e custos** (dono) + PIN + **modo Banca**.
 - [ ] 1.11 Exportar CSV + backup JSON + compartilhar.
@@ -389,6 +412,11 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 ## Diário de sessões
 
 Uma linha por sessão, mais recente no topo: `aaaa-mm-dd — o que foi feito — próximo passo`.
+
+- 2026-12-06 — 1.8 Feira (D-30): abrir com fundo de troco e Levar estoque, painel do dia (hoje e feira toda, Pix
+  a conferir com 1 toque), fechar com contagem preenchida e resumo; plano aprovado pelo Zocca com 4 ajustes (chip-
+  botão do local; contagem preenchida com "Tudo confere"; confirmação antes do último dia; "uma feira aberta" é
+  regra local a revisar na Fase 2/3) — 1.9 Estoque
 
 - 2026-12-03 — 1.7 Desfazer no toast, histórico do dia (fuso do aparelho) e estorno com motivo (D-29); plano
   aprovado pelo Zocca com 5 ajustes (UNIQUE no banco confirmado com teste; carrinho só volta se o atual estiver
