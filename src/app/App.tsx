@@ -1,11 +1,14 @@
 // Raiz das telas: abre direto em Vender (passo 1.5, CONTEXTO §9). Rotas por hash (funciona no WebView
-// do Capacitor sem servidor): #/ajustes e #/vendas (lazy, no build também) e #/design (lazy, só no `npm run dev`:
+// do Capacitor sem servidor): #/ajustes, #/vendas e #/feira[/<id>] (lazy, no build também) e #/design (lazy, só no `npm run dev`:
 // no build `import.meta.env.DEV` vira `false` e o Vite tira a tela, o import dela e o botão).
 import { useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import SellPage, { PAYMENT_ACCOUNTS_KEY, SELL_GRID_KEY } from '@/features/sell/SellPage.tsx';
 import type { VoidSaleCommand, VoidSaleResult } from '@/application/sales/voidSale';
 import { applyTheme, type Theme } from '@/ui/theme';
+import { FAIR_KEY } from '@/features/fair/keys';
+import { SALES_HISTORY_KEY } from '@/features/history/keys';
+import { localDayRange } from '@/domain/localTime';
 import type { BootResult } from './bootstrap';
 
 const DesignPage = import.meta.env.DEV
@@ -14,10 +17,12 @@ const DesignPage = import.meta.env.DEV
 
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage.tsx'));
 const HistoryPage = lazy(() => import('@/features/history/HistoryPage.tsx'));
+const FairPage = lazy(() => import('@/features/fair/FairPage.tsx'));
 
 const DESIGN_HASH = '#/design';
 const SETTINGS_HASH = '#/ajustes';
 const SALES_HASH = '#/vendas';
+const FAIR_HASH = '#/feira';
 
 function go(hash: string): void {
   window.location.hash = hash;
@@ -65,11 +70,54 @@ export function App({ boot }: { readonly boot: BootResult }) {
     );
   }
 
-  // Estorno também mexe no estoque: a grade de Vender relê.
+  // Estorno também mexe no estoque: a grade de Vender e a feira releem.
   async function voidSale(cmd: VoidSaleCommand): Promise<VoidSaleResult> {
     const result = await services.voidSale(cmd);
     void queryClient.invalidateQueries({ queryKey: SELL_GRID_KEY });
+    void queryClient.invalidateQueries({ queryKey: FAIR_KEY });
     return result;
+  }
+
+  /** Abrir, levar ou fechar a feira muda o local e o saldo da grade de Vender. */
+  function touchingStock<A extends unknown[], R>(fn: (...args: A) => Promise<R>) {
+    return async (...args: A): Promise<R> => {
+      const result = await fn(...args);
+      void queryClient.invalidateQueries({ queryKey: SELL_GRID_KEY });
+      void queryClient.invalidateQueries({ queryKey: SALES_HISTORY_KEY });
+      return result;
+    };
+  }
+
+  if (hash === FAIR_HASH || hash.startsWith(`${FAIR_HASH}/`)) {
+    const reportId = hash.startsWith(`${FAIR_HASH}/`) ? hash.slice(FAIR_HASH.length + 1) : null;
+    return (
+      <Suspense fallback={null}>
+        <FairPage
+          reportId={reportId === '' ? null : reportId}
+          today={() => {
+            const now = services.clock.nowIso();
+            return localDayRange(now, services.clock.offsetMinutesAt(now)).date;
+          }}
+          loadOpenFair={services.loadOpenFair}
+          listFairs={services.listFairs}
+          loadFairReport={services.loadFairReport}
+          loadTakeStock={services.loadTakeStock}
+          openFair={touchingStock(services.openFair)}
+          takeStock={touchingStock(services.takeStock)}
+          confirmPix={touchingStock(services.confirmPix)}
+          closeFair={touchingStock(services.closeFair)}
+          onOpenReport={(eventId) => {
+            go(`${FAIR_HASH}/${eventId}`);
+          }}
+          onOpenSales={() => {
+            go(SALES_HASH);
+          }}
+          onBack={() => {
+            go(reportId === null || reportId === '' ? '' : FAIR_HASH);
+          }}
+        />
+      </Suspense>
+    );
   }
 
   if (hash === SALES_HASH) {
@@ -140,6 +188,9 @@ export function App({ boot }: { readonly boot: BootResult }) {
       }}
       onOpenSales={() => {
         go(SALES_HASH);
+      }}
+      onOpenFair={() => {
+        go(FAIR_HASH);
       }}
       loadTodaySales={() => services.loadSalesDay(0)}
     />
