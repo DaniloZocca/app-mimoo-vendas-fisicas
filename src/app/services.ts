@@ -86,6 +86,12 @@ import {
 import type { CostSettings } from '@/domain/cost';
 import { ensureDevice } from '@/application/device/ensureDevice';
 import {
+  loadDevicePreferences,
+  saveDevicePreference,
+  type DevicePreferenceKey,
+  type DevicePreferences,
+} from '@/application/device/preferences';
+import {
   loadPaymentAccounts,
   rememberLastAccounts,
   saveBankAccount,
@@ -157,6 +163,9 @@ export interface AppServices {
   /** Tema salvo em `settings.theme` (texto cru; quem valida é a tela). */
   readonly loadTheme: () => Promise<string | null>;
   readonly saveTheme: (theme: string) => Promise<void>;
+  /** Tela ligada em Vender e vibração (1.12, D-34): ausente = ligado. */
+  readonly loadDevicePreferences: () => Promise<DevicePreferences>;
+  readonly saveDevicePreference: (key: DevicePreferenceKey, on: boolean) => Promise<void>;
   /** Exportar (1.11, D-33): CSV de vendas + por item de uma feira (id) ou de todas (`null`). */
   readonly exportSalesCsv: (scope: ExportScope, share: boolean) => Promise<ExportCsvResult>;
   /** Backup JSON de todas as tabelas; `share: false` ao fechar a feira (só grava). */
@@ -272,6 +281,8 @@ export async function createServices(
     rememberLastAccounts: (used) => rememberLastAccounts({ db: connection, settings }, used),
     loadTheme: () => settings.get(connection, 'theme'),
     saveTheme: (theme) => settings.set(connection, 'theme', theme),
+    loadDevicePreferences: () => loadDevicePreferences({ db: connection, settings }),
+    saveDevicePreference: (key, on) => saveDevicePreference({ db: connection, settings }, key, on),
     exportSalesCsv: async (scope, share) => {
       const { module, deps } = await loadExport();
       return module.exportSalesCsv(deps, { scope, share });

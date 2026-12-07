@@ -10,7 +10,10 @@ export type SettingKey =
   | 'pix_merchant_city'
   | 'owner_pin_hash'
   | 'theme'
+  /** Manter a tela ligada em Vender (`on`/`off`, ausente = ligado; 1.12, D-34). */
   | 'keep_screen_on'
+  /** Vibrar ao somar item e concluir a venda (`on`/`off`, ausente = ligado; 1.12, D-34). */
+  | 'vibration'
   /** Modo Banca ligado (`on`) ou desligado (1.10, D-32). */
   | 'banca_mode'
   /** Contas bancárias do pagamento (JSON, domain/bankAccount, D-28). */

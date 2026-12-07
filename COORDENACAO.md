@@ -9,8 +9,8 @@ A especificação está em `CONTEXTO.md`.
 ## Estado atual
 
 - **Fase:** 1 — MVP offline, 1 celular (Fase 0 fechada em 2026-12-03)
-- **Último passo concluído:** 1.11 Exportar CSV + backup JSON + compartilhar (D-33)
-- **Próximo passo:** 1.12 Ajustes: chave Pix, nome/cidade, contas bancárias, tema, manter tela ligada, vibração
+- **Último passo concluído:** 1.12 Ajustes: tema, manter tela ligada e vibração (D-34)
+- **Próximo passo:** 1.13 E2E Playwright: abrir feira → 3 vendas → estorno → fechar
 - **Bloqueios / aguardando o dono:** respostas P1, P3, P4, P6, P7 e P8
 
 ---
@@ -382,7 +382,26 @@ debug abre no celular; mapa de materiais **aprovado pelo dono**.
       *Pendente:* conferir no emulador: Android ≤ 9 (pede permissão; negar cai na pasta do app), Android 10
       (legacy storage) e 11+ (Documents sem permissão), menu de compartilhar com 2 arquivos e o CSV aberto no Excel;
       restaurar backup fica fora (sem passo no roadmap); indicador de backup no cabeçalho (RF19) na Fase 2.
-- [ ] 1.12 Ajustes: chave Pix, nome/cidade, contas bancárias, tema, manter tela ligada, vibração.
+- [x] 1.12 Ajustes: tema, manter tela ligada, vibração (D-34). Contas bancárias já vinham do 1.6; chave Pix, nome e
+      cidade ficam para a Fase 4, junto do QR Pix opcional (decisão do dono).
+      *Feito:* seção **Tela e toque** em Ajustes, visível também no modo Banca: tema com 3 botões (Padrão, Sol,
+      Noite; o botão de 1 toque no topo de Vender continua) e dois interruptores (`src/ui/Switch.tsx`, linha inteira
+      é o alvo, estado escrito "Ligado"/"Desligado"). Preferências em `settings.keep_screen_on` e
+      `settings.vibration` (`on`/`off`; ausente ou valor estranho = **ligado**), lidas na abertura; casos de uso e
+      lógica em `src/application/device/preferences.ts` (testes primeiro), portas `Haptics` e `ScreenAwake`.
+      **Tela ligada** só em Vender (com a folha Cobrar): plugin próprio `KeepAwakePlugin.java` registrado no
+      `MainActivity`, que liga ou limpa a `FLAG_KEEP_SCREEN_ON` na thread de interface e a reaplica no `onResume`;
+      no JS, `createScreenAwakeSync` só chama o plugin quando o desejado muda, limpa ao sair de Vender (e ao abrir o
+      app fora dela), reaplica no `visibilitychange` e tenta de novo se a chamada falhar. **Vibração**: impacto
+      leve do `@capacitor/haptics` 8.0.2 a cada +1 (card, folha de variação, carrinho, "Vender mesmo assim") e ao
+      concluir a venda; erro do aparelho é ignorado; no navegador do dev o próprio plugin cai no
+      `navigator.vibrate` (20 ms). Sem migration. Conferido no Chromium em 360×800 nos 3 temas: Vender continua
+      **4 toques** e vibra 2 vezes (+1 e Concluir); desligada não vibra; trocar tema em Ajustes = 1 toque. JS inicial
+      126,6 KB gzip (era 125,5). Capturas em `passo-1.12/`.
+      *Pendente (sessão no Windows):* compilar o APK com o plugin próprio e o Haptics (o Java não foi compilado na
+      nuvem, sem Android SDK); no celular, conferir que a tela não apaga em Vender, apaga normalmente em Feira,
+      Estoque e Mais, continua ligada depois de ir ao segundo plano e voltar com Vender aberta, e que a vibração
+      sente-se leve e some ao desligar.
 - [ ] 1.13 E2E Playwright: abrir feira → 3 vendas → estorno → fechar.
 
 **Pronto quando:** o "Ensaio de feira" (abaixo) passa em modo avião num Android de entrada.
@@ -437,7 +456,7 @@ Depois: conferir Pix pendentes, fechar feira, exportar, backup, anotar o que tra
 | P1 | A embalagem entra no custo de cada peça? (a planilha não soma; o app propõe somar) | |
 | P2 | Mapa material → filamento: aprovar o arquivo gerado no passo 0.10 | Aprovado em 2026-12-03: `data/mapa-materiais.json` e `data/mapa-produtos.json` como propostos; produtos e valores ajustáveis depois no app (1.10) |
 | P3 | Quais produtos têm variações reais (cor, material, tamanho) e quantas unidades de cada? | |
-| P4 | Chave Pix, nome (≤ 25) e cidade (≤ 15) do recebedor; conta bancária de cada forma de pagamento | |
+| P4 | Chave Pix, nome (≤ 25) e cidade (≤ 15) do recebedor; conta bancária de cada forma de pagamento | Parcial: contas "Itaú PF" e "Nubank PJ" (cadastradas no app, 1.6); chave Pix, nome e cidade só na Fase 4, com o QR (D-24, D-34) |
 | P5 | Fontes e tokens oficiais do site: copiar o tema do `site-mimo` para alinhar o design? | Sim: tema do site em `docs/referencia-site/`, cores e fontes alinhadas no 0.4 (D-16) |
 | P6 | Aparelho de teste: modelo e versão do Android do celular que será usado nas feiras | Parcial: o S24 Ultra (SM-S928B, Android 16) do Zocca serve para os testes funcionais (0.9, "Banco pronto" do 1.2). Em 2026-12-03 o Zocca definiu que os testes de desempenho (0.9b e o ensaio de feira) serão no celular mais fraco que for usado na banca; falta saber qual é |
 | P8 | Taxas da maquininha (débito, crédito à vista e crédito parcelado, por maquininha/conta) para o lucro líquido no fechamento da feira (1.8). Não implementado no 1.6 | |
@@ -483,6 +502,7 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 | D-31 | 2026-12-07 | Estoque (1.9). Ajuste é **por contagem**: o operador informa o saldo contado e o caso de uso grava a diferença (`adjust`, motivo obrigatório); contagem igual ao saldo não grava. Perda (`loss`) só até o saldo do local (mais que isso é ajuste). Entrada de produção (`production_in`) entra sempre no Ateliê; ajuste e perda valem no Ateliê ou no local da feira aberta (feira fechada não recebe lançamento). Movimentações da tela com `ref_type = 'stock_entry'` e `ref_id` nulo. Navegação: **barra de abas** Vender · Feira · Estoque · Mais nas telas principais (CONTEXTO §9); em Vender, com item no carrinho, a barra Cobrar substitui as abas (escolha do dono, mantém 6 cards em 360×800). Sem migration nem dependência nova |
 | D-33 | 2026-12-07 | Exportar e backup (1.11). Dependências novas: **`@capacitor/filesystem` 8.1.6** (gravar em `Documents/MimooPDV/`, pede a permissão sozinho no Android ≤ 10) e **`@capacitor/share` 8.0.3** (menu de compartilhar do Android); os dois oficiais do Capacitor 8 (as versões 9 exigem Capacitor 9), carregados por `import()` no primeiro exportar. Se Documents falhar, grava na pasta do app (`Directory.Data`, exposta no `file_paths.xml`) e compartilha de lá. Formato do CSV com os ajustes do dono ao aprovar o plano: venda dividida = uma linha por pagamento (`/1`, `/2`…; nunca " + " em Forma e Banco, que quebraria as somas), "PIX" maiúsculo, coluna "Obs.", números sem "R$" nem milhar, neutralização de fórmula só no texto; estornadas fora dos CSVs. Backup = JSON de todas as tabelas + `schemaVersion`, sem `owner_pin_hash`, nome com a letra do aparelho + data e hora locais; `sync_state.last_backup_at` só muda depois de gravar; backup automático ao fechar a feira (sem compartilhar, também no modo Banca). A tela de exportar some no modo Banca. Sem migration. Restaurar backup fica fora |
 | D-32 | 2026-12-07 | Preços e custos + modo Banca (1.10). **Sem PIN** (decisão do dono ao aprovar o plano): o modo Banca liga e desliga com 1 toque em Mais; "vender mesmo assim", estorno e fechar antes do fim continuam como antes (substitui RF13 "troca com PIN", a nota da D-26 e o PIN do estorno no §7.3); `settings.owner_pin_hash` fica sem uso. Banca guardada em `settings.banca_mode` (`on`/`off`, sobrevive a reabrir) e aplicada só na tela: esconde Preços e custos, CMV/lucro da feira, Entrada/Ajuste/Perda do Estoque, Importar catálogo e contas bancárias. Preço novo = **linha nova** em `price_list` com `valid_from` = agora (sem fechar a anterior com `valid_to`: a consulta pega a mais recente); preço igual ao vigente não grava; preço > 0. Parâmetros = versão nova em `cost_settings`. Peso, tempo, montagem e filamento da variante e o preço por kg do filamento são **cadastro** (UPDATE + outbox `update` com as colunas trocadas); as vendas antigas guardam preço e custo no snapshot. Tempo em horas com até 4 casas (ida e volta exata em segundos). Sem migration nem dependência nova |
+| D-34 | 2026-12-07 | Ajustes (1.12), com os ajustes do dono ao aprovar o plano. **Vibração** pelo **`@capacitor/haptics` 8.0.2** (oficial, a maior 8.x; a 9 exige Capacitor 9), `Haptics.impact` com `ImpactStyle.Light` ao somar item e ao concluir a venda; o plugin traz a permissão `VIBRATE`; no navegador do dev o próprio plugin usa `navigator.vibrate`, que fica só como reserva. **Tela ligada** por **plugin próprio** (`KeepAwakePlugin.java`, sem dependência): `FLAG_KEEP_SCREEN_ON` aplicada na thread de interface, reaplicada no `onResume` e no `visibilitychange` com Vender aberta, limpa ao sair de Vender (CONTEXTO §9); descartados a Screen Wake Lock API do WebView (pode recusar sem avisar nos WebViews antigos) e o `@capacitor-community/keep-awake`. Preferências em `settings.keep_screen_on` e `settings.vibration` (`on`/`off`, ausente = ligado); visíveis no modo Banca (não mostram custo). Chave Pix, nome e cidade ficam para a Fase 4 (decisão do dono). Sem migration |
 | D-20 | 2026-12-03 | Capacitor do 0.9: `@capacitor/core` e `@capacitor/android` 8.6.3 (dependências) e `@capacitor/cli` 8.6.3 (dev), a maior 8.x por semver (a 9.0.0 fica de fora, D-9). Sem plugins extras: barras do sistema e safe areas pelo SystemBars que já vem no core 8 (sem `@capacitor/status-bar`/`safe-area`), splash pelo tema `Theme.SplashScreen` do modelo (sem `@capacitor/splash-screen`). Ícone e splash gerados uma vez com `npx @capacitor/assets@4.0.0`, fora do `package.json`. Build exige **JDK 21** separado (Temurin): o JBR 25 do Android Studio atual não roda o Gradle 8.14.3 |
 
 ---
@@ -490,6 +510,11 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 ## Diário de sessões
 
 Uma linha por sessão, mais recente no topo: `aaaa-mm-dd — o que foi feito — próximo passo`.
+
+- 2026-12-07 — 1.12 Ajustes (D-34): seção Tela e toque com tema, manter a tela ligada só em Vender (plugin próprio
+  com a flag na thread de interface, reaplicada ao voltar do segundo plano) e vibração leve com o
+  `@capacitor/haptics`; chave Pix, nome e cidade adiados para a Fase 4 (plano aprovado com os ajustes do Zocca) —
+  1.13 E2E Playwright
 
 - 2026-12-07 — 1.11 Exportar CSV + backup (D-33): CSV no formato da aba Vendas (dividida = uma linha por
   pagamento, PIX, Obs.), CSV por item, backup JSON sem o hash do PIN, Documents/MimooPDV com recuo para a pasta
