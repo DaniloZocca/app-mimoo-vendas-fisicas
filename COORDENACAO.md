@@ -9,8 +9,8 @@ A especificação está em `CONTEXTO.md`.
 ## Estado atual
 
 - **Fase:** 1 — MVP offline, 1 celular (Fase 0 fechada em 2026-12-03)
-- **Último passo concluído:** 1.8 Feira (abrir, levar estoque, painel do dia, fechar)
-- **Próximo passo:** 1.9 Estoque (entrada de produção, ajuste, perda, histórico por SKU)
+- **Último passo concluído:** 1.9 Estoque (entrada de produção, ajuste, perda, histórico por SKU, barra de abas)
+- **Próximo passo:** 1.10 Preços e custos (dono) + PIN + modo Banca
 - **Bloqueios / aguardando o dono:** respostas P1, P3, P4, P6, P7 e P8
 
 ---
@@ -313,7 +313,26 @@ debug abre no celular; mapa de materiais **aprovado pelo dono**.
       *Pendente:* taxas da maquininha no lucro líquido quando a P8 for respondida;
       exportar/backup no fechamento é o 1.11; o "Sim" de fechar antes do fim e o estorno pedem PIN no modo Banca
       (1.10); barra inferior Vender · Feira · Estoque · Mais a decidir no 1.9.
-- [ ] 1.9 **Estoque**: entrada de produção, ajuste, perda, histórico por SKU.
+- [x] 1.9 **Estoque**: entrada de produção, ajuste, perda, histórico por SKU.
+      *Feito:* domínio `planProduction`, `planCountAdjust` (o dono digita o **saldo contado** e o app grava
+      `contado − saldo`; igual ao saldo não grava) e `planLoss` (perda ≤ saldo do local), motivo obrigatório até 120
+      caracteres, erros como `{ ok: false }` (testes primeiro, 100% de ramos). Casos de uso em
+      `src/application/stock/` (D-31): `recordProduction` (sempre no Ateliê), `adjustStock` e `registerLoss` (Ateliê
+      ou local da feira aberta; feira fechada recusa), cada um numa transação só com INSERT + outbox,
+      `ref_type = 'stock_entry'`; leituras `loadStock` (saldo no Ateliê e na feira) e `loadSkuHistory` (todas as
+      movimentações do SKU com local, motivo, dia/hora local, letra do aparelho e o código da venda em venda e
+      estorno; porta `StockRepo.listVariantHistory`). Testes de ponta a ponta nos três adaptadores. Sem migration nem
+      dependência. Tela `#/estoque` (lazy): chips de categoria, produto → variações com Ateliê e Feira; folha do SKU
+      com saldos, Entrada de produção, Ajuste, Perda (motivos prontos Contagem / Erro de lançamento / Outro e
+      Quebrou / Defeito / Sumiu / Outro; com feira aberta ajuste e perda começam na feira) e histórico.
+      **Barra de abas** Vender · Feira · Estoque · Mais (decisão do dono): em Vender, com item no carrinho, a barra
+      Cobrar fica no lugar dela (6 cards inteiros continuam); "Mais" = Ajustes; o botão "Mais" do cabeçalho de Vender
+      saiu; "Abrir feira" e "Fechar feira" saíram da barra de baixo para o conteúdo da Feira. Conferido no Chromium em
+      360×800 nos 3 temas: entrada de 1 peça = **4 toques** (Estoque → variação → Entrada de produção → Entrar),
+      perda = 5 (… → Perda → motivo → Registrar), ajuste = 5 mais o número; Vender continua **4 toques**. De carona:
+      botão Fechar da folha não encolhe com título longo. JS inicial 122 KB gzip (era 121). Capturas em `passo-1.9/`.
+      *Pendente:* conferir no emulador; esconder ajuste e perda no modo Banca (1.10); transferir entre locais fora da
+      feira fica para a Fase 3 (aparelhos).
 - [ ] 1.10 **Preços e custos** (dono) + PIN + **modo Banca**.
 - [ ] 1.11 Exportar CSV + backup JSON + compartilhar.
 - [ ] 1.12 Ajustes: chave Pix, nome/cidade, contas bancárias, tema, manter tela ligada, vibração.
@@ -414,6 +433,7 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 | D-28 | 2026-12-03 | Pagamento (1.6): contas bancárias em `settings.bank_accounts` (JSON) com **id estável** (IdGen) e ativa/inativa; nunca apagar, só desativar. Valem para Pix, Cartão e/ou Outro (dinheiro vai para o caixa). O pagamento grava o **nome da conta na hora** em `payments.bank_account` (coluna "Banco" do CSV), então renomear não muda vendas antigas. A última conta de cada forma fica em `settings.last_bank_accounts` e é pré-marcada (se ainda ativa; senão a única da forma). Leitura tolerante, sem Zod no caminho da venda (JSON quebrado = lista vazia; venda nunca trava por configuração). Id da venda gerado ao abrir a folha Cobrar e passado ao `registerSale` (`saleId`); id repetido é recusado sem gravar. Teclado próprio estilo maquininha. Sem dependência nova |
 | D-29 | 2026-12-03 | Estorno (1.7): sem migration (`sale_voids.sale_id` já é `UNIQUE` e os gatilhos append-only são da v1). Movimentações do estorno com `ref_type = 'sale_void'`, `ref_id` = id do estorno e o motivo em `reason`; quantidades lidas das movimentações `sale` da venda, não do carrinho. "Desfazer" = estorno com "Desfeita pelo operador"; o carrinho só volta se o atual estiver vazio (pedido do dono). **Dia local:** a porta `Clock` ganhou `offsetMinutesAt(iso)` (fuso do aparelho, minutos a leste de UTC); gravar continua em UTC e "vendas do dia", a hora mostrada e a data do CSV (1.11) usam `localParts`/`localDayRange` do domínio (venda às 22:30 em São Paulo é do dia local). Pix de venda estornada sai do "a conferir" (`isPixToCheck`). Histórico em `#/vendas` aberto pelo contador do cabeçalho (até a aba Feira no 1.8). Sem dependência nova |
 | D-30 | 2026-12-06 | Feira (1.8). **Migration v3:** índice único parcial `events_one_open_idx` (`status = 'open'` e não apagada) garante **uma feira aberta por vez** e `cash_entries.event_id` (fundo de troco da feira). "Uma feira aberta" é **regra local do aparelho**: revisar na Fase 2/3, quando as feiras vierem do servidor, para o índice não quebrar o sync (pedido do dono). Abrir = uma transação: `events` já `open` + local `event` + fundo de troco opcional (`cash_entries` tipo `change_fund`) + alocação do Ateliê (`allocate_out`/`allocate_in`, `ref_type = 'allocation'`, mesmo `ref_id` no lote); "Levar mais" usa a mesma alocação. Fechar = uma transação: contagem opcional (vem preenchida com a sobra esperada; diferença vira `adjust` "Contagem no fechamento"), sobra contada volta ao Ateliê (`return_out`/`return_in`, `ref_type = 'return'`) e `events.status = 'closed'` (cadastro, não evento; outbox `update`). Fechar antes de `ends_on` pede confirmação na tela. Conferir Pix = `payment_confirmations` (1 toque; recusa Pix de venda estornada ou já conferido). Fechamento: faturamento e CMV só de vendas não estornadas (CMV = Σ qty × custo snapshot em micro, half-up só no fim); lucro líquido = bruto − banca − deslocamento − taxas, com **taxas = 0 e aviso na tela enquanto a P8 estiver aberta**; caixa esperado = dinheiro das vendas não estornadas + fundo de troco. Vender: com feira aberta a grade e a baixa usam o local da feira; o local aparece como chip-botão ("Feira: AnimeCon ▸" / "Ateliê ▸") que abre `#/feira`. Barra inferior Vender · Feira · Estoque · Mais fica para decidir no 1.9. Sem dependência nova |
+| D-31 | 2026-12-07 | Estoque (1.9). Ajuste é **por contagem**: o operador informa o saldo contado e o caso de uso grava a diferença (`adjust`, motivo obrigatório); contagem igual ao saldo não grava. Perda (`loss`) só até o saldo do local (mais que isso é ajuste). Entrada de produção (`production_in`) entra sempre no Ateliê; ajuste e perda valem no Ateliê ou no local da feira aberta (feira fechada não recebe lançamento). Movimentações da tela com `ref_type = 'stock_entry'` e `ref_id` nulo. Navegação: **barra de abas** Vender · Feira · Estoque · Mais nas telas principais (CONTEXTO §9); em Vender, com item no carrinho, a barra Cobrar substitui as abas (escolha do dono, mantém 6 cards em 360×800). Sem migration nem dependência nova |
 | D-20 | 2026-12-03 | Capacitor do 0.9: `@capacitor/core` e `@capacitor/android` 8.6.3 (dependências) e `@capacitor/cli` 8.6.3 (dev), a maior 8.x por semver (a 9.0.0 fica de fora, D-9). Sem plugins extras: barras do sistema e safe areas pelo SystemBars que já vem no core 8 (sem `@capacitor/status-bar`/`safe-area`), splash pelo tema `Theme.SplashScreen` do modelo (sem `@capacitor/splash-screen`). Ícone e splash gerados uma vez com `npx @capacitor/assets@4.0.0`, fora do `package.json`. Build exige **JDK 21** separado (Temurin): o JBR 25 do Android Studio atual não roda o Gradle 8.14.3 |
 
 ---
@@ -421,6 +441,10 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 ## Diário de sessões
 
 Uma linha por sessão, mais recente no topo: `aaaa-mm-dd — o que foi feito — próximo passo`.
+
+- 2026-12-07 — 1.9 Estoque (D-31): entrada de produção, ajuste por contagem, perda e histórico por SKU; barra de
+  abas Vender · Feira · Estoque · Mais que vira o Cobrar com carrinho (escolha do Zocca); plano aprovado sem
+  ajustes — 1.10 Preços e custos + PIN + modo Banca
 
 - 2026-12-06 — 1.8 Feira (D-30): abrir com fundo de troco e Levar estoque, painel do dia (hoje e feira toda, Pix
   a conferir com 1 toque), fechar com contagem preenchida e resumo; plano aprovado pelo Zocca com 4 ajustes (chip-
