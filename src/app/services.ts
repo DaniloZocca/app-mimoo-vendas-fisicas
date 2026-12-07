@@ -48,6 +48,21 @@ import {
   type SalesDay,
 } from '@/application/sales/salesHistory';
 import { voidSale, type VoidSaleCommand, type VoidSaleResult } from '@/application/sales/voidSale';
+import {
+  adjustStock,
+  recordProduction,
+  registerLoss,
+  type CountAdjustCommand,
+  type LossCommand,
+  type ProductionCommand,
+  type StockEntryResult,
+} from '@/application/stock/stockEntries';
+import {
+  loadSkuHistory,
+  loadStock,
+  type StockHistoryEntry,
+  type StockOverview,
+} from '@/application/stock/stockView';
 import { ensureDevice } from '@/application/device/ensureDevice';
 import {
   loadPaymentAccounts,
@@ -88,6 +103,12 @@ export interface AppServices {
   readonly loadFairReport: (eventId: string) => Promise<FairReport | null>;
   /** Lista de "Levar estoque": saldo no Ateliê e na feira (`null` = abrindo a feira). */
   readonly loadTakeStock: (eventId: string | null) => Promise<TakeProduct[]>;
+  /** Estoque (1.9): saldos por local, histórico do SKU, entrada de produção, ajuste e perda. */
+  readonly loadStock: () => Promise<StockOverview>;
+  readonly loadSkuHistory: (variantId: string) => Promise<StockHistoryEntry[]>;
+  readonly recordProduction: (cmd: ProductionCommand) => Promise<StockEntryResult>;
+  readonly adjustStock: (cmd: CountAdjustCommand) => Promise<StockEntryResult>;
+  readonly registerLoss: (cmd: LossCommand) => Promise<StockEntryResult>;
   /** Caso de uso do 1.4: registra a venda numa transação (D-25). */
   readonly registerSale: (cmd: RegisterSaleCommand) => Promise<RegisterSaleResult>;
   /** Caso de uso do 1.7: estorno (Desfazer do toast ou histórico), só registros novos. */
@@ -135,6 +156,7 @@ export async function createServices(
   const sales = createSqlSalesRepo({ clock, deviceId: device.id });
   const fairs = createSqlFairRepo({ clock, deviceId: device.id });
   const fairDeps = { db: connection, clock, idGen, outbox, fairs, stock };
+  const stockDeps = { ...fairDeps, catalog };
   return {
     db: connection,
     clock,
@@ -154,6 +176,11 @@ export async function createServices(
     listFairs: () => listFairs(fairDeps),
     loadFairReport: (eventId) => loadFairReport(fairDeps, eventId),
     loadTakeStock: (eventId) => loadTakeStock({ ...fairDeps, catalog }, eventId),
+    loadStock: () => loadStock(stockDeps),
+    loadSkuHistory: (variantId) => loadSkuHistory(stockDeps, variantId),
+    recordProduction: (cmd) => recordProduction(stockDeps, cmd),
+    adjustStock: (cmd) => adjustStock(stockDeps, cmd),
+    registerLoss: (cmd) => registerLoss(stockDeps, cmd),
     // Caminho da venda: import estático (sem Zod, sem rede; precisa ser rápido).
     registerSale: (cmd) =>
       registerSale(
