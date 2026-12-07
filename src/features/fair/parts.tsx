@@ -11,7 +11,8 @@ export function PageHeader({
 }: {
   readonly title: string;
   readonly subtitle?: string;
-  readonly onBack: () => void;
+  /** Sem `onBack`: tela principal de uma aba (a barra de abas faz a navegação). */
+  readonly onBack?: () => void;
   readonly backLabel?: string;
 }) {
   return (
@@ -28,9 +29,11 @@ export function PageHeader({
             <p className="text-texto-suave truncate text-sm font-bold">{subtitle}</p>
           )}
         </div>
-        <Button size="compact" onClick={onBack}>
-          {backLabel}
-        </Button>
+        {onBack !== undefined && (
+          <Button size="compact" onClick={onBack}>
+            {backLabel}
+          </Button>
+        )}
       </div>
     </header>
   );

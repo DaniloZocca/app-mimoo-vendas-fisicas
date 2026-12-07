@@ -22,6 +22,7 @@ import { ChargeSheet, type ChargeSheetProps } from '@/features/payment/ChargeShe
 import { Button } from '@/ui/Button.tsx';
 import { CategoryChips } from '@/ui/CategoryChips.tsx';
 import { THEME_LABEL, THEMES, type Theme } from '@/ui/theme';
+import { TabBar, type Tab } from '@/ui/TabBar.tsx';
 import { Toast } from '@/ui/Toast.tsx';
 import { locationChipLabel } from '@/features/fair/fairText';
 import { cartCount, cartTotals, checkAdd, qtyOf, toSaleCommand, type Cart } from './cart';
@@ -71,6 +72,8 @@ export interface SellPageProps {
   readonly onOpenFair: () => void;
   /** Vendas de hoje (contador do cabeçalho; mesma leitura do histórico). */
   readonly loadTodaySales: () => Promise<SalesDay>;
+  /** Barra de abas (1.9), mostrada com o carrinho vazio. */
+  readonly onNavigate: (tab: Tab) => void;
 }
 
 function salesCountLabel(count: number | undefined): string {
@@ -122,6 +125,7 @@ export default function SellPage({
   onOpenSettings,
   onOpenSales,
   onOpenFair,
+  onNavigate,
   loadTodaySales,
 }: SellPageProps) {
   const queryClient = useQueryClient();
@@ -340,9 +344,6 @@ export default function SellPage({
           >
             Tema: {THEME_LABEL[theme]}
           </Button>
-          <Button size="compact" onClick={onOpenSettings}>
-            Mais
-          </Button>
         </div>
         {products.length > SEARCH_THRESHOLD && (
           <input
@@ -427,6 +428,7 @@ export default function SellPage({
           setSheet({ kind: 'cart' });
         }}
         onCharge={openCharge}
+        whenEmpty={<TabBar active="vender" onSelect={onNavigate} />}
       />
 
       {sheet?.kind === 'variants' && (

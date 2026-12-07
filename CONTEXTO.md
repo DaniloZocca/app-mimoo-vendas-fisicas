@@ -374,7 +374,8 @@ imagem do tile tem `draggable={false}` e `pointer-events: none` (o toque longo a
 Objetivo único: **vender rápido, sem errar, com fila**, num celular barato, com sol ou no escuro, sem internet.
 Toda tela é julgada por: *quantos toques?* e *dá para usar com uma mão?*
 
-**Navegação:** barra inferior fixa (64 px) — `Vender` · `Feira` · `Estoque` · `Mais` (Catálogo, Preços e custos,
+**Navegação:** barra inferior fixa (64 px) — `Vender` · `Feira` · `Estoque` · `Mais`; em Vender, com item no
+carrinho, a barra Cobrar fica no lugar dela (D-31) — (Mais: Catálogo, Preços e custos,
 Relatórios, Ajustes, Backup, Sobre). Abre **direto em Vender**; sem login; logo por < 500 ms enquanto o SQLite abre.
 **Modo Banca** esconde custos, lucro, ajustes e estorno sem PIN.
 
@@ -418,7 +419,9 @@ Meta: venda de 1 item sem variação, dinheiro exato = **4 toques**. Ao concluir
 
 **Feira:** abrir (dados + "Levar estoque" com +/− e "levar tudo") → painel do dia em cartões grandes → histórico →
 fechar (contagem opcional da sobra, resumo, Exportar CSV, Backup, Sincronizar).
-**Estoque:** produto → variações com saldo por local; entrada, ajuste, perda, transferir; histórico por SKU.
+**Estoque:** produto → variações com saldo por local; entrada (no Ateliê), ajuste por contagem (digita o saldo
+contado, grava a diferença), perda (até o saldo), com motivo; histórico por SKU (D-31). Transferir = alocação da
+feira (1.8); entre aparelhos na Fase 3.
 **Preços e custos** (só dono): entradas de custo, custo calculado, sugerido, preço atual, margem real; filamentos e
 parâmetros versionados.
 

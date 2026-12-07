@@ -4,6 +4,7 @@ import type { Clock } from '@/application/ports/Clock';
 import type { Db } from '@/application/ports/Db';
 import type {
   EventLocationRow,
+  StockHistoryRow,
   StockMovementRow,
   StockRepo,
   WarehouseRow,
@@ -66,6 +67,20 @@ export function createSqlStockRepo({ clock, deviceId }: SqlStockRepoDeps): Stock
         `SELECT ${MOVEMENT_COLUMNS} FROM stock_movements WHERE location_id = ? ` +
           'ORDER BY created_at, id',
         [locationId],
+      ),
+    listVariantHistory: (db, variantId) =>
+      db.query<StockHistoryRow>(
+        'SELECT m.id, m.variant_id, m.location_id, m.qty, m.type, m.ref_type, m.ref_id, m.reason, ' +
+          'm.created_at, l.name AS location_name, d.letter AS device_letter, ' +
+          'coalesce(s.short_code, vs.short_code) AS sale_code ' +
+          'FROM stock_movements m ' +
+          'JOIN stock_locations l ON l.id = m.location_id ' +
+          'LEFT JOIN devices d ON d.id = m.device_id ' +
+          "LEFT JOIN sales s ON m.ref_type = 'sale' AND s.id = m.ref_id " +
+          "LEFT JOIN sale_voids v ON m.ref_type = 'sale_void' AND v.id = m.ref_id " +
+          'LEFT JOIN sales vs ON vs.id = v.sale_id ' +
+          'WHERE m.variant_id = ? ORDER BY m.created_at DESC, m.id DESC',
+        [variantId],
       ),
     async insertWarehouse(db: Db, row: WarehouseRow): Promise<WarehouseRow & Stamped> {
       const stored = { ...row, ...stamp() };

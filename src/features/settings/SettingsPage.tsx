@@ -5,13 +5,15 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import type { ImportSeedResult } from '@/application/catalog/importSeed';
 import { Button } from '@/ui/Button.tsx';
+import { TabBar, type Tab } from '@/ui/TabBar.tsx';
 import { BankAccountsSection, type BankAccountsSectionProps } from './BankAccountsSection.tsx';
 import { importMessage, notJsonMessage, type ImportMessage } from './importMessage';
 
 export interface SettingsPageProps extends BankAccountsSectionProps {
   readonly countProducts: () => Promise<number>;
   readonly importSeed: (input: unknown) => Promise<ImportSeedResult>;
-  readonly onBack: () => void;
+  /** Barra de abas (1.9): Ajustes é a aba "Mais". */
+  readonly onNavigate: (tab: Tab) => void;
   /** Linhas de "Sobre este aparelho" (banco, aparelho). */
   readonly about: readonly string[];
   /** Só no `npm run dev`: abre a tela /design. */
@@ -34,7 +36,7 @@ function parseJson(text: string): { ok: true; value: unknown } | { ok: false } {
 export default function SettingsPage({
   countProducts,
   importSeed,
-  onBack,
+  onNavigate,
   about,
   onOpenDesign,
   loadPaymentAccounts,
@@ -81,10 +83,9 @@ export default function SettingsPage({
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-xl flex-col gap-6 px-4 py-6">
+    <main className="mx-auto flex min-h-dvh max-w-xl flex-col gap-6 px-4 pt-6 pb-[calc(6.5rem+var(--safe-bottom))]">
       <header className="flex items-center justify-between gap-3">
         <h1 className="text-3xl font-bold">Ajustes</h1>
-        <Button onClick={onBack}>Voltar</Button>
       </header>
 
       <section className="flex flex-col gap-3">
@@ -142,6 +143,7 @@ export default function SettingsPage({
         ))}
         {onOpenDesign && <Button onClick={onOpenDesign}>Ver design system</Button>}
       </section>
+      <TabBar active="mais" onSelect={onNavigate} />
     </main>
   );
 }

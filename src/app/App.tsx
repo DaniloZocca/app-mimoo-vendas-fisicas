@@ -1,11 +1,12 @@
 // Raiz das telas: abre direto em Vender (passo 1.5, CONTEXTO §9). Rotas por hash (funciona no WebView
-// do Capacitor sem servidor): #/ajustes, #/vendas e #/feira[/<id>] (lazy, no build também) e #/design (lazy, só no `npm run dev`:
+// do Capacitor sem servidor): #/ajustes, #/vendas, #/feira[/<id>] e #/estoque (lazy, no build também) e #/design (lazy, só no `npm run dev`:
 // no build `import.meta.env.DEV` vira `false` e o Vite tira a tela, o import dela e o botão).
 import { useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import SellPage, { PAYMENT_ACCOUNTS_KEY, SELL_GRID_KEY } from '@/features/sell/SellPage.tsx';
 import type { VoidSaleCommand, VoidSaleResult } from '@/application/sales/voidSale';
 import { applyTheme, type Theme } from '@/ui/theme';
+import type { Tab } from '@/ui/TabBar.tsx';
 import { FAIR_KEY } from '@/features/fair/keys';
 import { SALES_HISTORY_KEY } from '@/features/history/keys';
 import { localDayRange } from '@/domain/localTime';
@@ -18,11 +19,25 @@ const DesignPage = import.meta.env.DEV
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage.tsx'));
 const HistoryPage = lazy(() => import('@/features/history/HistoryPage.tsx'));
 const FairPage = lazy(() => import('@/features/fair/FairPage.tsx'));
+const StockPage = lazy(() => import('@/features/stock/StockPage.tsx'));
 
 const DESIGN_HASH = '#/design';
 const SETTINGS_HASH = '#/ajustes';
 const SALES_HASH = '#/vendas';
 const FAIR_HASH = '#/feira';
+const STOCK_HASH = '#/estoque';
+
+/** Barra de abas (1.9): Vender · Feira · Estoque · Mais (Ajustes). */
+const TAB_HASH: Record<Tab, string> = {
+  vender: '',
+  feira: FAIR_HASH,
+  estoque: STOCK_HASH,
+  mais: SETTINGS_HASH,
+};
+
+function navigate(tab: Tab): void {
+  go(TAB_HASH[tab]);
+}
 
 function go(hash: string): void {
   window.location.hash = hash;
@@ -78,12 +93,16 @@ export function App({ boot }: { readonly boot: BootResult }) {
     return result;
   }
 
-  /** Abrir, levar ou fechar a feira muda o local e o saldo da grade de Vender. */
+  /**
+   * Abrir, levar ou fechar a feira e os lançamentos do Estoque (1.9) mudam o local e o saldo: a grade
+   * de Vender, o histórico e o painel da feira releem.
+   */
   function touchingStock<A extends unknown[], R>(fn: (...args: A) => Promise<R>) {
     return async (...args: A): Promise<R> => {
       const result = await fn(...args);
       void queryClient.invalidateQueries({ queryKey: SELL_GRID_KEY });
       void queryClient.invalidateQueries({ queryKey: SALES_HISTORY_KEY });
+      void queryClient.invalidateQueries({ queryKey: FAIR_KEY });
       return result;
     };
   }
@@ -115,6 +134,22 @@ export function App({ boot }: { readonly boot: BootResult }) {
           onBack={() => {
             go(reportId === null || reportId === '' ? '' : FAIR_HASH);
           }}
+          onNavigate={navigate}
+        />
+      </Suspense>
+    );
+  }
+
+  if (hash === STOCK_HASH) {
+    return (
+      <Suspense fallback={null}>
+        <StockPage
+          loadStock={services.loadStock}
+          loadSkuHistory={services.loadSkuHistory}
+          recordProduction={touchingStock(services.recordProduction)}
+          adjustStock={touchingStock(services.adjustStock)}
+          registerLoss={touchingStock(services.registerLoss)}
+          onNavigate={navigate}
         />
       </Suspense>
     );
@@ -164,9 +199,7 @@ export function App({ boot }: { readonly boot: BootResult }) {
                 }
               : undefined
           }
-          onBack={() => {
-            go('');
-          }}
+          onNavigate={navigate}
         />
       </Suspense>
     );
@@ -193,6 +226,7 @@ export function App({ boot }: { readonly boot: BootResult }) {
         go(FAIR_HASH);
       }}
       loadTodaySales={() => services.loadSalesDay(0)}
+      onNavigate={navigate}
     />
   );
 }

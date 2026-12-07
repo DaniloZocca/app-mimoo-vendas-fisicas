@@ -32,6 +32,16 @@ export interface StockMovementRow {
   readonly reason: string | null;
 }
 
+/** Linha do histórico de um SKU (1.9): a movimentação com o nome do local e de onde veio. */
+export interface StockHistoryRow extends StockMovementRow {
+  readonly created_at: string;
+  readonly location_name: string;
+  /** Letra do aparelho que gravou; `null` se o aparelho não está cadastrado aqui (sync, Fase 2). */
+  readonly device_letter: string | null;
+  /** Código da venda (`V-A-0042`) nas movimentações de venda e de estorno. */
+  readonly sale_code: string | null;
+}
+
 export interface StockRepo {
   /** O depósito (Ateliê) ainda não apagado, ou null num banco novo. */
   findWarehouseId(db: Db): Promise<string | null>;
@@ -45,6 +55,8 @@ export interface StockRepo {
   listMovementsByRef(db: Db, refType: string, refId: string): Promise<StockMovementRow[]>;
   /** Livro-razão do local, na ordem gravada (resumo da feira, 1.8). */
   listMovementsAt(db: Db, locationId: string): Promise<StockMovementRow[]>;
+  /** Todas as movimentações da variante, em todos os locais, da mais nova para a mais antiga. */
+  listVariantHistory(db: Db, variantId: string): Promise<StockHistoryRow[]>;
   insertWarehouse(db: Db, row: WarehouseRow): Promise<WarehouseRow & Stamped>;
   insertEventLocation(db: Db, row: EventLocationRow): Promise<EventLocationRow & Stamped>;
   /** Movimentação é evento: grava só created_at (não tem updated_at). */

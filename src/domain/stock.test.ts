@@ -10,7 +10,11 @@ import {
   kitAvailable,
   kitLines,
   lossMovement,
+  planCountAdjust,
+  planLoss,
+  planProduction,
   productionInMovement,
+  STOCK_REASON_MAX,
   saleMovements,
   transferMovements,
   voidSaleMovements,
@@ -438,5 +442,156 @@ describe('kit: rateio do preço proporcional ao preço cheio', () => {
         { unitPrice: cents(1), qty: 1 },
       ]),
     ).toThrow(RangeError);
+  });
+});
+
+describe('tela Estoque (1.9): entrada, ajuste por contagem e perda sem lançar erro', () => {
+  describe('planProduction', () => {
+    it('entrada de produção soma no local', () => {
+      expect(planProduction({ variantId: FLOR, locationId: ATELIE, qty: 12 })).toEqual({
+        ok: true,
+        movement: {
+          variantId: FLOR,
+          locationId: ATELIE,
+          qty: 12,
+          type: 'production_in',
+          refId: null,
+          reason: null,
+        },
+      });
+    });
+
+    it.each([0, -3, 2.5, Number.NaN, 2 ** 53])('qty %s é recusada', (qty) => {
+      expect(planProduction({ variantId: FLOR, locationId: ATELIE, qty })).toEqual({
+        ok: false,
+        error: 'invalid_qty',
+      });
+    });
+  });
+
+  describe('planCountAdjust: o dono digita o saldo contado e o app grava a diferença', () => {
+    it('saldo 7, contou 5 → ajuste −2 com o motivo', () => {
+      expect(
+        planCountAdjust({
+          variantId: FLOR,
+          locationId: ATELIE,
+          balance: 7,
+          counted: 5,
+          reason: ' Contagem ',
+        }),
+      ).toEqual({
+        ok: true,
+        movement: {
+          variantId: FLOR,
+          locationId: ATELIE,
+          qty: -2,
+          type: 'adjust',
+          refId: null,
+          reason: 'Contagem',
+        },
+      });
+    });
+
+    it('saldo negativo (vendido sem saldo), contou 0 → ajuste positivo', () => {
+      const plan = planCountAdjust({
+        variantId: FLOR,
+        locationId: FEIRA,
+        balance: -2,
+        counted: 0,
+        reason: 'Contagem',
+      });
+      expect(plan.ok && plan.movement.qty).toBe(2);
+    });
+
+    it('contagem igual ao saldo não grava nada', () => {
+      expect(
+        planCountAdjust({
+          variantId: FLOR,
+          locationId: ATELIE,
+          balance: 4,
+          counted: 4,
+          reason: 'x',
+        }),
+      ).toEqual({ ok: false, error: 'no_change' });
+    });
+
+    it.each([-1, 1.5, Number.NaN, 2 ** 53])('contagem %s é recusada', (counted) => {
+      expect(
+        planCountAdjust({ variantId: FLOR, locationId: ATELIE, balance: 4, counted, reason: 'x' }),
+      ).toEqual({ ok: false, error: 'invalid_qty' });
+    });
+
+    it('saldo do livro fora do inteiro seguro é erro de programação', () => {
+      expect(() =>
+        planCountAdjust({
+          variantId: FLOR,
+          locationId: ATELIE,
+          balance: 1.5,
+          counted: 1,
+          reason: 'x',
+        }),
+      ).toThrow(RangeError);
+    });
+
+    it('motivo é obrigatório e tem limite', () => {
+      const base = { variantId: FLOR, locationId: ATELIE, balance: 4, counted: 3 };
+      expect(planCountAdjust({ ...base, reason: '  ' })).toEqual({
+        ok: false,
+        error: 'reason_required',
+      });
+      expect(planCountAdjust({ ...base, reason: 'a'.repeat(STOCK_REASON_MAX + 1) })).toEqual({
+        ok: false,
+        error: 'reason_too_long',
+      });
+      expect(planCountAdjust({ ...base, reason: 'a'.repeat(STOCK_REASON_MAX) }).ok).toBe(true);
+    });
+  });
+
+  describe('planLoss: quantidade perdida ≤ saldo, com motivo', () => {
+    it('perda baixa a quantidade com o motivo', () => {
+      expect(
+        planLoss({ variantId: FLOR, locationId: FEIRA, balance: 3, qty: 1, reason: 'Quebrou' }),
+      ).toEqual({
+        ok: true,
+        movement: {
+          variantId: FLOR,
+          locationId: FEIRA,
+          qty: -1,
+          type: 'loss',
+          refId: null,
+          reason: 'Quebrou',
+        },
+      });
+    });
+
+    it('perder todo o saldo é permitido', () => {
+      expect(
+        planLoss({ variantId: FLOR, locationId: FEIRA, balance: 3, qty: 3, reason: 'Sumiu' }).ok,
+      ).toBe(true);
+    });
+
+    it('perda maior que o saldo é recusada (use o ajuste)', () => {
+      expect(
+        planLoss({ variantId: FLOR, locationId: FEIRA, balance: 2, qty: 3, reason: 'Sumiu' }),
+      ).toEqual({ ok: false, error: 'insufficient_stock' });
+      expect(
+        planLoss({ variantId: FLOR, locationId: FEIRA, balance: -1, qty: 1, reason: 'Sumiu' }),
+      ).toEqual({ ok: false, error: 'insufficient_stock' });
+    });
+
+    it.each([0, -1, 0.5])('qty %s é recusada', (qty) => {
+      expect(
+        planLoss({ variantId: FLOR, locationId: FEIRA, balance: 3, qty, reason: 'Sumiu' }),
+      ).toEqual({ ok: false, error: 'invalid_qty' });
+    });
+
+    it('motivo é obrigatório e tem limite', () => {
+      const base = { variantId: FLOR, locationId: FEIRA, balance: 3, qty: 1 };
+      expect(planLoss({ ...base, reason: '' })).toEqual({ ok: false, error: 'reason_required' });
+      expect(planLoss({ ...base, reason: 'a'.repeat(STOCK_REASON_MAX + 1) })).toEqual({
+        ok: false,
+        error: 'reason_too_long',
+      });
+    });
   });
 });

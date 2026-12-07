@@ -185,6 +185,81 @@ export function lossMovement(input: {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Tela Estoque (1.9): mesmas regras, mas erro de quem digita volta como `{ ok: false }` (a tela
+// mostra) em vez de RangeError.
+
+export const STOCK_REASON_MAX = 120;
+
+export type StockEntryError =
+  'invalid_qty' | 'no_change' | 'insufficient_stock' | 'reason_required' | 'reason_too_long';
+
+export type StockEntryPlan =
+  | { readonly ok: true; readonly movement: StockMovementDraft }
+  | { readonly ok: false; readonly error: StockEntryError };
+
+type ReasonCheck =
+  | { readonly ok: true; readonly reason: string }
+  | { readonly ok: false; readonly error: 'reason_required' | 'reason_too_long' };
+
+function checkReason(text: string): ReasonCheck {
+  const reason = text.trim();
+  if (reason === '') return { ok: false, error: 'reason_required' };
+  if (reason.length > STOCK_REASON_MAX) return { ok: false, error: 'reason_too_long' };
+  return { ok: true, reason };
+}
+
+function knownBalance(balance: number): number {
+  if (!Number.isSafeInteger(balance)) {
+    throw new RangeError(`Saldo inválido no livro de estoque: ${String(balance)}`);
+  }
+  return balance;
+}
+
+export function planProduction(input: {
+  readonly variantId: string;
+  readonly locationId: string;
+  readonly qty: number;
+}): StockEntryPlan {
+  if (!isPositiveQty(input.qty)) return { ok: false, error: 'invalid_qty' };
+  return { ok: true, movement: productionInMovement(input) };
+}
+
+/** Ajuste por contagem: grava `contado − saldo` (nada se forem iguais). */
+export function planCountAdjust(input: {
+  readonly variantId: string;
+  readonly locationId: string;
+  readonly balance: number;
+  readonly counted: number;
+  readonly reason: string;
+}): StockEntryPlan {
+  const balance = knownBalance(input.balance);
+  if (!Number.isSafeInteger(input.counted) || input.counted < 0) {
+    return { ok: false, error: 'invalid_qty' };
+  }
+  if (input.counted === balance) return { ok: false, error: 'no_change' };
+  const reason = checkReason(input.reason);
+  if (!reason.ok) return reason;
+  const qty = input.counted - balance;
+  return { ok: true, movement: adjustMovement({ ...input, qty, reason: reason.reason }) };
+}
+
+/** Perda: quanto perdeu (positivo) e ≤ saldo do local; mais que isso é caso de ajuste. */
+export function planLoss(input: {
+  readonly variantId: string;
+  readonly locationId: string;
+  readonly balance: number;
+  readonly qty: number;
+  readonly reason: string;
+}): StockEntryPlan {
+  const balance = knownBalance(input.balance);
+  if (!isPositiveQty(input.qty)) return { ok: false, error: 'invalid_qty' };
+  if (input.qty > balance) return { ok: false, error: 'insufficient_stock' };
+  const reason = checkReason(input.reason);
+  if (!reason.ok) return reason;
+  return { ok: true, movement: lossMovement({ ...input, reason: reason.reason }) };
+}
+
+// ---------------------------------------------------------------------------------------------
 // Transferência (alocação para a feira ou devolução ao Ateliê)
 
 export type TransferResult =
