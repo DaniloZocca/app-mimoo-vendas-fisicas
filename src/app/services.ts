@@ -63,6 +63,19 @@ import {
   type StockHistoryEntry,
   type StockOverview,
 } from '@/application/stock/stockView';
+import {
+  loadPricing,
+  saveCostSettings,
+  setFilamentPrice,
+  setPrice,
+  updateVariantCost,
+  type PricingOverview,
+  type PricingResult,
+  type SetFilamentPriceCommand,
+  type SetPriceCommand,
+  type UpdateVariantCostCommand,
+} from '@/application/pricing/pricing';
+import type { CostSettings } from '@/domain/cost';
 import { ensureDevice } from '@/application/device/ensureDevice';
 import {
   loadPaymentAccounts,
@@ -109,6 +122,15 @@ export interface AppServices {
   readonly recordProduction: (cmd: ProductionCommand) => Promise<StockEntryResult>;
   readonly adjustStock: (cmd: CountAdjustCommand) => Promise<StockEntryResult>;
   readonly registerLoss: (cmd: LossCommand) => Promise<StockEntryResult>;
+  /** Preços e custos (1.10, D-32): leitura da tela e as escritas do dono. */
+  readonly loadPricing: () => Promise<PricingOverview>;
+  readonly setPrice: (cmd: SetPriceCommand) => Promise<PricingResult>;
+  readonly updateVariantCost: (cmd: UpdateVariantCostCommand) => Promise<PricingResult>;
+  readonly setFilamentPrice: (cmd: SetFilamentPriceCommand) => Promise<PricingResult>;
+  readonly saveCostSettings: (settings: CostSettings) => Promise<PricingResult>;
+  /** Modo Banca (1.10, D-32) em `settings.banca_mode`: sobrevive a fechar e reabrir o app. */
+  readonly loadBancaMode: () => Promise<boolean>;
+  readonly saveBancaMode: (on: boolean) => Promise<void>;
   /** Caso de uso do 1.4: registra a venda numa transação (D-25). */
   readonly registerSale: (cmd: RegisterSaleCommand) => Promise<RegisterSaleResult>;
   /** Caso de uso do 1.7: estorno (Desfazer do toast ou histórico), só registros novos. */
@@ -135,6 +157,9 @@ export interface AppServices {
   readonly schemaVersion: number;
   readonly close: () => Promise<void>;
 }
+
+const BANCA_ON = 'on';
+const BANCA_OFF = 'off';
 
 export interface CoreDeps {
   readonly clock: Clock;
@@ -181,6 +206,13 @@ export async function createServices(
     recordProduction: (cmd) => recordProduction(stockDeps, cmd),
     adjustStock: (cmd) => adjustStock(stockDeps, cmd),
     registerLoss: (cmd) => registerLoss(stockDeps, cmd),
+    loadPricing: () => loadPricing(stockDeps),
+    setPrice: (cmd) => setPrice(stockDeps, cmd),
+    updateVariantCost: (cmd) => updateVariantCost(stockDeps, cmd),
+    setFilamentPrice: (cmd) => setFilamentPrice(stockDeps, cmd),
+    saveCostSettings: (settings) => saveCostSettings(stockDeps, settings),
+    loadBancaMode: async () => (await settings.get(connection, 'banca_mode')) === BANCA_ON,
+    saveBancaMode: (on) => settings.set(connection, 'banca_mode', on ? BANCA_ON : BANCA_OFF),
     // Caminho da venda: import estático (sem Zod, sem rede; precisa ser rápido).
     registerSale: (cmd) =>
       registerSale(

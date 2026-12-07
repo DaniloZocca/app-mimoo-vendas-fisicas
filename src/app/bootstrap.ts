@@ -14,6 +14,8 @@ export interface BootResult {
   readonly devSeed: DevSeedSource | null;
   /** Tema salvo em `settings` (Padrão se nunca escolhido), já aplicado no `<html>`. */
   readonly theme: Theme;
+  /** Modo Banca salvo em `settings` (1.10, D-32): fechar e reabrir não tira o celular da Banca. */
+  readonly banca: boolean;
 }
 
 function isTheme(value: string | null): value is Theme {
@@ -35,7 +37,8 @@ async function boot(): Promise<BootResult> {
   const saved = await services.loadTheme();
   const theme: Theme = isTheme(saved) ? saved : 'padrao';
   applyTheme(theme);
-  return { services, databaseKind: kind, devSeed, theme };
+  const banca = await services.loadBancaMode();
+  return { services, databaseKind: kind, devSeed, theme, banca };
 }
 
 let pending: Promise<BootResult> | null = null;

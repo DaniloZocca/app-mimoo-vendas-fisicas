@@ -1,6 +1,6 @@
 // Detalhe da venda no histórico (passo 1.7): itens com o preço da hora, pagamentos e o estorno.
 // Estornar: escolher o motivo (prontos ou "Outro" com texto) e tocar em Estornar; o próprio botão é
-// a confirmação (sem "tem certeza?"). No modo Banca (1.10) o estorno vai pedir o PIN do dono.
+// a confirmação (sem "tem certeza?"). Sem PIN, também no modo Banca (D-32).
 import { useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import type { SaleDetail } from '@/application/sales/salesHistory';

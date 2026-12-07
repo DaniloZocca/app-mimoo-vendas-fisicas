@@ -1,5 +1,5 @@
 // Tela /design (CONTEXTO §8): mostra tokens, marca e componentes base nos três temas.
-// Fica no build até o passo 0.9 (o APK debug abre esta tela); antes da Fase 1 vai para só dev ou atrás do PIN.
+// Fica no build até o passo 0.9 (o APK debug abre esta tela); depois do 0.9 ficou só no `npm run dev`.
 import { useState, type ReactNode } from 'react';
 import iconePiscando from '@/assets/brand/icone-piscando.webp';
 import logoCompleto from '@/assets/brand/logo-completo.webp';

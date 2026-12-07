@@ -20,6 +20,8 @@ const SEARCH_THRESHOLD = 40;
 export interface StockPageProps extends SkuSheetActions {
   readonly loadStock: () => Promise<StockOverview>;
   readonly onNavigate: (tab: Tab) => void;
+  /** Modo Banca (1.10, D-32): a folha do SKU fica só para consulta. */
+  readonly banca: boolean;
 }
 
 function normalize(text: string): string {
@@ -185,6 +187,7 @@ export default function StockPage(props: StockPageProps) {
           variant={open.variant}
           warehouse={data.warehouse}
           fair={data.fair}
+          banca={props.banca}
           loadSkuHistory={props.loadSkuHistory}
           recordProduction={props.recordProduction}
           adjustStock={props.adjustStock}

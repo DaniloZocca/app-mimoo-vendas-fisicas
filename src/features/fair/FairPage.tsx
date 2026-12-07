@@ -54,6 +54,8 @@ export interface FairPageProps {
   readonly onBack: () => void;
   /** Barra de abas (1.9) no painel e na tela sem feira. */
   readonly onNavigate: (tab: Tab) => void;
+  /** Modo Banca (1.10, D-32): o resumo fica sem lucro nem CMV. */
+  readonly banca: boolean;
 }
 
 type View =
@@ -258,7 +260,7 @@ export default function FairPage(props: FairPageProps) {
           }}
         />
         <main className="flex flex-1 flex-col gap-3 px-4 pt-3 pb-[calc(9rem+var(--safe-bottom))]">
-          <FairSummary report={data} counted={counted} />
+          <FairSummary report={data} counted={counted} hideProfit={props.banca} />
         </main>
         <BottomBar>
           {error !== null && (
@@ -369,7 +371,7 @@ export default function FairPage(props: FairPageProps) {
           onBack={props.onBack}
         />
         <main className="flex flex-1 flex-col gap-3 px-4 pt-3 pb-[calc(1.5rem+var(--safe-bottom))]">
-          <FairSummary report={data} />
+          <FairSummary report={data} hideProfit={props.banca} />
         </main>
       </div>
     );

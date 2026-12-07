@@ -1,6 +1,7 @@
 // Resumo da feira (CONTEXTO §7.5, RF16): resultado (faturamento, CMV, lucro bruto e líquido), caixa
 // (dinheiro esperado e as outras formas) e o estoque por SKU (levado × vendido × sobra) com as
-// divergências. Usado na revisão antes de fechar (com a contagem) e na feira já fechada.
+// divergências. Usado na revisão antes de fechar (com a contagem) e na feira já fechada. No modo
+// Banca (1.10, D-32) o lucro e o CMV somem; caixa e divergências continuam.
 import type { FairReport, FairStockReportLine } from '@/application/fair/fairReport';
 import { formatBRL } from '@/domain/money';
 import { Badge } from '@/features/history/Badge.tsx';
@@ -10,6 +11,8 @@ export interface FairSummaryProps {
   readonly report: FairReport;
   /** Revisão antes de fechar: o contado por SKU (padrão = sobra esperada). */
   readonly counted?: ReadonlyMap<string, number>;
+  /** Modo Banca: sem lucro nem CMV (RF13). */
+  readonly hideProfit?: boolean;
 }
 
 function stockText(line: FairStockReportLine, counted: number | undefined): string {
@@ -35,7 +38,7 @@ function stockText(line: FairStockReportLine, counted: number | undefined): stri
   return parts.join(' · ');
 }
 
-export function FairSummary({ report, counted }: FairSummaryProps) {
+export function FairSummary({ report, counted, hideProfit = false }: FairSummaryProps) {
   const { result, payments } = report;
   const divergent = report.stock.filter((line) => {
     if (line.soldWithoutStock || line.expectedLeft < 0 || line.countDiff !== 0) return true;
@@ -51,11 +54,13 @@ export function FairSummary({ report, counted }: FairSummaryProps) {
           value={formatBRL(result.revenueCents)}
           detail={`${String(result.salesCount)} ${result.salesCount === 1 ? 'venda' : 'vendas'}`}
         />
-        <StatCard
-          label="Lucro líquido"
-          value={formatBRL(result.netProfitCents)}
-          tone={result.netProfitCents < 0 ? 'erro' : 'rosa'}
-        />
+        {!hideProfit && (
+          <StatCard
+            label="Lucro líquido"
+            value={formatBRL(result.netProfitCents)}
+            tone={result.netProfitCents < 0 ? 'erro' : 'rosa'}
+          />
+        )}
         <StatCard label="Dinheiro esperado" value={formatBRL(report.expectedCashCents)} />
         <StatCard
           label="Divergências"
@@ -64,18 +69,20 @@ export function FairSummary({ report, counted }: FairSummaryProps) {
         />
       </div>
 
-      <ListCard
-        title="Resultado"
-        rows={[
-          { label: 'Faturamento', value: formatBRL(result.revenueCents) },
-          { label: 'Custo das peças (CMV)', value: `− ${formatBRL(result.cmvCents)}` },
-          { label: 'Lucro bruto', value: formatBRL(result.grossProfitCents), strong: true },
-          { label: 'Banca', value: `− ${formatBRL(result.boothCostCents)}` },
-          { label: 'Deslocamento', value: `− ${formatBRL(result.travelCostCents)}` },
-          { label: 'Lucro líquido', value: formatBRL(result.netProfitCents), strong: true },
-        ]}
-        footnote="As taxas da maquininha ainda não entram nesta conta."
-      />
+      {!hideProfit && (
+        <ListCard
+          title="Resultado"
+          rows={[
+            { label: 'Faturamento', value: formatBRL(result.revenueCents) },
+            { label: 'Custo das peças (CMV)', value: `− ${formatBRL(result.cmvCents)}` },
+            { label: 'Lucro bruto', value: formatBRL(result.grossProfitCents), strong: true },
+            { label: 'Banca', value: `− ${formatBRL(result.boothCostCents)}` },
+            { label: 'Deslocamento', value: `− ${formatBRL(result.travelCostCents)}` },
+            { label: 'Lucro líquido', value: formatBRL(result.netProfitCents), strong: true },
+          ]}
+          footnote="As taxas da maquininha ainda não entram nesta conta."
+        />
+      )}
 
       <ListCard
         title="Caixa"

@@ -9,8 +9,8 @@ A especificação está em `CONTEXTO.md`.
 ## Estado atual
 
 - **Fase:** 1 — MVP offline, 1 celular (Fase 0 fechada em 2026-12-03)
-- **Último passo concluído:** 1.9 Estoque (entrada de produção, ajuste, perda, histórico por SKU, barra de abas)
-- **Próximo passo:** 1.10 Preços e custos (dono) + PIN + modo Banca
+- **Último passo concluído:** 1.10 Preços e custos + modo Banca (sem PIN, D-32)
+- **Próximo passo:** 1.11 Exportar CSV + backup JSON + compartilhar
 - **Bloqueios / aguardando o dono:** respostas P1, P3, P4, P6, P7 e P8
 
 ---
@@ -278,7 +278,7 @@ debug abre no celular; mapa de materiais **aprovado pelo dono**.
       De carona (commits separados): selo "restam N" com folga quando aparece o contador do carrinho; memória da
       última conta repetida no navegador com 2 contas (Pix e Cartão separados, troca certa).
       *Pendente:* conferir no emulador (Desfazer, estorno, contador e a última conta com 2 contas depois de
-      reabrir o app); PIN do dono no estorno no modo Banca (1.10); o fechamento (1.8) tira as estornadas do
+      reabrir o app); estorno sem PIN também no modo Banca (D-32); o fechamento (1.8) tira as estornadas do
       esperado em caixa; o CSV (1.11) usa `localParts` para a data (mesmo critério do histórico).
 - [x] 1.8 **Feira**: abrir, levar estoque, painel do dia, fechar (resumo, divergências, sobra volta ao Ateliê).
       *Feito:* domínio `fair.ts` com testes primeiro (dados da abertura, resumo por SKU a partir do livro-razão
@@ -311,8 +311,8 @@ debug abre no celular; mapa de materiais **aprovado pelo dono**.
       para o leitor de tela no resumo. O Desfazer sumiu antes de ~3 s numa tentativa: o prazo no código é 5 s (a
       conferir no celular de entrada).
       *Pendente:* taxas da maquininha no lucro líquido quando a P8 for respondida;
-      exportar/backup no fechamento é o 1.11; o "Sim" de fechar antes do fim e o estorno pedem PIN no modo Banca
-      (1.10); barra inferior Vender · Feira · Estoque · Mais a decidir no 1.9.
+      exportar/backup no fechamento é o 1.11; o "Sim" de fechar antes do fim e o estorno ficam sem PIN no modo Banca
+      (D-32); barra inferior Vender · Feira · Estoque · Mais a decidir no 1.9.
 - [x] 1.9 **Estoque**: entrada de produção, ajuste, perda, histórico por SKU.
       *Feito:* domínio `planProduction`, `planCountAdjust` (o dono digita o **saldo contado** e o app grava
       `contado − saldo`; igual ao saldo não grava) e `planLoss` (perda ≤ saldo do local), motivo obrigatório até 120
@@ -331,9 +331,30 @@ debug abre no celular; mapa de materiais **aprovado pelo dono**.
       360×800 nos 3 temas: entrada de 1 peça = **4 toques** (Estoque → variação → Entrada de produção → Entrar),
       perda = 5 (… → Perda → motivo → Registrar), ajuste = 5 mais o número; Vender continua **4 toques**. De carona:
       botão Fechar da folha não encolhe com título longo. JS inicial 122 KB gzip (era 121). Capturas em `passo-1.9/`.
-      *Pendente:* conferir no emulador; esconder ajuste e perda no modo Banca (1.10); transferir entre locais fora da
+      *Pendente:* conferir no emulador; ~~esconder ajuste e perda no modo Banca~~ (feito no 1.10); transferir entre locais fora da
       feira fica para a Fase 3 (aparelhos).
-- [ ] 1.10 **Preços e custos** (dono) + PIN + **modo Banca**.
+- [x] 1.10 **Preços e custos** (dono) + **modo Banca** (sem PIN, decisão do dono, D-32).
+      *Feito:* domínio `pricing.ts` com testes primeiro (100% de ramos): campos da tela ↔ inteiros do banco sem
+      float (gramas → mg, horas com até 4 casas → segundos com ida e volta exata, kWh, consumo, hora de trabalho,
+      margem em %), limites contra digitação absurda e estouro, ficha da variante (custo aberto, sugerido, margem
+      real; Flor e Cobrinha nos testes) e "preço igual não grava". Casos de uso em `src/application/pricing/`, cada
+      um numa transação com outbox: `setPrice` (linha nova em `price_list` valendo agora, nunca UPDATE),
+      `updateVariantCost` (peso, tempo, montagem e filamento; cadastro com outbox `update`), `setFilamentPrice`
+      (cadastro) e `saveCostSettings` (versão nova em `cost_settings`); leitura `loadPricing` em 4 consultas fixas.
+      Porta `CatalogRepo` com `listPricingVariants`, `listVariantComponentCosts`, `listFilaments`, `findFilament`,
+      `updateVariantCost` e `updateFilamentPrice`. Testes de ponta a ponta nos três adaptadores (snapshot da venda
+      seguinte com o custo novo, a antiga sem mudar; recusas sem gravar). Sem migration nem dependência. Tela
+      `#/precos` (lazy, em Mais): parâmetros numa linha, Parâmetros e Filamentos em folhas, produto → variações com
+      custo, preço e margem (sem preço primeiro, em amarelo; abaixo do custo em vermelho); folha da variação com preço
+      atual, preço novo, "Usar sugerido", custo aberto e "Editar custo". **Modo Banca** em `settings.banca_mode`
+      (continua ligado depois de reabrir): liga e desliga com 1 toque em Mais; esconde Preços e custos (o endereço
+      cai em Ajustes), CMV e lucro do resumo da feira, Entrada/Ajuste/Perda do Estoque (fica saldo e histórico),
+      Importar catálogo e contas bancárias; "modo Banca" no contador de Vender. Conferido no Chromium em 360×800 nos
+      3 temas: preço sugerido = **5 toques** (Mais → Preços e custos → variação → Usar sugerido → Salvar preço);
+      Vender continua **4 toques**. JS inicial 125 KB gzip (era 122). Capturas em `passo-1.10/`.
+      *Pendente:* conferir no emulador; kits, cadastro de produto/variação, cor do chip (P7) e foto ficam para um
+      passo próprio (decisão do dono); custo dos componentes (peças extras) ainda sem tela; preço com o teclado de
+      texto do Android (não o teclado da maquininha da Cobrar).
 - [ ] 1.11 Exportar CSV + backup JSON + compartilhar.
 - [ ] 1.12 Ajustes: chave Pix, nome/cidade, contas bancárias, tema, manter tela ligada, vibração.
 - [ ] 1.13 E2E Playwright: abrir feira → 3 vendas → estorno → fechar.
@@ -370,7 +391,7 @@ Técnico (APK release, **modo avião** do início ao fim, Android de entrada):
 - [ ] 3× Desfazer e 2 estornos pelo histórico.
 - [ ] Forçar parada do app logo após concluir uma venda → reabrir → venda está lá. Reiniciar o celular → tudo lá.
 - [ ] Zerar um SKU → card "esgotado". Alternar temas Sol e Noite.
-- [ ] Modo Banca: custos/lucro somem, estorno pede PIN.
+- [ ] Modo Banca: custos, lucro, preços e lançamentos de estoque somem; continua ligado depois de reabrir o app.
 - [ ] Fechar a feira: resumo confere. Exportar CSV (abre certo no Excel) e backup.
 - [ ] Anotar consumo de bateria em 1 h de uso.
 
@@ -428,12 +449,13 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 | D-23 | 2026-12-03 | Seed do 1.3: o seed só entra num banco **sem produtos** (importar de novo duplicaria o estoque append-only; correções pelo app no 1.9/1.10). Variantes sem preço entram sem `price_list` (o app não inventa preço; o dono define no 1.10); componente sem custo na planilha fica de fora e aparece no resumo; embalagem não é ligada à variante enquanto a P1 estiver aberta; campos nulos de peso/tempo/montagem viram 0 e o `swatch` começa vazio. Todo registro gravado vai para o outbox (`insert`, payload = linha gravada). No dev web o seed é importado a cada abertura (sql.js em memória), preferindo `data/privado/seed.json` ao `data/seed-exemplo.json` fictício; o `npm run dev` expõe a rede local (`host: true`), então o seed privado fica acessível no Wi-Fi enquanto o dev roda. Sem dependência nova |
 | D-24 | 2026-12-03 | Substitui parte da D-7 (pedido do dono no 1.4): o app **não recebe nem gera pagamento**, só registra a forma (dinheiro, Pix, cartão débito/crédito, outro), o valor e a conta bancária. QR Pix gerado no app sai da Fase 1 e vira opcional na Fase 4; o módulo `pix` do 0.8 fica sem uso em tela. Mantidos: Pix nasce `pending_confirmation` (só "a conferir" no fechamento, contra comprovante falso), dinheiro e cartão nascem `confirmed`, troco calculado. Débito/crédito em `payments.card_type` (migration v2: `ADD COLUMN` + gatilho que exige o tipo só em `card_machine`); o valor `pix_static` do `method` fica (trocar exigiria refazer a tabela) |
 | D-25 | 2026-12-03 | `registerSale` (1.4): uma transação sobe `devices.last_sale_seq` e grava venda, itens, pagamentos, movimentações `sale` e outbox (`insert` com a linha gravada; `update` do aparelho com o novo `last_sale_seq`). Preço vigente e custo (§7.2, custos vigentes, sem embalagem enquanto a P1 estiver aberta) lidos do banco na transação, não do carrinho; variante sem preço não vende. Baixa no local da feira (evento `open`) ou, sem feira, no Ateliê. "Vender mesmo assim": sinal explícito no comando; a movimentação leva o motivo "Vendido sem saldo" (papel do aparelho: ver D-26). Kit: um item por componente com o `bundle_id`, preço cheio no snapshot e o rateio (§7.4) no `discount_cents`, que **não é desconto concedido** (relatórios separam pelo `bundle_id`); desconto manual em item de kit é recusado. Erros de regra voltam como `{ ok: false, error }` sem gravar nada |
-| D-26 | 2026-12-03 | Substitui a regra "só o dono vende mesmo assim" (CONTEXTO §7.4, D-25), a pedido do dono: sem saldo, a tela mostra o aviso "Vender mesmo assim?" com Sim/Não e o "Sim" basta, em qualquer aparelho (o caso de uso não confere o papel). Continua valendo: sem o "Sim" a venda é recusada e a movimentação vendida sem saldo leva "Vendido sem saldo" (divergência no fechamento); vale também para kit e venda com desconto. **No 1.10 (modo Banca) o "Sim" vai exigir o PIN do dono** (pedido do dono no 1.5) |
+| D-26 | 2026-12-03 | Substitui a regra "só o dono vende mesmo assim" (CONTEXTO §7.4, D-25), a pedido do dono: sem saldo, a tela mostra o aviso "Vender mesmo assim?" com Sim/Não e o "Sim" basta, em qualquer aparelho (o caso de uso não confere o papel). Continua valendo: sem o "Sim" a venda é recusada e a movimentação vendida sem saldo leva "Vendido sem saldo" (divergência no fechamento); vale também para kit e venda com desconto. **No 1.10 (modo Banca) o "Sim" vai exigir o PIN do dono** (pedido do dono no 1.5) (no 1.10 o dono decidiu **sem PIN**: D-32) |
 | D-27 | 2026-12-03 | Tela Vender (1.5): `@tanstack/react-query` 5.108.4 e `zustand` 5.1.0 (dependências, já previstas no stack do §4) e **React Compiler** ligado no build (`babel-plugin-react-compiler` 1.0.0 pelo `reactCompilerPreset` do `@vitejs/plugin-react` 6.3.0 com `@rolldown/plugin-babel` 0.3.2, `@babel/core` 7.29.17 e `@types/babel__core` 7.20.5, só dev). Query com `networkMode: 'always'` (no padrão a biblioteca pausa consultas sem rede, e o app roda em modo avião), `staleTime: Infinity` e sem novas tentativas: quem grava invalida. Zustand só para o carrinho (memória; nada em `localStorage`), um seletor por card. Sem lib de ícones ainda: botões com texto. JS inicial 83 → 106 KB gzip |
 | D-28 | 2026-12-03 | Pagamento (1.6): contas bancárias em `settings.bank_accounts` (JSON) com **id estável** (IdGen) e ativa/inativa; nunca apagar, só desativar. Valem para Pix, Cartão e/ou Outro (dinheiro vai para o caixa). O pagamento grava o **nome da conta na hora** em `payments.bank_account` (coluna "Banco" do CSV), então renomear não muda vendas antigas. A última conta de cada forma fica em `settings.last_bank_accounts` e é pré-marcada (se ainda ativa; senão a única da forma). Leitura tolerante, sem Zod no caminho da venda (JSON quebrado = lista vazia; venda nunca trava por configuração). Id da venda gerado ao abrir a folha Cobrar e passado ao `registerSale` (`saleId`); id repetido é recusado sem gravar. Teclado próprio estilo maquininha. Sem dependência nova |
 | D-29 | 2026-12-03 | Estorno (1.7): sem migration (`sale_voids.sale_id` já é `UNIQUE` e os gatilhos append-only são da v1). Movimentações do estorno com `ref_type = 'sale_void'`, `ref_id` = id do estorno e o motivo em `reason`; quantidades lidas das movimentações `sale` da venda, não do carrinho. "Desfazer" = estorno com "Desfeita pelo operador"; o carrinho só volta se o atual estiver vazio (pedido do dono). **Dia local:** a porta `Clock` ganhou `offsetMinutesAt(iso)` (fuso do aparelho, minutos a leste de UTC); gravar continua em UTC e "vendas do dia", a hora mostrada e a data do CSV (1.11) usam `localParts`/`localDayRange` do domínio (venda às 22:30 em São Paulo é do dia local). Pix de venda estornada sai do "a conferir" (`isPixToCheck`). Histórico em `#/vendas` aberto pelo contador do cabeçalho (até a aba Feira no 1.8). Sem dependência nova |
 | D-30 | 2026-12-06 | Feira (1.8). **Migration v3:** índice único parcial `events_one_open_idx` (`status = 'open'` e não apagada) garante **uma feira aberta por vez** e `cash_entries.event_id` (fundo de troco da feira). "Uma feira aberta" é **regra local do aparelho**: revisar na Fase 2/3, quando as feiras vierem do servidor, para o índice não quebrar o sync (pedido do dono). Abrir = uma transação: `events` já `open` + local `event` + fundo de troco opcional (`cash_entries` tipo `change_fund`) + alocação do Ateliê (`allocate_out`/`allocate_in`, `ref_type = 'allocation'`, mesmo `ref_id` no lote); "Levar mais" usa a mesma alocação. Fechar = uma transação: contagem opcional (vem preenchida com a sobra esperada; diferença vira `adjust` "Contagem no fechamento"), sobra contada volta ao Ateliê (`return_out`/`return_in`, `ref_type = 'return'`) e `events.status = 'closed'` (cadastro, não evento; outbox `update`). Fechar antes de `ends_on` pede confirmação na tela. Conferir Pix = `payment_confirmations` (1 toque; recusa Pix de venda estornada ou já conferido). Fechamento: faturamento e CMV só de vendas não estornadas (CMV = Σ qty × custo snapshot em micro, half-up só no fim); lucro líquido = bruto − banca − deslocamento − taxas, com **taxas = 0 e aviso na tela enquanto a P8 estiver aberta**; caixa esperado = dinheiro das vendas não estornadas + fundo de troco. Vender: com feira aberta a grade e a baixa usam o local da feira; o local aparece como chip-botão ("Feira: AnimeCon ▸" / "Ateliê ▸") que abre `#/feira`. Barra inferior Vender · Feira · Estoque · Mais fica para decidir no 1.9. Sem dependência nova |
 | D-31 | 2026-12-07 | Estoque (1.9). Ajuste é **por contagem**: o operador informa o saldo contado e o caso de uso grava a diferença (`adjust`, motivo obrigatório); contagem igual ao saldo não grava. Perda (`loss`) só até o saldo do local (mais que isso é ajuste). Entrada de produção (`production_in`) entra sempre no Ateliê; ajuste e perda valem no Ateliê ou no local da feira aberta (feira fechada não recebe lançamento). Movimentações da tela com `ref_type = 'stock_entry'` e `ref_id` nulo. Navegação: **barra de abas** Vender · Feira · Estoque · Mais nas telas principais (CONTEXTO §9); em Vender, com item no carrinho, a barra Cobrar substitui as abas (escolha do dono, mantém 6 cards em 360×800). Sem migration nem dependência nova |
+| D-32 | 2026-12-07 | Preços e custos + modo Banca (1.10). **Sem PIN** (decisão do dono ao aprovar o plano): o modo Banca liga e desliga com 1 toque em Mais; "vender mesmo assim", estorno e fechar antes do fim continuam como antes (substitui RF13 "troca com PIN", a nota da D-26 e o PIN do estorno no §7.3); `settings.owner_pin_hash` fica sem uso. Banca guardada em `settings.banca_mode` (`on`/`off`, sobrevive a reabrir) e aplicada só na tela: esconde Preços e custos, CMV/lucro da feira, Entrada/Ajuste/Perda do Estoque, Importar catálogo e contas bancárias. Preço novo = **linha nova** em `price_list` com `valid_from` = agora (sem fechar a anterior com `valid_to`: a consulta pega a mais recente); preço igual ao vigente não grava; preço > 0. Parâmetros = versão nova em `cost_settings`. Peso, tempo, montagem e filamento da variante e o preço por kg do filamento são **cadastro** (UPDATE + outbox `update` com as colunas trocadas); as vendas antigas guardam preço e custo no snapshot. Tempo em horas com até 4 casas (ida e volta exata em segundos). Sem migration nem dependência nova |
 | D-20 | 2026-12-03 | Capacitor do 0.9: `@capacitor/core` e `@capacitor/android` 8.6.3 (dependências) e `@capacitor/cli` 8.6.3 (dev), a maior 8.x por semver (a 9.0.0 fica de fora, D-9). Sem plugins extras: barras do sistema e safe areas pelo SystemBars que já vem no core 8 (sem `@capacitor/status-bar`/`safe-area`), splash pelo tema `Theme.SplashScreen` do modelo (sem `@capacitor/splash-screen`). Ícone e splash gerados uma vez com `npx @capacitor/assets@4.0.0`, fora do `package.json`. Build exige **JDK 21** separado (Temurin): o JBR 25 do Android Studio atual não roda o Gradle 8.14.3 |
 
 ---
@@ -441,6 +463,10 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 ## Diário de sessões
 
 Uma linha por sessão, mais recente no topo: `aaaa-mm-dd — o que foi feito — próximo passo`.
+
+- 2026-12-07 — 1.10 Preços e custos + modo Banca (D-32): preço novo como linha nova, custo da variante,
+  filamentos e parâmetros versionados; modo Banca sem PIN (o Zocca aprovou o plano tirando o PIN) — 1.11 Exportar
+  CSV + backup JSON
 
 - 2026-12-07 — 1.9 Estoque (D-31): entrada de produção, ajuste por contagem, perda e histórico por SKU; barra de
   abas Vender · Feira · Estoque · Mais que vira o Cobrar com carrinho (escolha do Zocca); plano aprovado sem

@@ -1,18 +1,23 @@
-// `CatalogRepo` sobre as tabelas de catálogo e custos (passo 1.3). Só INSERT com parâmetros `?`;
-// nomes de tabela e coluna são constantes deste arquivo, nunca vêm de fora.
+// `CatalogRepo` sobre as tabelas de catálogo e custos (passo 1.3). INSERT com parâmetros `?`; nomes
+// de tabela e coluna são constantes deste arquivo, nunca vêm de fora. Os únicos UPDATE (1.10) são
+// em cadastro (variante e filamento), nunca em tabela de evento.
 import type {
   BundleForSale,
   CatalogRepo,
   ComponentRow,
   CostSettingsRow,
+  FilamentListRow,
   FilamentRow,
   MaterialRow,
   PriceRow,
+  PricingVariantRow,
   ProductRow,
   SellableVariantRow,
   Stamped,
   Stored,
+  VariantComponentCostRow,
   VariantComponentRow,
+  VariantCostUpdate,
   VariantForSale,
   VariantRow,
 } from '@/application/ports/CatalogRepo';
@@ -31,6 +36,10 @@ function parseSwatch(json: string): string[] {
   const value: unknown = JSON.parse(json);
   return Array.isArray(value) ? value.filter((c): c is string => typeof c === 'string') : [];
 }
+
+const FILAMENT_SELECT =
+  'SELECT f.id, m.name AS material_name, f.brand, f.color, f.price_per_kg_cents, f.active ' +
+  'FROM filaments f JOIN materials m ON m.id = f.material_id';
 
 export function createSqlCatalogRepo({ clock, deviceId }: SqlCatalogRepoDeps): CatalogRepo {
   const stamp = (): Stamped => {
@@ -125,6 +134,73 @@ export function createSqlCatalogRepo({ clock, deviceId }: SqlCatalogRepoDeps): C
         [at],
       );
       return rows[0] ?? null;
+    },
+    async listPricingVariants(db: Db, at: string): Promise<PricingVariantRow[]> {
+      const rows = await db.query<Omit<PricingVariantRow, 'swatch'> & { swatch: string }>(
+        'SELECT p.id AS product_id, p.code, p.name, p.category, p.sort_order, ' +
+          'v.id AS variant_id, v.sku, v.size, v.color_label, v.swatch, v.filament_id, ' +
+          'f.price_per_kg_cents AS filament_price_per_kg_cents, ' +
+          'v.weight_mg, v.print_seconds, v.assembly_minutes, ' +
+          '(SELECT pl.sale_price_cents FROM price_list pl WHERE pl.variant_id = v.id ' +
+          'AND pl.deleted_at IS NULL AND pl.valid_from <= ? ' +
+          'AND (pl.valid_to IS NULL OR pl.valid_to > ?) ' +
+          'ORDER BY pl.valid_from DESC, pl.id DESC LIMIT 1) AS sale_price_cents ' +
+          'FROM variants v JOIN products p ON p.id = v.product_id ' +
+          'LEFT JOIN filaments f ON f.id = v.filament_id ' +
+          "WHERE p.status = 'active' AND p.deleted_at IS NULL " +
+          'AND v.active = 1 AND v.deleted_at IS NULL ' +
+          'ORDER BY p.sort_order, p.name, p.id, v.sku',
+        [at, at],
+      );
+      return rows.map((r) => ({ ...r, swatch: parseSwatch(r.swatch) }));
+    },
+    listVariantComponentCosts: (db: Db) =>
+      db.query<VariantComponentCostRow>(
+        'SELECT vc.variant_id, vc.qty, c.unit_cost_micro FROM variant_components vc ' +
+          'JOIN components c ON c.id = vc.component_id ' +
+          'WHERE vc.deleted_at IS NULL AND c.deleted_at IS NULL ' +
+          'ORDER BY vc.variant_id, vc.created_at, vc.id',
+      ),
+    async listFilaments(db: Db): Promise<FilamentListRow[]> {
+      const rows = await db.query<Omit<FilamentListRow, 'active'> & { active: number }>(
+        `${FILAMENT_SELECT} WHERE f.deleted_at IS NULL ORDER BY m.name, f.brand, f.color, f.id`,
+      );
+      return rows.map((r) => ({ ...r, active: r.active === 1 }));
+    },
+    async findFilament(db: Db, filamentId: string): Promise<FilamentListRow | null> {
+      const rows = await db.query<Omit<FilamentListRow, 'active'> & { active: number }>(
+        `${FILAMENT_SELECT} WHERE f.id = ? AND f.deleted_at IS NULL`,
+        [filamentId],
+      );
+      const row = rows[0];
+      return row === undefined ? null : { ...row, active: row.active === 1 };
+    },
+    async updateVariantCost(db: Db, variantId: string, fields: VariantCostUpdate) {
+      const updatedAt = clock.nowIso();
+      const result = await db.execute(
+        'UPDATE variants SET weight_mg = ?, print_seconds = ?, assembly_minutes = ?, ' +
+          'filament_id = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL',
+        [
+          fields.weight_mg,
+          fields.print_seconds,
+          fields.assembly_minutes,
+          fields.filament_id,
+          updatedAt,
+          variantId,
+        ],
+      );
+      if (result.changes !== 1) throw new Error(`Variante ${variantId} não encontrada`);
+      return { updated_at: updatedAt };
+    },
+    async updateFilamentPrice(db: Db, filamentId: string, pricePerKgCents: number) {
+      const updatedAt = clock.nowIso();
+      const result = await db.execute(
+        'UPDATE filaments SET price_per_kg_cents = ?, updated_at = ? ' +
+          'WHERE id = ? AND deleted_at IS NULL',
+        [pricePerKgCents, updatedAt, filamentId],
+      );
+      if (result.changes !== 1) throw new Error(`Filamento ${filamentId} não encontrado`);
+      return { updated_at: updatedAt };
     },
     insertMaterial: (db, row: MaterialRow) => insert(db, 'materials', row, (s) => ({ ...s })),
     insertFilament: (db, row: FilamentRow) => insert(db, 'filaments', row, (s) => ({ ...s })),

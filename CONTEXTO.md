@@ -52,7 +52,8 @@ brinquedos articulados/fidget (polvo, cobra, T-Rex, dragões, estrela sensorial)
 - RF10 Custo de produção calculado (filamento, energia, montagem, componentes, embalagem).
 - RF11 Preço definido pelo dono; o app **sugere** preço = custo × (1 + margem).
 - RF12 Cada venda guarda **snapshot** de preço e custo do momento.
-- RF13 Modo Banca esconde custos, lucro e ajustes (troca de modo com PIN do dono).
+- RF13 Modo Banca esconde custos, lucro, preços e lançamentos de estoque; liga e desliga com 1 toque, **sem PIN**
+  (decisão do dono, D-32).
 
 **Feiras**
 - RF14 Abrir feira (nome, local, datas, custo da banca e deslocamento) e alocar o estoque levado.
@@ -164,7 +165,7 @@ dinheiro; `Date.now()`/`new Date()` no domínio; libs de UI pesadas (MUI, Ant, C
 `backdrop-filter`/sombras com blur; CDN de fontes/ícones (o app roda offline).
 
 **Configuração:** `VITE_API_BASE_URL` em `.env` (Fase 2, nunca versionado). Chave Pix, nome e cidade do recebedor na
-tabela `settings` (editável em Ajustes, protegida por PIN).
+tabela `settings` (editável em Ajustes; sem PIN, D-32).
 
 ## 6. Modelo de dados
 
@@ -265,14 +266,14 @@ O preço é decisão do dono; a tela mostra custo, sugerido, preço atual e marg
   `confirmed`. Venda com total zero não tem pagamento.
 - Kit: item por componente com o `bundle_id`; desconto manual só fora do kit (no kit, use o desconto da venda).
   Desconto concedido = desconto da venda + descontos de itens fora de kit.
-- **Desfazer** (5 s) não apaga: cria estorno "desfeita pelo operador". Depois, estorno pelo histórico com motivo (PIN
-  no modo Banca). Estorno devolve o estoque ao mesmo local.
+- **Desfazer** (5 s) não apaga: cria estorno "desfeita pelo operador". Depois, estorno pelo histórico com motivo (sem
+  PIN, também no modo Banca, D-32). Estorno devolve o estoque ao mesmo local.
 
 ### 7.4 Estoque
 - Vender exige saldo ≥ qty no local do aparelho (local da feira; sem feira, o Ateliê). Sem saldo: card desabilitado;
   aviso "Sem saldo. Vender mesmo assim?" com Sim/Não, em qualquer aparelho (D-26); o "Sim" vira um sinal explícito
   no caso de uso e a movimentação `sale` sai com motivo "Vendido sem saldo", que marca a **divergência** no
-  fechamento. No **modo Banca** (1.10) o "Sim" vai exigir o PIN do dono.
+  fechamento. Também no **modo Banca** o "Sim" basta, sem PIN (D-32).
 - Kit: disponível = min(⌊saldo / qty⌋) dos componentes; baixa cada componente; preço rateado proporcional ao preço
   cheio, centavos que sobram no primeiro item; soma rateada = preço do kit (testar com 3 itens e preço indivisível).
 - Ajuste e perda exigem motivo. Transferência: qty > 0 e ≤ saldo da origem, par de movimentações na mesma transação.
@@ -377,7 +378,9 @@ Toda tela é julgada por: *quantos toques?* e *dá para usar com uma mão?*
 **Navegação:** barra inferior fixa (64 px) — `Vender` · `Feira` · `Estoque` · `Mais`; em Vender, com item no
 carrinho, a barra Cobrar fica no lugar dela (D-31) — (Mais: Catálogo, Preços e custos,
 Relatórios, Ajustes, Backup, Sobre). Abre **direto em Vender**; sem login; logo por < 500 ms enquanto o SQLite abre.
-**Modo Banca** esconde custos, lucro, ajustes e estorno sem PIN.
+**Modo Banca** (D-32, sem PIN): liga e desliga com 1 toque em Mais e continua ligado depois de reabrir o app; esconde
+Preços e custos, CMV e lucro da feira, Entrada/Ajuste/Perda do Estoque, Importar catálogo e contas bancárias. Vender,
+Desfazer, estorno, "vender mesmo assim", abrir/fechar feira e conferir Pix continuam iguais.
 
 **Tela Vender:**
 ```
@@ -422,8 +425,10 @@ fechar (contagem opcional da sobra, resumo, Exportar CSV, Backup, Sincronizar).
 **Estoque:** produto → variações com saldo por local; entrada (no Ateliê), ajuste por contagem (digita o saldo
 contado, grava a diferença), perda (até o saldo), com motivo; histórico por SKU (D-31). Transferir = alocação da
 feira (1.8); entre aparelhos na Fase 3.
-**Preços e custos** (só dono): entradas de custo, custo calculado, sugerido, preço atual, margem real; filamentos e
-parâmetros versionados.
+**Preços e custos** (só dono, `#/precos` em Mais; D-32): produto → variações com custo, preço e margem real (sem
+preço primeiro); folha da variação com preço novo (linha nova em `price_list` valendo agora), "Usar sugerido", custo
+aberto e "Editar custo" (peso em g, tempo em h, montagem em min, filamento); filamentos (preço por kg, cadastro) e
+parâmetros (versão nova em `cost_settings`).
 
 **Estados:** vazio = vaquinha + frase + ação; erro = frase humana + o que fazer; erro ao gravar venda é bloqueante.
 Indicador de sync/backup sempre visível (vermelho se backup > 24 h durante feira). Textos curtos em pt-BR.

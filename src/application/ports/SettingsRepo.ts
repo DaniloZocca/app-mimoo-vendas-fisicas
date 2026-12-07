@@ -11,6 +11,8 @@ export type SettingKey =
   | 'owner_pin_hash'
   | 'theme'
   | 'keep_screen_on'
+  /** Modo Banca ligado (`on`) ou desligado (1.10, D-32). */
+  | 'banca_mode'
   /** Contas bancárias do pagamento (JSON, domain/bankAccount, D-28). */
   | 'bank_accounts'
   /** Última conta usada em cada forma de pagamento (JSON). */

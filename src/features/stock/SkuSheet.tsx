@@ -40,6 +40,8 @@ export interface SkuSheetProps extends SkuSheetActions {
   readonly variant: StockVariant;
   readonly warehouse: StockLocation;
   readonly fair: StockLocation | null;
+  /** Modo Banca (1.10, D-32): só consulta (saldo e histórico), sem Entrada, Ajuste e Perda. */
+  readonly banca: boolean;
   /** Depois de gravar: a tela relê os saldos (e Vender/Feira). */
   readonly onSaved: () => Promise<void>;
   readonly onClose: () => void;
@@ -186,34 +188,36 @@ export function SkuSheet(props: SkuSheetProps) {
             );
           })}
         </div>
-        <div className="flex flex-col gap-3">
-          <Button
-            variant="primary"
-            fullWidth
-            onClick={() => {
-              start('production');
-            }}
-          >
-            Entrada de produção
-          </Button>
-          <div className="grid grid-cols-2 gap-3">
+        {!props.banca && (
+          <div className="flex flex-col gap-3">
             <Button
+              variant="primary"
+              fullWidth
               onClick={() => {
-                start('adjust');
+                start('production');
               }}
             >
-              Ajuste
+              Entrada de produção
             </Button>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                start('loss');
-              }}
-            >
-              Perda
-            </Button>
+            <div className="grid grid-cols-2 gap-3">
+              <Button
+                onClick={() => {
+                  start('adjust');
+                }}
+              >
+                Ajuste
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  start('loss');
+                }}
+              >
+                Perda
+              </Button>
+            </div>
           </div>
-        </div>
+        )}
         <section className="flex flex-col gap-2 pt-2">
           <h3 className="font-display text-lg font-semibold">Histórico</h3>
           {history.isPending && <p role="status">Carregando…</p>}

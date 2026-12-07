@@ -121,6 +121,53 @@ export interface SellableVariantRow {
   readonly sale_price_cents: number | null;
 }
 
+/** Linha da tela Preços e custos (1.10): variante da grade com as entradas do custo (§7.2). */
+export interface PricingVariantRow {
+  readonly product_id: string;
+  readonly code: string;
+  readonly name: string;
+  readonly category: string;
+  readonly sort_order: number;
+  readonly variant_id: string;
+  readonly sku: string;
+  readonly size: 'P' | 'M' | 'G' | null;
+  readonly color_label: string | null;
+  readonly swatch: readonly string[];
+  readonly filament_id: string | null;
+  /** Preço do filamento ligado; `null` sem filamento (o custo do filamento não entra). */
+  readonly filament_price_per_kg_cents: number | null;
+  readonly weight_mg: number;
+  readonly print_seconds: number;
+  readonly assembly_minutes: number;
+  /** `null` = sem preço vigente. */
+  readonly sale_price_cents: number | null;
+}
+
+/** Componente usado por uma variante, com o custo unitário atual. */
+export interface VariantComponentCostRow {
+  readonly variant_id: string;
+  readonly qty: number;
+  readonly unit_cost_micro: number;
+}
+
+/** Filamento com o nome do material, para a lista de Preços e custos. */
+export interface FilamentListRow {
+  readonly id: string;
+  readonly material_name: string;
+  readonly brand: string;
+  readonly color: string;
+  readonly price_per_kg_cents: number;
+  readonly active: boolean;
+}
+
+/** Entradas do custo de uma variante que o dono edita (1.10). */
+export interface VariantCostUpdate {
+  readonly weight_mg: number;
+  readonly print_seconds: number;
+  readonly assembly_minutes: number;
+  readonly filament_id: string | null;
+}
+
 export interface CatalogRepo {
   /** Produtos não apagados. */
   countProducts(db: Db): Promise<number>;
@@ -135,6 +182,25 @@ export interface CatalogRepo {
   findBundleForSale(db: Db, bundleId: string): Promise<BundleForSale | null>;
   /** Custos vigentes em `at` (o registro mais recente com valid_from ≤ at). */
   findCostSettings(db: Db, at: string): Promise<CostSettingsRow | null>;
+  /** Mesmas variantes de `listSellableVariants`, com peso, tempo, montagem e filamento. */
+  listPricingVariants(db: Db, at: string): Promise<PricingVariantRow[]>;
+  /** Componentes não apagados de todas as variantes (uma consulta). */
+  listVariantComponentCosts(db: Db): Promise<VariantComponentCostRow[]>;
+  /** Filamentos não apagados, por material, marca e cor. */
+  listFilaments(db: Db): Promise<FilamentListRow[]>;
+  findFilament(db: Db, filamentId: string): Promise<FilamentListRow | null>;
+  /** Cadastro (não é evento): troca as entradas do custo e devolve o `updated_at` gravado. */
+  updateVariantCost(
+    db: Db,
+    variantId: string,
+    fields: VariantCostUpdate,
+  ): Promise<{ readonly updated_at: string }>;
+  /** Cadastro: troca o preço por kg (vendas antigas guardam o custo no snapshot). */
+  updateFilamentPrice(
+    db: Db,
+    filamentId: string,
+    pricePerKgCents: number,
+  ): Promise<{ readonly updated_at: string }>;
   insertMaterial(db: Db, row: MaterialRow): Promise<Stored<MaterialRow>>;
   insertFilament(db: Db, row: FilamentRow): Promise<Stored<FilamentRow>>;
   insertComponent(db: Db, row: ComponentRow): Promise<Stored<ComponentRow>>;
