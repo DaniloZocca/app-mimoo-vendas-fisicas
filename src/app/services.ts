@@ -11,6 +11,14 @@ import type { SettingsRepo } from '@/application/ports/SettingsRepo';
 import type { SalesRepo } from '@/application/ports/SalesRepo';
 import type { StockRepo } from '@/application/ports/StockRepo';
 import type { FairRepo } from '@/application/ports/FairRepo';
+import type { ExportScope } from '@/application/ports/ExportRepo';
+import type { FileExport } from '@/application/ports/FileExport';
+import type {
+  BackupResult,
+  BackupStatus,
+  ExportCsvResult,
+  ExportDeps,
+} from '@/application/export/exportData';
 import {
   openFair,
   takeStock,
@@ -149,6 +157,11 @@ export interface AppServices {
   /** Tema salvo em `settings.theme` (texto cru; quem valida é a tela). */
   readonly loadTheme: () => Promise<string | null>;
   readonly saveTheme: (theme: string) => Promise<void>;
+  /** Exportar (1.11, D-33): CSV de vendas + por item de uma feira (id) ou de todas (`null`). */
+  readonly exportSalesCsv: (scope: ExportScope, share: boolean) => Promise<ExportCsvResult>;
+  /** Backup JSON de todas as tabelas; `share: false` ao fechar a feira (só grava). */
+  readonly backupNow: (share: boolean) => Promise<BackupResult>;
+  readonly loadBackupStatus: () => Promise<BackupStatus>;
   /** Caso de uso do 1.3: grava o seed do catálogo (validado com Zod) num banco sem produtos. */
   readonly importSeed: (input: unknown) => Promise<ImportSeedResult>;
   /** Este aparelho (criado na primeira abertura: letra A, dono). */
@@ -164,12 +177,18 @@ const BANCA_OFF = 'off';
 export interface CoreDeps {
   readonly clock: Clock;
   readonly idGen: IdGen;
+  /** Onde o CSV e o backup são gravados (1.11); sem ele, exportar falha com aviso. */
+  readonly files?: FileExport;
 }
+
+const NO_FILES: FileExport = {
+  save: () => Promise.reject(new Error('Exportar arquivos não está disponível aqui')),
+};
 
 /** Sobe as migrations, garante o aparelho e monta as portas sobre a conexão. */
 export async function createServices(
   connection: SqlConnection,
-  { clock, idGen }: CoreDeps,
+  { clock, idGen, files = NO_FILES }: CoreDeps,
 ): Promise<AppServices> {
   const { to } = await migrate(connection);
   const settings = createSqlSettingsRepo(clock);
@@ -182,6 +201,21 @@ export async function createServices(
   const fairs = createSqlFairRepo({ clock, deviceId: device.id });
   const fairDeps = { db: connection, clock, idGen, outbox, fairs, stock };
   const stockDeps = { ...fairDeps, catalog };
+  // Sob demanda (1.11): o CSV e o backup ficam fora do JS inicial (só Mais e a feira fechada usam).
+  async function loadExport() {
+    const [module, { createSqlExportRepo }] = await Promise.all([
+      import('@/application/export/exportData'),
+      import('@/infra/repos/sqlExportRepo'),
+    ]);
+    const deps: ExportDeps = {
+      db: connection,
+      clock,
+      exports: createSqlExportRepo(),
+      files,
+      deviceLetter: device.letter,
+    };
+    return { module, deps };
+  }
   return {
     db: connection,
     clock,
@@ -238,6 +272,18 @@ export async function createServices(
     rememberLastAccounts: (used) => rememberLastAccounts({ db: connection, settings }, used),
     loadTheme: () => settings.get(connection, 'theme'),
     saveTheme: (theme) => settings.set(connection, 'theme', theme),
+    exportSalesCsv: async (scope, share) => {
+      const { module, deps } = await loadExport();
+      return module.exportSalesCsv(deps, { scope, share });
+    },
+    backupNow: async (share) => {
+      const { module, deps } = await loadExport();
+      return module.backupNow(deps, { share });
+    },
+    loadBackupStatus: async () => {
+      const { module, deps } = await loadExport();
+      return module.loadBackupStatus(deps);
+    },
     // Sob demanda: o Zod do schema (~25 KB gzip) fica fora do JS inicial (só Ajustes e o dev usam).
     importSeed: async (input) => {
       const { importSeed } = await import('@/application/catalog/importSeed');
