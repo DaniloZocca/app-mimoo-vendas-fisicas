@@ -103,6 +103,10 @@ describe('Clock e IdGen injetados (regra 5)', () => {
     expect(await ruleIds('src/infra/sqlite/x.test.ts', code)).toContain(rule);
   });
 
+  it.each(cases)('%s é proibido nos roteiros E2E (e2e/)', async (_name, code, rule) => {
+    expect(await ruleIds('e2e/x.spec.ts', code)).toContain(rule);
+  });
+
   it('new Date(iso) com argumento continua permitido no domínio', async () => {
     const ids = await ruleIds('src/domain/x.ts', "export const d = new Date('2026-12-02');\n");
     expect(ids).not.toContain('no-restricted-syntax');
