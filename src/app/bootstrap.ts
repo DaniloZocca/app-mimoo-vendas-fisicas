@@ -65,6 +65,12 @@ async function boot(): Promise<BootResult> {
     const { importDevSeed } = await import('./devSeed');
     devSeed = (await importDevSeed(services.importSeed)).source;
   }
+  // Build de E2E (`vite build --mode e2e`, D-35): sempre o catálogo de exemplo. No build de produção
+  // o `MODE` é 'production' e o Vite tira este ramo e o e2eSeed.ts.
+  if (import.meta.env.MODE === 'e2e' && kind === 'sqljs-memoria') {
+    const { importE2eSeed } = await import('./e2eSeed');
+    await importE2eSeed(services.importSeed);
+  }
   const saved = await services.loadTheme();
   const theme: Theme = isTheme(saved) ? saved : 'padrao';
   applyTheme(theme);

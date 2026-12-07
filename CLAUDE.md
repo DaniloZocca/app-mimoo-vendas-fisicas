@@ -33,6 +33,8 @@ npm run lint         # ESLint (typescript-eslint strict + react-hooks + fronteir
 npm test             # Vitest
 npm run test:coverage # Vitest + cobertura (100% dos ramos de src/domain/, D-17)
 npm run format       # Prettier em tudo
+npm run e2e          # Playwright: build do modo e2e em dist-e2e/ + roteiros de e2e/ (fora do check; D-35)
+npx playwright install chromium  # uma vez por máquina, antes do primeiro e2e
 npm run importar:planilha # lê data/privado/*.xlsx → data/privado/seed.json + pendencias.md (-- --propor-mapa)
 npm run android:sync # build + cap sync android (copia dist/ para android/)
 npm run android:run  # build + cap run android (instala e abre no celular por USB)

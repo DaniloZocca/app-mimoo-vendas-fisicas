@@ -7,7 +7,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
-const TEST_FILES = ['**/*.test.{ts,tsx}'];
+const TEST_FILES = ['**/*.test.{ts,tsx}', 'e2e/**/*.ts'];
 
 /** Bloqueia `@/<camada>` e `../<camada>` (import relativo que sobe até a camada). */
 function layer(name) {
@@ -57,7 +57,16 @@ const CLOCK_SYNTAX = [
 ];
 
 export default defineConfig(
-  globalIgnores(['dist/', 'coverage/', 'android/', 'node_modules/', 'docs/referencia-site/']),
+  globalIgnores([
+    'dist/',
+    'dist-e2e/',
+    'test-results/',
+    'playwright-report/',
+    'coverage/',
+    'android/',
+    'node_modules/',
+    'docs/referencia-site/',
+  ]),
 
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
