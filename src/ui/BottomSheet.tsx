@@ -51,13 +51,13 @@ export function BottomSheet({ title, onClose, children, footer }: BottomSheetPro
         ].join(' ')}
       >
         <header className="flex items-center justify-between gap-3 pt-4 pb-2">
-          <h2 id={titleId} className="text-2xl font-semibold">
+          <h2 id={titleId} className="min-w-0 text-2xl font-semibold">
             {title}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="toque pressiona foco-chunky border-chunky rounded-chunky shadow-chunky-sm min-h-toque min-w-toque bg-papel px-3 font-display text-lg font-semibold text-tinta"
+            className="toque pressiona foco-chunky border-chunky rounded-chunky shadow-chunky-sm min-h-toque min-w-toque shrink-0 bg-papel px-3 font-display text-lg font-semibold text-tinta"
           >
             Fechar
           </button>
