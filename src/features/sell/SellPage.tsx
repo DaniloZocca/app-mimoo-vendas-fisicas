@@ -74,6 +74,8 @@ export interface SellPageProps {
   readonly loadTodaySales: () => Promise<SalesDay>;
   /** Barra de abas (1.9), mostrada com o carrinho vazio. */
   readonly onNavigate: (tab: Tab) => void;
+  /** Modo Banca (1.10, D-32): aparece no contador do cabeçalho. */
+  readonly banca: boolean;
 }
 
 function salesCountLabel(count: number | undefined): string {
@@ -127,6 +129,7 @@ export default function SellPage({
   onOpenFair,
   onNavigate,
   loadTodaySales,
+  banca,
 }: SellPageProps) {
   const queryClient = useQueryClient();
   const grid = useQuery({ queryKey: SELL_GRID_KEY, queryFn: loadGrid });
@@ -333,7 +336,10 @@ export default function SellPage({
             <span className="truncate font-display text-lg leading-tight font-semibold tabular-nums">
               {salesCountLabel(todaySales.data?.validCount)} ›
             </span>
-            <span className="truncate text-xs font-bold">hoje · {deviceLetter}</span>
+            <span className="truncate text-xs font-bold">
+              hoje · {deviceLetter}
+              {banca ? ' · modo Banca' : ''}
+            </span>
           </button>
           <Button
             size="compact"

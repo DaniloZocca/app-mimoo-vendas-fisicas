@@ -1,5 +1,5 @@
 // Raiz das telas: abre direto em Vender (passo 1.5, CONTEXTO §9). Rotas por hash (funciona no WebView
-// do Capacitor sem servidor): #/ajustes, #/vendas, #/feira[/<id>] e #/estoque (lazy, no build também) e #/design (lazy, só no `npm run dev`:
+// do Capacitor sem servidor): #/ajustes, #/vendas, #/feira[/<id>], #/estoque e #/precos (lazy, no build também) e #/design (lazy, só no `npm run dev`:
 // no build `import.meta.env.DEV` vira `false` e o Vite tira a tela, o import dela e o botão).
 import { useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
@@ -20,12 +20,14 @@ const SettingsPage = lazy(() => import('@/features/settings/SettingsPage.tsx'));
 const HistoryPage = lazy(() => import('@/features/history/HistoryPage.tsx'));
 const FairPage = lazy(() => import('@/features/fair/FairPage.tsx'));
 const StockPage = lazy(() => import('@/features/stock/StockPage.tsx'));
+const PricingPage = lazy(() => import('@/features/pricing/PricingPage.tsx'));
 
 const DESIGN_HASH = '#/design';
 const SETTINGS_HASH = '#/ajustes';
 const SALES_HASH = '#/vendas';
 const FAIR_HASH = '#/feira';
 const STOCK_HASH = '#/estoque';
+const PRICING_HASH = '#/precos';
 
 /** Barra de abas (1.9): Vender · Feira · Estoque · Mais (Ajustes). */
 const TAB_HASH: Record<Tab, string> = {
@@ -69,12 +71,21 @@ export function App({ boot }: { readonly boot: BootResult }) {
   const queryClient = useQueryClient();
   const hash = useSyncExternalStore(subscribeHash, readHash);
   const [theme, setTheme] = useState<Theme>(boot.theme);
+  const [banca, setBanca] = useState(boot.banca);
 
   function changeTheme(next: Theme): void {
     setTheme(next);
     applyTheme(next);
     // Só visual: se não gravar, o tema volta ao salvo na próxima abertura.
     services.saveTheme(next).catch(() => undefined);
+  }
+
+  function changeBanca(on: boolean): void {
+    setBanca(on);
+    // Se não gravar, a tela avisa e volta ao que estava gravado.
+    services.saveBancaMode(on).catch(() => {
+      setBanca(!on);
+    });
   }
 
   if (DesignPage && hash === DESIGN_HASH) {
@@ -135,6 +146,34 @@ export function App({ boot }: { readonly boot: BootResult }) {
             go(reportId === null || reportId === '' ? '' : FAIR_HASH);
           }}
           onNavigate={navigate}
+          banca={banca}
+        />
+      </Suspense>
+    );
+  }
+
+  // Preços e custos (1.10) é só do dono: no modo Banca o endereço cai em Ajustes.
+  if (hash === PRICING_HASH && !banca) {
+    // Preço novo muda a grade de Vender (preço e variante sem preço que passa a vender).
+    const touchingGrid = <A extends unknown[], R>(fn: (...args: A) => Promise<R>) => {
+      return async (...args: A): Promise<R> => {
+        const result = await fn(...args);
+        void queryClient.invalidateQueries({ queryKey: SELL_GRID_KEY });
+        return result;
+      };
+    };
+    return (
+      <Suspense fallback={null}>
+        <PricingPage
+          loadPricing={services.loadPricing}
+          setPrice={touchingGrid(services.setPrice)}
+          updateVariantCost={services.updateVariantCost}
+          setFilamentPrice={services.setFilamentPrice}
+          saveCostSettings={services.saveCostSettings}
+          onBack={() => {
+            go(SETTINGS_HASH);
+          }}
+          onNavigate={navigate}
         />
       </Suspense>
     );
@@ -150,6 +189,7 @@ export function App({ boot }: { readonly boot: BootResult }) {
           adjustStock={touchingStock(services.adjustStock)}
           registerLoss={touchingStock(services.registerLoss)}
           onNavigate={navigate}
+          banca={banca}
         />
       </Suspense>
     );
@@ -170,7 +210,7 @@ export function App({ boot }: { readonly boot: BootResult }) {
     );
   }
 
-  if (hash === SETTINGS_HASH) {
+  if (hash === SETTINGS_HASH || hash === PRICING_HASH) {
     const about = [
       `Banco pronto · versão ${String(services.schemaVersion)}`,
       `Aparelho ${services.device.letter} · ${DATABASE_LABEL[databaseKind]}`,
@@ -200,6 +240,11 @@ export function App({ boot }: { readonly boot: BootResult }) {
               : undefined
           }
           onNavigate={navigate}
+          banca={banca}
+          onBancaChange={changeBanca}
+          onOpenPricing={() => {
+            go(PRICING_HASH);
+          }}
         />
       </Suspense>
     );
@@ -227,6 +272,7 @@ export function App({ boot }: { readonly boot: BootResult }) {
       }}
       loadTodaySales={() => services.loadSalesDay(0)}
       onNavigate={navigate}
+      banca={banca}
     />
   );
 }

@@ -1,5 +1,6 @@
 // Tela de Ajustes (passo 1.3: "Importar catálogo"; 1.5: "Sobre este aparelho"; 1.6: contas
-// bancárias; o 1.12 completa).
+// bancárias; 1.10: modo Banca e Preços e custos; o 1.12 completa). No modo Banca (D-32) só ficam o
+// interruptor da Banca e "Sobre": somem Preços e custos, Importar catálogo e as contas bancárias.
 // Carregada sob demanda (React.lazy) em #/ajustes. O arquivo vem do seletor do sistema (no Android,
 // o WebView do Capacitor abre o seletor de arquivos) e é validado com Zod no caso de uso.
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
@@ -18,6 +19,10 @@ export interface SettingsPageProps extends BankAccountsSectionProps {
   readonly about: readonly string[];
   /** Só no `npm run dev`: abre a tela /design. */
   readonly onOpenDesign?: () => void;
+  /** Modo Banca (1.10, D-32): liga e desliga com 1 toque, sem PIN (decisão do dono). */
+  readonly banca: boolean;
+  readonly onBancaChange: (on: boolean) => void;
+  readonly onOpenPricing: () => void;
 }
 
 const TONE_CLASS = {
@@ -41,6 +46,9 @@ export default function SettingsPage({
   onOpenDesign,
   loadPaymentAccounts,
   saveBankAccount,
+  banca,
+  onBancaChange,
+  onOpenPricing,
 }: SettingsPageProps) {
   const input = useRef<HTMLInputElement>(null);
   const [products, setProducts] = useState<number | null>(null);
@@ -89,50 +97,87 @@ export default function SettingsPage({
       </header>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-2xl font-semibold">Catálogo</h2>
+        <h2 className="text-2xl font-semibold">Modo Banca</h2>
         <p className="text-lg">
-          {products === null
-            ? 'Contando produtos…'
-            : products === 0
-              ? 'Nenhum produto neste aparelho.'
-              : `${String(products)} ${products === 1 ? 'produto' : 'produtos'} neste aparelho.`}
+          {banca
+            ? 'Ligado: custos, lucro, preços e lançamentos de estoque estão escondidos.'
+            : 'Para quem ajuda na banca: esconde custos, lucro, preços e lançamentos de estoque.'}
         </p>
-        <p className="text-texto-suave">
-          Escolha o arquivo seed.json gerado a partir da planilha. Só funciona com o catálogo vazio.
-        </p>
-        <input
-          ref={input}
-          type="file"
-          accept="application/json,.json"
-          className="hidden"
-          onChange={(event) => void onFile(event)}
-        />
         <Button
-          variant="primary"
+          variant={banca ? 'neutral' : 'secondary'}
           size="lg"
           fullWidth
-          disabled={busy || products === null || products > 0}
-          onClick={() => input.current?.click()}
+          aria-pressed={banca}
+          onClick={() => {
+            onBancaChange(!banca);
+          }}
         >
-          {busy ? 'Importando…' : 'Importar catálogo'}
+          {banca ? 'Sair do modo Banca' : 'Ligar modo Banca'}
         </Button>
-        {message && (
-          <div
-            role="status"
-            className={`border-chunky rounded-chunky shadow-chunky flex flex-col gap-1 p-4 ${TONE_CLASS[message.tone]}`}
-          >
-            <p className="font-display text-xl font-semibold">{message.title}</p>
-            {message.lines.map((line) => (
-              <p key={line}>{line}</p>
-            ))}
-          </div>
-        )}
       </section>
 
-      <BankAccountsSection
-        loadPaymentAccounts={loadPaymentAccounts}
-        saveBankAccount={saveBankAccount}
-      />
+      {!banca && (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-2xl font-semibold">Preços e custos</h2>
+          <p className="text-texto-suave">
+            Custo de cada peça, preço sugerido, preço de venda, filamentos e parâmetros.
+          </p>
+          <Button variant="primary" size="lg" fullWidth onClick={onOpenPricing}>
+            Preços e custos ›
+          </Button>
+        </section>
+      )}
+
+      {!banca && (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-2xl font-semibold">Catálogo</h2>
+          <p className="text-lg">
+            {products === null
+              ? 'Contando produtos…'
+              : products === 0
+                ? 'Nenhum produto neste aparelho.'
+                : `${String(products)} ${products === 1 ? 'produto' : 'produtos'} neste aparelho.`}
+          </p>
+          <p className="text-texto-suave">
+            Escolha o arquivo seed.json gerado a partir da planilha. Só funciona com o catálogo
+            vazio.
+          </p>
+          <input
+            ref={input}
+            type="file"
+            accept="application/json,.json"
+            className="hidden"
+            onChange={(event) => void onFile(event)}
+          />
+          <Button
+            variant="primary"
+            size="lg"
+            fullWidth
+            disabled={busy || products === null || products > 0}
+            onClick={() => input.current?.click()}
+          >
+            {busy ? 'Importando…' : 'Importar catálogo'}
+          </Button>
+          {message && (
+            <div
+              role="status"
+              className={`border-chunky rounded-chunky shadow-chunky flex flex-col gap-1 p-4 ${TONE_CLASS[message.tone]}`}
+            >
+              <p className="font-display text-xl font-semibold">{message.title}</p>
+              {message.lines.map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {!banca && (
+        <BankAccountsSection
+          loadPaymentAccounts={loadPaymentAccounts}
+          saveBankAccount={saveBankAccount}
+        />
+      )}
 
       <section className="flex flex-col gap-2">
         <h2 className="text-2xl font-semibold">Sobre este aparelho</h2>
