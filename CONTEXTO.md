@@ -165,7 +165,8 @@ dinheiro; `Date.now()`/`new Date()` no domínio; libs de UI pesadas (MUI, Ant, C
 `backdrop-filter`/sombras com blur; CDN de fontes/ícones (o app roda offline).
 
 **Configuração:** `VITE_API_BASE_URL` em `.env` (Fase 2, nunca versionado). Chave Pix, nome e cidade do recebedor na
-tabela `settings` (editável em Ajustes; sem PIN, D-32).
+tabela `settings`, editáveis em Ajustes só na Fase 4, junto do QR Pix opcional (D-24; decisão do dono no 1.12).
+Preferências do aparelho em `settings`: `theme`, `keep_screen_on` e `vibration` (`on`/`off`, ausente = ligado; D-34).
 
 ## 6. Modelo de dados
 
@@ -361,7 +362,8 @@ no tema Noite); pressionado = `translate(3px,3px)` em 80 ms (só o transform ani
 (fundo branco, borda 4 px, para luz forte), **Noite** (fundo `#121019`, cards claros, sombra e foco rosa, para salões escuros).
 
 **Movimento:** só `transform`/`opacity`, 80–150 ms, `ease-out`; nada contínuo; respeitar `prefers-reduced-motion`;
-vibração curta (10–20 ms) ao adicionar item e concluir venda (desligável).
+vibração curta (impacto leve do `@capacitor/haptics`) ao adicionar item e concluir venda (desligável em Ajustes,
+D-34).
 
 **Ícones:** um conjunto de traço grosso arredondado, empacotado com import por ícone (Lucide ou Phosphor), traço
 2,5 px, sempre com texto nas ações principais.
