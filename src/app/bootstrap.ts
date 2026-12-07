@@ -1,8 +1,16 @@
 // Abre o banco e monta os serviços uma única vez por carregamento da página (o StrictMode do React
 // monta os componentes duas vezes em dev; a promessa fica guardada aqui).
+import {
+  createScreenAwakeSync,
+  type DevicePreferences,
+  type ScreenAwakeSync,
+} from '@/application/device/preferences';
+import type { Haptics } from '@/application/ports/DeviceFeedback';
 import type { FileExport } from '@/application/ports/FileExport';
 import { systemClock } from '@/infra/clock/systemClock';
 import { createUlidIdGen } from '@/infra/clock/ulidIdGen';
+import { createCapacitorHaptics } from '@/infra/device/capacitorHaptics';
+import { createKeepAwake } from '@/infra/device/keepAwake';
 import { applyTheme, THEMES, type Theme } from '@/ui/theme';
 import { openDatabase, type DatabaseKind } from './openDatabase';
 import { openFileExport } from './openFileExport';
@@ -18,6 +26,12 @@ export interface BootResult {
   readonly theme: Theme;
   /** Modo Banca salvo em `settings` (1.10, D-32): fechar e reabrir não tira o celular da Banca. */
   readonly banca: boolean;
+  /** Tela ligada em Vender e vibração (1.12, D-34), lidas de `settings`. */
+  readonly preferences: DevicePreferences;
+  /** Vibração curta (plugin Haptics; no navegador, `navigator.vibrate`). */
+  readonly haptics: Haptics;
+  /** Flag de tela ligada do aparelho (plugin próprio KeepAwake; no navegador, nada). */
+  readonly screenAwake: ScreenAwakeSync;
 }
 
 function isTheme(value: string | null): value is Theme {
@@ -55,7 +69,17 @@ async function boot(): Promise<BootResult> {
   const theme: Theme = isTheme(saved) ? saved : 'padrao';
   applyTheme(theme);
   const banca = await services.loadBancaMode();
-  return { services, databaseKind: kind, devSeed, theme, banca };
+  const preferences = await services.loadDevicePreferences();
+  return {
+    services,
+    databaseKind: kind,
+    devSeed,
+    theme,
+    banca,
+    preferences,
+    haptics: createCapacitorHaptics(),
+    screenAwake: createScreenAwakeSync(createKeepAwake()),
+  };
 }
 
 let pending: Promise<BootResult> | null = null;

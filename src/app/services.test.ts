@@ -91,3 +91,22 @@ describe('createServices', () => {
     ]);
   });
 });
+
+describe('preferências do aparelho (1.12, D-34)', () => {
+  it('banco novo: tela ligada e vibração ligadas; desligar sobrevive a reabrir', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'mimoo-prefs-'));
+    dirs.push(dir);
+    const file = join(dir, 'pdv.db');
+    const first = await createServices(openBetterSqliteDb(file), deps());
+    expect(await first.loadDevicePreferences()).toEqual({ keepScreenOn: true, vibration: true });
+    await first.saveDevicePreference('keep_screen_on', false);
+    await first.saveDevicePreference('vibration', false);
+    await first.close();
+
+    const again = await createServices(openBetterSqliteDb(file), deps());
+    expect(await again.loadDevicePreferences()).toEqual({ keepScreenOn: false, vibration: false });
+    await again.saveDevicePreference('vibration', true);
+    expect(await again.loadDevicePreferences()).toEqual({ keepScreenOn: false, vibration: true });
+    await again.close();
+  });
+});
