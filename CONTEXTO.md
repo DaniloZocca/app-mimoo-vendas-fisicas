@@ -297,10 +297,18 @@ CRC16-CCITT-FALSE: polinômio `0x1021`, inicial `0xFFFF`, sem reflexão, sem XOR
 O Pix nasce `pending_confirmation`; o app **nunca** afirma que o Pix foi recebido.
 
 ### 7.7 Exportação
-CSV UTF-8 **com BOM**, `;`, decimal com vírgula, data `dd/mm/aaaa` (abre direto no Excel pt-BR), colunas da aba
-"📈 Vendas": `ID; Data; Entrada; Tipo; Cliente/Origem; Produto; Unidades; Forma de Pgmt.; Banco` (produtos
-concatenados com " + "), mais um CSV por item. Backup JSON de todas as tabelas + versão do schema em
-`Documents/MimooPDV/`, compartilhável pelo menu do Android.
+CSV UTF-8 **com BOM**, `;`, decimal com vírgula sem "R$" e sem separador de milhar, data `dd/mm/aaaa` no fuso do
+aparelho (abre direto no Excel pt-BR), colunas da aba "📈 Vendas" + `Obs.`:
+`ID; Data; Entrada; Tipo; Cliente/Origem; Produto; Unidades; Forma de Pgmt.; Banco; Obs.` (D-33).
+- Tipo = "Venda"; Cliente/Origem = nome da feira ou "Ateliê"; produtos concatenados com " + " (sem repetir).
+- Formas como na planilha: "Dinheiro", "PIX", "Débito", "Crédito", "Outro" (sem parcelas no nome); `Obs.` leva as
+  parcelas ("3x") e "Pix a conferir".
+- **Venda dividida = uma linha por pagamento**: `V-A-0042/1`, `/2`…, com Entrada, Forma e Banco daquela parte;
+  Produto e Unidades só na /1 e "-" nas outras (nunca " + " em Forma e Banco: quebra as somas da planilha).
+- Vendas estornadas ficam de fora; texto que começa com `=`, `+`, `-` ou `@` ganha `'` na frente (só colunas de texto).
+Mais um CSV por item (preço, desconto, total, custo e kit). Backup JSON de todas as tabelas + versão do schema (sem
+`owner_pin_hash`), nome com a letra do aparelho + data e hora, em `Documents/MimooPDV/` (se o Android recusar, na
+pasta do app), compartilhável pelo menu do Android; automático ao fechar a feira. Exportar some no modo Banca.
 
 ## 8. Identidade visual — "Kawaii Chunky"
 
@@ -379,8 +387,8 @@ Toda tela é julgada por: *quantos toques?* e *dá para usar com uma mão?*
 carrinho, a barra Cobrar fica no lugar dela (D-31) — (Mais: Catálogo, Preços e custos,
 Relatórios, Ajustes, Backup, Sobre). Abre **direto em Vender**; sem login; logo por < 500 ms enquanto o SQLite abre.
 **Modo Banca** (D-32, sem PIN): liga e desliga com 1 toque em Mais e continua ligado depois de reabrir o app; esconde
-Preços e custos, CMV e lucro da feira, Entrada/Ajuste/Perda do Estoque, Importar catálogo e contas bancárias. Vender,
-Desfazer, estorno, "vender mesmo assim", abrir/fechar feira e conferir Pix continuam iguais.
+Preços e custos, CMV e lucro da feira, Entrada/Ajuste/Perda do Estoque, Importar catálogo, contas bancárias e
+Exportar e backup (o backup automático ao fechar a feira continua, D-33). Vender, Desfazer, estorno, "vender mesmo assim", abrir/fechar feira e conferir Pix continuam iguais.
 
 **Tela Vender:**
 ```

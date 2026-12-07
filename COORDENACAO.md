@@ -9,8 +9,8 @@ A especificação está em `CONTEXTO.md`.
 ## Estado atual
 
 - **Fase:** 1 — MVP offline, 1 celular (Fase 0 fechada em 2026-12-03)
-- **Último passo concluído:** 1.10 Preços e custos + modo Banca (sem PIN, D-32)
-- **Próximo passo:** 1.11 Exportar CSV + backup JSON + compartilhar
+- **Último passo concluído:** 1.11 Exportar CSV + backup JSON + compartilhar (D-33)
+- **Próximo passo:** 1.12 Ajustes: chave Pix, nome/cidade, contas bancárias, tema, manter tela ligada, vibração
 - **Bloqueios / aguardando o dono:** respostas P1, P3, P4, P6, P7 e P8
 
 ---
@@ -355,7 +355,33 @@ debug abre no celular; mapa de materiais **aprovado pelo dono**.
       *Pendente:* conferir no emulador; kits, cadastro de produto/variação, cor do chip (P7) e foto ficam para um
       passo próprio (decisão do dono); custo dos componentes (peças extras) ainda sem tela; preço com o teclado de
       texto do Android (não o teclado da maquininha da Cobrar).
-- [ ] 1.11 Exportar CSV + backup JSON + compartilhar.
+- [x] 1.11 Exportar CSV + backup JSON + compartilhar (D-33).
+      *Feito:* domínio `exportCsv.ts` com testes primeiro (100% de ramos): CSV UTF-8 com BOM, `;`, CRLF, vírgula
+      decimal sem "R$" e sem separador de milhar, dd/mm/aaaa; colunas da aba "📈 Vendas" + **Obs.** no fim
+      (parcelas "3x" e "Pix a conferir"); formas como na planilha ("Dinheiro", "PIX", "Débito", "Crédito",
+      "Outro", sem parcelas no nome); **venda dividida = uma linha por pagamento** (`V-A-0042/1`, `/2`…, Entrada,
+      Forma e Banco da parte; Produto e Unidades só na /1 e "-" nas outras); Cliente/Origem = nome da feira ou
+      "Ateliê"; texto que começa com = + - @ neutralizado com ' só nas colunas de texto; CSV por item com preço,
+      desconto, total, custo (half-up só no fim) e kit. Vendas estornadas ficam fora dos dois CSVs. Casos de uso em
+      `src/application/export/` (lidos numa transação, carregados por `import()`): `exportSalesCsv` (todas as
+      vendas ou de uma feira), `backupNow` (todas as tabelas + versão do banco, **sem `owner_pin_hash`**, nome
+      `mimoo-backup-A-aaaa-mm-dd-hhmm.json`; só depois de gravar marca `sync_state.last_backup_at`) e
+      `loadBackupStatus`. Portas `ExportRepo` (SQL em `sqlExportRepo.ts`; nome de tabela só se veio do
+      `sqlite_master`) e `FileExport`: no APK grava em `Documents/MimooPDV/` e, se o Android recusar, na pasta do
+      app (pedido do dono), e abre o menu de compartilhar; no navegador, download. Plugins `@capacitor/filesystem`
+      8.1.6 e `@capacitor/share` 8.0.3 (D-33), carregados no primeiro exportar; manifesto com
+      `WRITE_EXTERNAL_STORAGE` até a API 29, `READ_EXTERNAL_STORAGE` até a 32 e `requestLegacyExternalStorage`
+      (Android 10); `file_paths.xml` com a pasta do app. Telas: "Exportar e backup" em Mais (`#/exportar`, lazy;
+      todas as vendas ou uma feira; Exportar CSV, Fazer backup e "Último backup hoje às 14:32"); o resumo da feira
+      fechada ganhou os mesmos botões; **ao fechar a feira o backup é automático** (grava sem compartilhar, também
+      no modo Banca) e o toast diz "· Backup salvo". No modo Banca a tela e os botões somem (custo e lucro). Testes
+      de ponta a ponta nos três adaptadores (formato exato, dividido, estornada, escopo da feira, Pix conferido,
+      backup sem o hash, falha ao gravar não marca backup). Conferido no Chromium em 360×800 nos 3 temas: exportar
+      = **3 toques** (Mais → Exportar e backup → Exportar CSV de tudo); arquivo com BOM abre como esperado. JS
+      inicial 125,5 KB gzip (era 125). Capturas em `passo-1.11/`.
+      *Pendente:* conferir no emulador: Android ≤ 9 (pede permissão; negar cai na pasta do app), Android 10
+      (legacy storage) e 11+ (Documents sem permissão), menu de compartilhar com 2 arquivos e o CSV aberto no Excel;
+      restaurar backup fica fora (sem passo no roadmap); indicador de backup no cabeçalho (RF19) na Fase 2.
 - [ ] 1.12 Ajustes: chave Pix, nome/cidade, contas bancárias, tema, manter tela ligada, vibração.
 - [ ] 1.13 E2E Playwright: abrir feira → 3 vendas → estorno → fechar.
 
@@ -455,6 +481,7 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 | D-29 | 2026-12-03 | Estorno (1.7): sem migration (`sale_voids.sale_id` já é `UNIQUE` e os gatilhos append-only são da v1). Movimentações do estorno com `ref_type = 'sale_void'`, `ref_id` = id do estorno e o motivo em `reason`; quantidades lidas das movimentações `sale` da venda, não do carrinho. "Desfazer" = estorno com "Desfeita pelo operador"; o carrinho só volta se o atual estiver vazio (pedido do dono). **Dia local:** a porta `Clock` ganhou `offsetMinutesAt(iso)` (fuso do aparelho, minutos a leste de UTC); gravar continua em UTC e "vendas do dia", a hora mostrada e a data do CSV (1.11) usam `localParts`/`localDayRange` do domínio (venda às 22:30 em São Paulo é do dia local). Pix de venda estornada sai do "a conferir" (`isPixToCheck`). Histórico em `#/vendas` aberto pelo contador do cabeçalho (até a aba Feira no 1.8). Sem dependência nova |
 | D-30 | 2026-12-06 | Feira (1.8). **Migration v3:** índice único parcial `events_one_open_idx` (`status = 'open'` e não apagada) garante **uma feira aberta por vez** e `cash_entries.event_id` (fundo de troco da feira). "Uma feira aberta" é **regra local do aparelho**: revisar na Fase 2/3, quando as feiras vierem do servidor, para o índice não quebrar o sync (pedido do dono). Abrir = uma transação: `events` já `open` + local `event` + fundo de troco opcional (`cash_entries` tipo `change_fund`) + alocação do Ateliê (`allocate_out`/`allocate_in`, `ref_type = 'allocation'`, mesmo `ref_id` no lote); "Levar mais" usa a mesma alocação. Fechar = uma transação: contagem opcional (vem preenchida com a sobra esperada; diferença vira `adjust` "Contagem no fechamento"), sobra contada volta ao Ateliê (`return_out`/`return_in`, `ref_type = 'return'`) e `events.status = 'closed'` (cadastro, não evento; outbox `update`). Fechar antes de `ends_on` pede confirmação na tela. Conferir Pix = `payment_confirmations` (1 toque; recusa Pix de venda estornada ou já conferido). Fechamento: faturamento e CMV só de vendas não estornadas (CMV = Σ qty × custo snapshot em micro, half-up só no fim); lucro líquido = bruto − banca − deslocamento − taxas, com **taxas = 0 e aviso na tela enquanto a P8 estiver aberta**; caixa esperado = dinheiro das vendas não estornadas + fundo de troco. Vender: com feira aberta a grade e a baixa usam o local da feira; o local aparece como chip-botão ("Feira: AnimeCon ▸" / "Ateliê ▸") que abre `#/feira`. Barra inferior Vender · Feira · Estoque · Mais fica para decidir no 1.9. Sem dependência nova |
 | D-31 | 2026-12-07 | Estoque (1.9). Ajuste é **por contagem**: o operador informa o saldo contado e o caso de uso grava a diferença (`adjust`, motivo obrigatório); contagem igual ao saldo não grava. Perda (`loss`) só até o saldo do local (mais que isso é ajuste). Entrada de produção (`production_in`) entra sempre no Ateliê; ajuste e perda valem no Ateliê ou no local da feira aberta (feira fechada não recebe lançamento). Movimentações da tela com `ref_type = 'stock_entry'` e `ref_id` nulo. Navegação: **barra de abas** Vender · Feira · Estoque · Mais nas telas principais (CONTEXTO §9); em Vender, com item no carrinho, a barra Cobrar substitui as abas (escolha do dono, mantém 6 cards em 360×800). Sem migration nem dependência nova |
+| D-33 | 2026-12-07 | Exportar e backup (1.11). Dependências novas: **`@capacitor/filesystem` 8.1.6** (gravar em `Documents/MimooPDV/`, pede a permissão sozinho no Android ≤ 10) e **`@capacitor/share` 8.0.3** (menu de compartilhar do Android); os dois oficiais do Capacitor 8 (as versões 9 exigem Capacitor 9), carregados por `import()` no primeiro exportar. Se Documents falhar, grava na pasta do app (`Directory.Data`, exposta no `file_paths.xml`) e compartilha de lá. Formato do CSV com os ajustes do dono ao aprovar o plano: venda dividida = uma linha por pagamento (`/1`, `/2`…; nunca " + " em Forma e Banco, que quebraria as somas), "PIX" maiúsculo, coluna "Obs.", números sem "R$" nem milhar, neutralização de fórmula só no texto; estornadas fora dos CSVs. Backup = JSON de todas as tabelas + `schemaVersion`, sem `owner_pin_hash`, nome com a letra do aparelho + data e hora locais; `sync_state.last_backup_at` só muda depois de gravar; backup automático ao fechar a feira (sem compartilhar, também no modo Banca). A tela de exportar some no modo Banca. Sem migration. Restaurar backup fica fora |
 | D-32 | 2026-12-07 | Preços e custos + modo Banca (1.10). **Sem PIN** (decisão do dono ao aprovar o plano): o modo Banca liga e desliga com 1 toque em Mais; "vender mesmo assim", estorno e fechar antes do fim continuam como antes (substitui RF13 "troca com PIN", a nota da D-26 e o PIN do estorno no §7.3); `settings.owner_pin_hash` fica sem uso. Banca guardada em `settings.banca_mode` (`on`/`off`, sobrevive a reabrir) e aplicada só na tela: esconde Preços e custos, CMV/lucro da feira, Entrada/Ajuste/Perda do Estoque, Importar catálogo e contas bancárias. Preço novo = **linha nova** em `price_list` com `valid_from` = agora (sem fechar a anterior com `valid_to`: a consulta pega a mais recente); preço igual ao vigente não grava; preço > 0. Parâmetros = versão nova em `cost_settings`. Peso, tempo, montagem e filamento da variante e o preço por kg do filamento são **cadastro** (UPDATE + outbox `update` com as colunas trocadas); as vendas antigas guardam preço e custo no snapshot. Tempo em horas com até 4 casas (ida e volta exata em segundos). Sem migration nem dependência nova |
 | D-20 | 2026-12-03 | Capacitor do 0.9: `@capacitor/core` e `@capacitor/android` 8.6.3 (dependências) e `@capacitor/cli` 8.6.3 (dev), a maior 8.x por semver (a 9.0.0 fica de fora, D-9). Sem plugins extras: barras do sistema e safe areas pelo SystemBars que já vem no core 8 (sem `@capacitor/status-bar`/`safe-area`), splash pelo tema `Theme.SplashScreen` do modelo (sem `@capacitor/splash-screen`). Ícone e splash gerados uma vez com `npx @capacitor/assets@4.0.0`, fora do `package.json`. Build exige **JDK 21** separado (Temurin): o JBR 25 do Android Studio atual não roda o Gradle 8.14.3 |
 
@@ -463,6 +490,10 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 ## Diário de sessões
 
 Uma linha por sessão, mais recente no topo: `aaaa-mm-dd — o que foi feito — próximo passo`.
+
+- 2026-12-07 — 1.11 Exportar CSV + backup (D-33): CSV no formato da aba Vendas (dividida = uma linha por
+  pagamento, PIX, Obs.), CSV por item, backup JSON sem o hash do PIN, Documents/MimooPDV com recuo para a pasta
+  do app, compartilhar e backup automático ao fechar a feira (plano aprovado com os ajustes do Zocca) — 1.12 Ajustes
 
 - 2026-12-07 — 1.10 Preços e custos + modo Banca (D-32): preço novo como linha nova, custo da variante,
   filamentos e parâmetros versionados; modo Banca sem PIN (o Zocca aprovou o plano tirando o PIN) — 1.11 Exportar
