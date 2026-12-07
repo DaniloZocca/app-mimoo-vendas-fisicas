@@ -9,8 +9,9 @@ A especificação está em `CONTEXTO.md`.
 ## Estado atual
 
 - **Fase:** 1 — MVP offline, 1 celular (Fase 0 fechada em 2026-12-03)
-- **Último passo concluído:** 1.12 Ajustes: tema, manter tela ligada e vibração (D-34)
-- **Próximo passo:** 1.13 E2E Playwright: abrir feira → 3 vendas → estorno → fechar
+- **Último passo concluído:** 1.13 E2E Playwright: abrir feira → 3 vendas → estorno → fechar (D-35)
+- **Próximo passo:** fechar a Fase 1 com o "Ensaio de feira" no celular (sessão no Windows: APK com 1.9–1.12, tela
+  ligada e vibração, modo avião); depois 2.1
 - **Bloqueios / aguardando o dono:** respostas P1, P3, P4, P6, P7 e P8
 
 ---
@@ -402,7 +403,27 @@ debug abre no celular; mapa de materiais **aprovado pelo dono**.
       nuvem, sem Android SDK); no celular, conferir que a tela não apaga em Vender, apaga normalmente em Feira,
       Estoque e Mais, continua ligada depois de ir ao segundo plano e voltar com Vender aberta, e que a vibração
       sente-se leve e some ao desligar.
-- [ ] 1.13 E2E Playwright: abrir feira → 3 vendas → estorno → fechar.
+- [x] 1.13 E2E Playwright: abrir feira → 3 vendas → estorno → fechar (D-35).
+      *Feito:* `@playwright/test` 1.65.2, só Chromium (motor do WebView). O roteiro roda no **build de produção**
+      feito no modo `e2e` (`npm run build:e2e` → `dist-e2e/`, servido pelo `vite preview`), que só acrescenta o
+      catálogo de `data/seed-exemplo.json` (`src/app/e2eSeed.ts`, nunca o `data/privado/`); o build normal e o APK
+      não têm o seed (conferido no `dist/`). `e2e/feira.spec.ts`, em 360×800, toque, pt-BR, fuso de São Paulo e
+      relógio fixo pelo `page.clock` (sábado 12/12/2026 13:00): abre em Vender no Ateliê → abre a "Feira E2E" com
+      banca R$ 30 e fundo de troco R$ 50, "Levar tudo" (49 peças) → venda 1 em dinheiro exato em **4 toques**
+      contados → venda 2 com variação + 2º item, nota de R$ 100 e troco R$ 50 → venda 3 em Pix ("a conferir") →
+      painel (hoje e feira toda R$ 85, caixa R$ 115) e "Conferir" com 1 toque → estorno da venda 2 pelo histórico
+      ("Cliente desistiu"; saldo volta na grade) → fechar com "Tudo confere": faturamento R$ 35, banca, caixa
+      esperado R$ 65, Pix R$ 20, estoque por SKU ("vendeu 1 · estornou 1"), 47 peças voltam → backup automático
+      baixado (`mimoo-backup-A-2026-12-12-1300.json`, 3 vendas, 1 estorno, feira `closed`) → Vender de volta no
+      Ateliê com a sobra. Em todo teste, `e2e/fixtures.ts` falha se alguma requisição sair do próprio app (regra 2)
+      ou se o console/página registrar erro (só o `/favicon.ico` que o Chromium pede sozinho fica de fora).
+      `npm run e2e` fica **fora** do `check` (não exige navegador instalado); o CI ganhou o job `e2e` (Ubuntu,
+      `npx playwright install --with-deps chromium`, relatório e traces como artefato só quando falha). ESLint:
+      `e2e/` segue a regra 5 dos testes (sem `new Date()`, `Date.now()`, `Math.random()`), com teste no
+      `eslint.config.test.ts`. Roteiro leva ~6 s; passou 3 vezes seguidas (`--repeat-each 3`).
+      *Pendente:* outros roteiros quando valer (modo Banca, exportar CSV, estoque e preços já têm testes de ponta a
+      ponta no Vitest nos três bancos); rodar `npx playwright install chromium` uma vez no Windows antes do
+      primeiro `npm run e2e`.
 
 **Pronto quando:** o "Ensaio de feira" (abaixo) passa em modo avião num Android de entrada.
 
@@ -503,6 +524,7 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 | D-33 | 2026-12-07 | Exportar e backup (1.11). Dependências novas: **`@capacitor/filesystem` 8.1.6** (gravar em `Documents/MimooPDV/`, pede a permissão sozinho no Android ≤ 10) e **`@capacitor/share` 8.0.3** (menu de compartilhar do Android); os dois oficiais do Capacitor 8 (as versões 9 exigem Capacitor 9), carregados por `import()` no primeiro exportar. Se Documents falhar, grava na pasta do app (`Directory.Data`, exposta no `file_paths.xml`) e compartilha de lá. Formato do CSV com os ajustes do dono ao aprovar o plano: venda dividida = uma linha por pagamento (`/1`, `/2`…; nunca " + " em Forma e Banco, que quebraria as somas), "PIX" maiúsculo, coluna "Obs.", números sem "R$" nem milhar, neutralização de fórmula só no texto; estornadas fora dos CSVs. Backup = JSON de todas as tabelas + `schemaVersion`, sem `owner_pin_hash`, nome com a letra do aparelho + data e hora locais; `sync_state.last_backup_at` só muda depois de gravar; backup automático ao fechar a feira (sem compartilhar, também no modo Banca). A tela de exportar some no modo Banca. Sem migration. Restaurar backup fica fora |
 | D-32 | 2026-12-07 | Preços e custos + modo Banca (1.10). **Sem PIN** (decisão do dono ao aprovar o plano): o modo Banca liga e desliga com 1 toque em Mais; "vender mesmo assim", estorno e fechar antes do fim continuam como antes (substitui RF13 "troca com PIN", a nota da D-26 e o PIN do estorno no §7.3); `settings.owner_pin_hash` fica sem uso. Banca guardada em `settings.banca_mode` (`on`/`off`, sobrevive a reabrir) e aplicada só na tela: esconde Preços e custos, CMV/lucro da feira, Entrada/Ajuste/Perda do Estoque, Importar catálogo e contas bancárias. Preço novo = **linha nova** em `price_list` com `valid_from` = agora (sem fechar a anterior com `valid_to`: a consulta pega a mais recente); preço igual ao vigente não grava; preço > 0. Parâmetros = versão nova em `cost_settings`. Peso, tempo, montagem e filamento da variante e o preço por kg do filamento são **cadastro** (UPDATE + outbox `update` com as colunas trocadas); as vendas antigas guardam preço e custo no snapshot. Tempo em horas com até 4 casas (ida e volta exata em segundos). Sem migration nem dependência nova |
 | D-34 | 2026-12-07 | Ajustes (1.12), com os ajustes do dono ao aprovar o plano. **Vibração** pelo **`@capacitor/haptics` 8.0.2** (oficial, a maior 8.x; a 9 exige Capacitor 9), `Haptics.impact` com `ImpactStyle.Light` ao somar item e ao concluir a venda; o plugin traz a permissão `VIBRATE`; no navegador do dev o próprio plugin usa `navigator.vibrate`, que fica só como reserva. **Tela ligada** por **plugin próprio** (`KeepAwakePlugin.java`, sem dependência): `FLAG_KEEP_SCREEN_ON` aplicada na thread de interface, reaplicada no `onResume` e no `visibilitychange` com Vender aberta, limpa ao sair de Vender (CONTEXTO §9); descartados a Screen Wake Lock API do WebView (pode recusar sem avisar nos WebViews antigos) e o `@capacitor-community/keep-awake`. Preferências em `settings.keep_screen_on` e `settings.vibration` (`on`/`off`, ausente = ligado); visíveis no modo Banca (não mostram custo). Chave Pix, nome e cidade ficam para a Fase 4 (decisão do dono). Sem migration |
+| D-35 | 2026-12-07 | E2E (1.13): **`@playwright/test` 1.65.2** (dev; a maior estável), só o projeto Chromium em 360×800 com toque, pt-BR e fuso `America/Sao_Paulo`, relógio fixo por `page.clock` (regra 5 vale em `e2e/`). Testa o build de produção no **modo `e2e`** (`vite build --mode e2e --outDir dist-e2e` + `vite preview` na porta 4173): o único acréscimo é `src/app/e2eSeed.ts`, carregado por `import()` atrás de `import.meta.env.MODE === 'e2e'`, que importa só o `data/seed-exemplo.json` (o build normal tira o ramo). Banco em memória (sql.js): cada teste começa do zero. Toda requisição fora da origem do app e todo erro no console reprovam o teste. `npm run e2e` fora do `npm run check`; job `e2e` no CI só no Ubuntu, com `actions/upload-artifact` v7.0.2 fixado por hash para o relatório quando falha. Variável opcional `PW_CHROMIUM_PATH` para usar um Chromium já instalado |
 | D-20 | 2026-12-03 | Capacitor do 0.9: `@capacitor/core` e `@capacitor/android` 8.6.3 (dependências) e `@capacitor/cli` 8.6.3 (dev), a maior 8.x por semver (a 9.0.0 fica de fora, D-9). Sem plugins extras: barras do sistema e safe areas pelo SystemBars que já vem no core 8 (sem `@capacitor/status-bar`/`safe-area`), splash pelo tema `Theme.SplashScreen` do modelo (sem `@capacitor/splash-screen`). Ícone e splash gerados uma vez com `npx @capacitor/assets@4.0.0`, fora do `package.json`. Build exige **JDK 21** separado (Temurin): o JBR 25 do Android Studio atual não roda o Gradle 8.14.3 |
 
 ---
@@ -510,6 +532,11 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 ## Diário de sessões
 
 Uma linha por sessão, mais recente no topo: `aaaa-mm-dd — o que foi feito — próximo passo`.
+
+- 2026-12-07 — 1.13 E2E Playwright (D-35): roteiro abrir feira → 3 vendas (dinheiro exato em 4 toques, troco,
+  Pix) → conferir Pix → estorno → fechar com resumo e backup, no build de produção do modo e2e com o seed de
+  exemplo, sem rede e sem erro no console; job `e2e` no CI (plano aprovado sem ajustes) — Ensaio de feira no
+  celular para fechar a Fase 1
 
 - 2026-12-07 — 1.12 Ajustes (D-34): seção Tela e toque com tema, manter a tela ligada só em Vender (plugin próprio
   com a flag na thread de interface, reaplicada ao voltar do segundo plano) e vibração leve com o
