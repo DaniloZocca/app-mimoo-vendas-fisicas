@@ -1,6 +1,7 @@
 // Tela de Ajustes (passo 1.3: "Importar catálogo"; 1.5: "Sobre este aparelho"; 1.6: contas
-// bancárias; 1.10: modo Banca e Preços e custos; o 1.12 completa). No modo Banca (D-32) só ficam o
-// interruptor da Banca e "Sobre": somem Preços e custos, Importar catálogo e as contas bancárias.
+// bancárias; 1.10: modo Banca e Preços e custos; 1.11: Exportar e backup; o 1.12 completa). No modo
+// Banca (D-32) só ficam o interruptor da Banca e "Sobre": somem Preços e custos, Exportar e backup,
+// Importar catálogo e as contas bancárias.
 // Carregada sob demanda (React.lazy) em #/ajustes. O arquivo vem do seletor do sistema (no Android,
 // o WebView do Capacitor abre o seletor de arquivos) e é validado com Zod no caso de uso.
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
@@ -23,6 +24,8 @@ export interface SettingsPageProps extends BankAccountsSectionProps {
   readonly banca: boolean;
   readonly onBancaChange: (on: boolean) => void;
   readonly onOpenPricing: () => void;
+  /** Exportar CSV e backup (1.11; some na Banca). */
+  readonly onOpenExport: () => void;
 }
 
 const TONE_CLASS = {
@@ -49,6 +52,7 @@ export default function SettingsPage({
   banca,
   onBancaChange,
   onOpenPricing,
+  onOpenExport,
 }: SettingsPageProps) {
   const input = useRef<HTMLInputElement>(null);
   const [products, setProducts] = useState<number | null>(null);
@@ -124,6 +128,18 @@ export default function SettingsPage({
           </p>
           <Button variant="primary" size="lg" fullWidth onClick={onOpenPricing}>
             Preços e custos ›
+          </Button>
+        </section>
+      )}
+
+      {!banca && (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-2xl font-semibold">Exportar e backup</h2>
+          <p className="text-texto-suave">
+            CSV das vendas para a planilha e cópia de segurança de tudo, para compartilhar.
+          </p>
+          <Button variant="primary" size="lg" fullWidth onClick={onOpenExport}>
+            Exportar e backup ›
           </Button>
         </section>
       )}

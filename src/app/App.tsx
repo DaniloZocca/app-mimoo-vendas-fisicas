@@ -1,5 +1,5 @@
 // Raiz das telas: abre direto em Vender (passo 1.5, CONTEXTO §9). Rotas por hash (funciona no WebView
-// do Capacitor sem servidor): #/ajustes, #/vendas, #/feira[/<id>], #/estoque e #/precos (lazy, no build também) e #/design (lazy, só no `npm run dev`:
+// do Capacitor sem servidor): #/ajustes, #/vendas, #/feira[/<id>], #/estoque, #/precos e #/exportar (lazy, no build também) e #/design (lazy, só no `npm run dev`:
 // no build `import.meta.env.DEV` vira `false` e o Vite tira a tela, o import dela e o botão).
 import { useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
@@ -9,6 +9,7 @@ import { applyTheme, type Theme } from '@/ui/theme';
 import type { Tab } from '@/ui/TabBar.tsx';
 import { FAIR_KEY } from '@/features/fair/keys';
 import { SALES_HISTORY_KEY } from '@/features/history/keys';
+import { BACKUP_STATUS_KEY } from '@/features/export/keys';
 import { localDayRange } from '@/domain/localTime';
 import type { BootResult } from './bootstrap';
 
@@ -21,6 +22,7 @@ const HistoryPage = lazy(() => import('@/features/history/HistoryPage.tsx'));
 const FairPage = lazy(() => import('@/features/fair/FairPage.tsx'));
 const StockPage = lazy(() => import('@/features/stock/StockPage.tsx'));
 const PricingPage = lazy(() => import('@/features/pricing/PricingPage.tsx'));
+const ExportPage = lazy(() => import('@/features/export/ExportPage.tsx'));
 
 const DESIGN_HASH = '#/design';
 const SETTINGS_HASH = '#/ajustes';
@@ -28,6 +30,7 @@ const SALES_HASH = '#/vendas';
 const FAIR_HASH = '#/feira';
 const STOCK_HASH = '#/estoque';
 const PRICING_HASH = '#/precos';
+const EXPORT_HASH = '#/exportar';
 
 /** Barra de abas (1.9): Vender · Feira · Estoque · Mais (Ajustes). */
 const TAB_HASH: Record<Tab, string> = {
@@ -88,6 +91,12 @@ export function App({ boot }: { readonly boot: BootResult }) {
     });
   }
 
+  const exportActions = {
+    exportSalesCsv: services.exportSalesCsv,
+    backupNow: services.backupNow,
+    loadBackupStatus: services.loadBackupStatus,
+  };
+
   if (DesignPage && hash === DESIGN_HASH) {
     return (
       <Suspense fallback={null}>
@@ -147,6 +156,28 @@ export function App({ boot }: { readonly boot: BootResult }) {
           }}
           onNavigate={navigate}
           banca={banca}
+          backupAfterClose={async () => {
+            const result = await services.backupNow(false);
+            void queryClient.invalidateQueries({ queryKey: BACKUP_STATUS_KEY });
+            return result;
+          }}
+          exportActions={exportActions}
+        />
+      </Suspense>
+    );
+  }
+
+  // Exportar e backup (1.11) é só do dono: no modo Banca o endereço cai em Ajustes.
+  if (hash === EXPORT_HASH && !banca) {
+    return (
+      <Suspense fallback={null}>
+        <ExportPage
+          {...exportActions}
+          listFairs={services.listFairs}
+          onBack={() => {
+            go(SETTINGS_HASH);
+          }}
+          onNavigate={navigate}
         />
       </Suspense>
     );
@@ -210,7 +241,7 @@ export function App({ boot }: { readonly boot: BootResult }) {
     );
   }
 
-  if (hash === SETTINGS_HASH || hash === PRICING_HASH) {
+  if (hash === SETTINGS_HASH || hash === PRICING_HASH || hash === EXPORT_HASH) {
     const about = [
       `Banco pronto · versão ${String(services.schemaVersion)}`,
       `Aparelho ${services.device.letter} · ${DATABASE_LABEL[databaseKind]}`,
@@ -244,6 +275,9 @@ export function App({ boot }: { readonly boot: BootResult }) {
           onBancaChange={changeBanca}
           onOpenPricing={() => {
             go(PRICING_HASH);
+          }}
+          onOpenExport={() => {
+            go(EXPORT_HASH);
           }}
         />
       </Suspense>

@@ -16,7 +16,10 @@ import type {
   TakeLine,
   TakeStockResult,
 } from '@/application/fair/openFair';
+import type { BackupResult } from '@/application/export/exportData';
 import { isEarlyClose, type CheckedFair } from '@/domain/fair';
+import { ExportActions, type ExportActionsProps } from '@/features/export/ExportActions.tsx';
+import { autoBackupToast } from '@/features/export/exportText';
 import { BottomSheet } from '@/ui/BottomSheet.tsx';
 import { Button } from '@/ui/Button.tsx';
 import { TabBar, type Tab } from '@/ui/TabBar.tsx';
@@ -56,6 +59,10 @@ export interface FairPageProps {
   readonly onNavigate: (tab: Tab) => void;
   /** Modo Banca (1.10, D-32): o resumo fica sem lucro nem CMV. */
   readonly banca: boolean;
+  /** Backup automático ao fechar a feira (1.11, pedido do dono): só grava, vale também na Banca. */
+  readonly backupAfterClose: () => Promise<BackupResult>;
+  /** Exportar CSV e backup no resumo da feira fechada (1.11; some na Banca). */
+  readonly exportActions: Omit<ExportActionsProps, 'scope' | 'csvLabel'>;
 }
 
 type View =
@@ -285,8 +292,17 @@ export default function FairPage(props: FairPageProps) {
                 () => props.closeFair({ eventId: data.fair.id, counted: changed }),
                 (result) => {
                   go({ kind: 'main' });
-                  showToast(`Feira fechada · ${piecesText(result.returnedQty)} voltaram ao Ateliê`);
+                  const closed = `Feira fechada · ${piecesText(result.returnedQty)} voltaram ao Ateliê`;
+                  showToast(closed);
                   props.onOpenReport(data.fair.id);
+                  props.backupAfterClose().then(
+                    (backup) => {
+                      showToast(`${closed} · ${autoBackupToast(true, backup.outcome)}`);
+                    },
+                    () => {
+                      showToast(`${closed} · ${autoBackupToast(false, null)}`);
+                    },
+                  );
                 },
                 (result) => {
                   setError(fairErrorMessage(result));
@@ -372,6 +388,16 @@ export default function FairPage(props: FairPageProps) {
         />
         <main className="flex flex-1 flex-col gap-3 px-4 pt-3 pb-[calc(1.5rem+var(--safe-bottom))]">
           <FairSummary report={data} hideProfit={props.banca} />
+          {!props.banca && data.fair.status === 'closed' && (
+            <section className="flex flex-col gap-2">
+              <h2 className="font-display text-lg font-semibold">Exportar e backup</h2>
+              <ExportActions
+                {...props.exportActions}
+                scope={data.fair.id}
+                csvLabel="Exportar CSV da feira"
+              />
+            </section>
+          )}
         </main>
       </div>
     );
