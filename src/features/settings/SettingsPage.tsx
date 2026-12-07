@@ -1,12 +1,15 @@
 // Tela de Ajustes (passo 1.3: "Importar catálogo"; 1.5: "Sobre este aparelho"; 1.6: contas
-// bancárias; 1.10: modo Banca e Preços e custos; 1.11: Exportar e backup; o 1.12 completa). No modo
-// Banca (D-32) só ficam o interruptor da Banca e "Sobre": somem Preços e custos, Exportar e backup,
-// Importar catálogo e as contas bancárias.
+// bancárias; 1.10: modo Banca e Preços e custos; 1.11: Exportar e backup; 1.12: tema, tela ligada e
+// vibração). No modo Banca (D-32) ficam o interruptor da Banca, "Tela e toque" e "Sobre": somem
+// Preços e custos, Exportar e backup, Importar catálogo e as contas bancárias.
 // Carregada sob demanda (React.lazy) em #/ajustes. O arquivo vem do seletor do sistema (no Android,
 // o WebView do Capacitor abre o seletor de arquivos) e é validado com Zod no caso de uso.
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import type { ImportSeedResult } from '@/application/catalog/importSeed';
+import type { DevicePreferenceKey, DevicePreferences } from '@/application/device/preferences';
 import { Button } from '@/ui/Button.tsx';
+import { Switch } from '@/ui/Switch.tsx';
+import { THEME_LABEL, THEMES, type Theme } from '@/ui/theme';
 import { TabBar, type Tab } from '@/ui/TabBar.tsx';
 import { BankAccountsSection, type BankAccountsSectionProps } from './BankAccountsSection.tsx';
 import { importMessage, notJsonMessage, type ImportMessage } from './importMessage';
@@ -26,6 +29,11 @@ export interface SettingsPageProps extends BankAccountsSectionProps {
   readonly onOpenPricing: () => void;
   /** Exportar CSV e backup (1.11; some na Banca). */
   readonly onOpenExport: () => void;
+  /** Tela e toque (1.12, D-34): tema, tela ligada em Vender e vibração. */
+  readonly theme: Theme;
+  readonly onThemeChange: (theme: Theme) => void;
+  readonly preferences: DevicePreferences;
+  readonly onPreferenceChange: (key: DevicePreferenceKey, on: boolean) => void;
 }
 
 const TONE_CLASS = {
@@ -53,6 +61,10 @@ export default function SettingsPage({
   onBancaChange,
   onOpenPricing,
   onOpenExport,
+  theme,
+  onThemeChange,
+  preferences,
+  onPreferenceChange,
 }: SettingsPageProps) {
   const input = useRef<HTMLInputElement>(null);
   const [products, setProducts] = useState<number | null>(null);
@@ -118,6 +130,41 @@ export default function SettingsPage({
         >
           {banca ? 'Sair do modo Banca' : 'Ligar modo Banca'}
         </Button>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-2xl font-semibold">Tela e toque</h2>
+        <div role="group" aria-label="Tema" className="grid grid-cols-3 gap-3">
+          {THEMES.map((option) => (
+            <Button
+              key={option}
+              variant={option === theme ? 'primary' : 'neutral'}
+              size="compact"
+              aria-pressed={option === theme}
+              onClick={() => {
+                onThemeChange(option);
+              }}
+            >
+              {THEME_LABEL[option]}
+            </Button>
+          ))}
+        </div>
+        <Switch
+          label="Manter a tela ligada"
+          hint="Só na tela Vender"
+          checked={preferences.keepScreenOn}
+          onChange={(on) => {
+            onPreferenceChange('keep_screen_on', on);
+          }}
+        />
+        <Switch
+          label="Vibrar ao tocar"
+          hint="Ao somar um item e ao concluir a venda"
+          checked={preferences.vibration}
+          onChange={(on) => {
+            onPreferenceChange('vibration', on);
+          }}
+        />
       </section>
 
       {!banca && (

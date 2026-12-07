@@ -2,7 +2,7 @@
 // do Capacitor sem servidor): #/ajustes, #/vendas, #/feira[/<id>], #/estoque, #/precos e #/exportar (lazy, no build também) e #/design (lazy, só no `npm run dev`:
 // no build `import.meta.env.DEV` vira `false` e o Vite tira a tela, o import dela e o botão).
 import { useQueryClient } from '@tanstack/react-query';
-import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react';
 import SellPage, { PAYMENT_ACCOUNTS_KEY, SELL_GRID_KEY } from '@/features/sell/SellPage.tsx';
 import type { VoidSaleCommand, VoidSaleResult } from '@/application/sales/voidSale';
 import { applyTheme, type Theme } from '@/ui/theme';
@@ -11,6 +11,13 @@ import { FAIR_KEY } from '@/features/fair/keys';
 import { SALES_HISTORY_KEY } from '@/features/history/keys';
 import { BACKUP_STATUS_KEY } from '@/features/export/keys';
 import { localDayRange } from '@/domain/localTime';
+import {
+  tapFeedback,
+  wantsScreenOn,
+  type DevicePreferenceKey,
+  type DevicePreferences,
+  type ScreenAwakeSync,
+} from '@/application/device/preferences';
 import type { BootResult } from './bootstrap';
 
 const DesignPage = import.meta.env.DEV
@@ -44,6 +51,32 @@ function navigate(tab: Tab): void {
   go(TAB_HASH[tab]);
 }
 
+/** Vender é a tela de qualquer endereço que não é de outra tela (como no roteamento abaixo). */
+export function isSellHash(hash: string, dev: boolean): boolean {
+  if (dev && hash === DESIGN_HASH) return false;
+  if (hash === FAIR_HASH || hash.startsWith(`${FAIR_HASH}/`)) return false;
+  return ![SETTINGS_HASH, SALES_HASH, STOCK_HASH, PRICING_HASH, EXPORT_HASH].includes(hash);
+}
+
+/**
+ * Tela ligada (1.12, D-34): liga em Vender, limpa ao sair e reaplica quando o app volta do segundo
+ * plano com Vender aberta (o plugin nativo também reaplica no onResume).
+ */
+function useScreenAwake(sync: ScreenAwakeSync, want: boolean): void {
+  useEffect(() => {
+    sync.update(want);
+  }, [sync, want]);
+  useEffect(() => {
+    function onVisibility(): void {
+      if (document.visibilityState === 'visible') sync.resume();
+    }
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [sync]);
+}
+
 function go(hash: string): void {
   window.location.hash = hash;
 }
@@ -75,6 +108,20 @@ export function App({ boot }: { readonly boot: BootResult }) {
   const hash = useSyncExternalStore(subscribeHash, readHash);
   const [theme, setTheme] = useState<Theme>(boot.theme);
   const [banca, setBanca] = useState(boot.banca);
+  const [preferences, setPreferences] = useState<DevicePreferences>(boot.preferences);
+  useScreenAwake(
+    boot.screenAwake,
+    wantsScreenOn(preferences.keepScreenOn, isSellHash(hash, import.meta.env.DEV)),
+  );
+
+  function changePreference(key: DevicePreferenceKey, on: boolean): void {
+    const field = key === 'keep_screen_on' ? 'keepScreenOn' : 'vibration';
+    setPreferences((prev) => ({ ...prev, [field]: on }));
+    // Se não gravar, volta ao que estava (como o modo Banca).
+    services.saveDevicePreference(key, on).catch(() => {
+      setPreferences((prev) => ({ ...prev, [field]: !on }));
+    });
+  }
 
   function changeTheme(next: Theme): void {
     setTheme(next);
@@ -279,6 +326,10 @@ export function App({ boot }: { readonly boot: BootResult }) {
           onOpenExport={() => {
             go(EXPORT_HASH);
           }}
+          theme={theme}
+          onThemeChange={changeTheme}
+          preferences={preferences}
+          onPreferenceChange={changePreference}
         />
       </Suspense>
     );
@@ -307,6 +358,9 @@ export function App({ boot }: { readonly boot: BootResult }) {
       loadTodaySales={() => services.loadSalesDay(0)}
       onNavigate={navigate}
       banca={banca}
+      onTapFeedback={() => {
+        tapFeedback(boot.haptics, preferences.vibration);
+      }}
     />
   );
 }

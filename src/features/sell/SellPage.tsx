@@ -76,6 +76,8 @@ export interface SellPageProps {
   readonly onNavigate: (tab: Tab) => void;
   /** Modo Banca (1.10, D-32): aparece no contador do cabeçalho. */
   readonly banca: boolean;
+  /** Vibração curta (1.12, D-34) ao somar item e ao concluir; quem passa decide se está ligada. */
+  readonly onTapFeedback: () => void;
 }
 
 function salesCountLabel(count: number | undefined): string {
@@ -130,6 +132,7 @@ export default function SellPage({
   onNavigate,
   loadTodaySales,
   banca,
+  onTapFeedback,
 }: SellPageProps) {
   const queryClient = useQueryClient();
   const grid = useQuery({ queryKey: SELL_GRID_KEY, queryFn: loadGrid });
@@ -138,7 +141,12 @@ export default function SellPage({
     queryKey: PAYMENT_ACCOUNTS_KEY,
     queryFn: loadPaymentAccounts,
   });
-  const add = useCartStore((s) => s.add);
+  const addToCart = useCartStore((s) => s.add);
+  /** Todo +1 vem de um toque do operador: soma e vibra (§8). */
+  function add(...args: Parameters<typeof addToCart>): void {
+    addToCart(...args);
+    onTapFeedback();
+  }
   const [category, setCategory] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [sheet, setSheet] = useState<Sheet | null>(null);
@@ -262,6 +270,7 @@ export default function SellPage({
         ? { shortCode: result.shortCode, total: null, change: cents(0) }
         : null;
     if (done !== null) {
+      onTapFeedback();
       useCartStore.getState().clear();
       const undoable = { saleId, shortCode: done.shortCode, cart };
       setSheet(null);
