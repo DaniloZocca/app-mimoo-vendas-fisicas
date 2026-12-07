@@ -19,6 +19,7 @@ import type {
 import { isEarlyClose, type CheckedFair } from '@/domain/fair';
 import { BottomSheet } from '@/ui/BottomSheet.tsx';
 import { Button } from '@/ui/Button.tsx';
+import { TabBar, type Tab } from '@/ui/TabBar.tsx';
 import { Toast } from '@/ui/Toast.tsx';
 import { CountView } from './CountView.tsx';
 import { FairPanel } from './FairPanel.tsx';
@@ -51,6 +52,8 @@ export interface FairPageProps {
   readonly onOpenReport: (eventId: string) => void;
   readonly onOpenSales: () => void;
   readonly onBack: () => void;
+  /** Barra de abas (1.9) no painel e na tela sem feira. */
+  readonly onNavigate: (tab: Tab) => void;
 }
 
 type View =
@@ -68,6 +71,7 @@ export default function FairPage(props: FairPageProps) {
   const { reportId } = props;
   const queryClient = useQueryClient();
   const [view, setView] = useState<View>({ kind: 'main' });
+  const tabBar = <TabBar active="feira" onSelect={props.onNavigate} />;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -324,7 +328,7 @@ export default function FairPage(props: FairPageProps) {
       <FairPanel
         report={data}
         confirming={confirming}
-        onBack={props.onBack}
+        tabBar={tabBar}
         onOpenSales={props.onOpenSales}
         onTakeMore={() => {
           go({ kind: 'take_more' });
@@ -380,17 +384,22 @@ export default function FairPage(props: FairPageProps) {
     const previous = fairs.data ?? [];
     body = (
       <div className="flex min-h-dvh flex-col">
-        <PageHeader
-          title="Feira"
-          subtitle="Nenhuma feira aberta"
-          onBack={props.onBack}
-          backLabel="Vender"
-        />
+        <PageHeader title="Feira" subtitle="Nenhuma feira aberta" />
         <main className="flex flex-1 flex-col gap-3 px-4 pt-3 pb-[calc(6.5rem+var(--safe-bottom))]">
           <p className="text-lg font-semibold">
             Sem feira aberta, as vendas saem do Ateliê. Abra a feira para levar o estoque e ver o
             painel do dia.
           </p>
+          <Button
+            variant="primary"
+            size="lg"
+            fullWidth
+            onClick={() => {
+              go({ kind: 'open_form', fair: null });
+            }}
+          >
+            Abrir feira
+          </Button>
           {previous.length > 0 && (
             <section className="flex flex-col gap-2">
               <h2 className="font-display text-lg font-semibold">Feiras anteriores</h2>
@@ -419,18 +428,7 @@ export default function FairPage(props: FairPageProps) {
             </section>
           )}
         </main>
-        <BottomBar>
-          <Button
-            variant="primary"
-            size="lg"
-            fullWidth
-            onClick={() => {
-              go({ kind: 'open_form', fair: null });
-            }}
-          >
-            Abrir feira
-          </Button>
-        </BottomBar>
+        {tabBar}
       </div>
     );
   }

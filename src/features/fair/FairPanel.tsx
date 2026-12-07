@@ -1,12 +1,14 @@
 // Painel da feira aberta (CONTEXTO §9, RF15): hoje e a feira toda lado a lado, por forma de
 // pagamento, mais vendidos, Pix a conferir (1 toque em "Conferir") e as ações Levar mais, Vendas de
-// hoje e Fechar feira.
+// hoje e Fechar feira. Com a barra de abas (1.9), "Fechar feira" fica no fim do painel, longe do polegar
+// de quem só quer trocar de aba.
+import type { ReactNode } from 'react';
 import type { FairReport } from '@/application/fair/fairReport';
 import { dayMonth } from '@/domain/fair';
 import { formatBRL } from '@/domain/money';
 import { Button } from '@/ui/Button.tsx';
 import { fairDates } from './fairText';
-import { BottomBar, ListCard, PageHeader, StatCard } from './parts.tsx';
+import { ListCard, PageHeader, StatCard } from './parts.tsx';
 
 export interface FairPanelProps {
   readonly report: FairReport;
@@ -16,7 +18,8 @@ export interface FairPanelProps {
   readonly onTakeMore: () => void;
   readonly onOpenSales: () => void;
   readonly onClose: () => void;
-  readonly onBack: () => void;
+  /** Barra de abas no pé da tela. */
+  readonly tabBar: ReactNode;
 }
 
 function salesText(count: number): string {
@@ -30,7 +33,7 @@ export function FairPanel({
   onTakeMore,
   onOpenSales,
   onClose,
-  onBack,
+  tabBar,
 }: FairPanelProps) {
   const { fair, result, payments } = report;
   const where = [fair.venue, fair.city].filter((x): x is string => x !== null).join(', ');
@@ -41,10 +44,8 @@ export function FairPanel({
         subtitle={[fairDates(fair.startsOn, fair.endsOn), ...(where === '' ? [] : [where])].join(
           ' · ',
         )}
-        onBack={onBack}
-        backLabel="Vender"
       />
-      <main className="flex flex-1 flex-col gap-3 px-4 pt-3 pb-[calc(11rem+var(--safe-bottom))]">
+      <main className="flex flex-1 flex-col gap-3 px-4 pt-3 pb-[calc(6.5rem+var(--safe-bottom))]">
         <div className="grid grid-cols-2 gap-3">
           <StatCard
             label="Hoje"
@@ -137,12 +138,13 @@ export function FairPanel({
             Levar mais
           </Button>
         </div>
+        <div className="pt-3">
+          <Button variant="primary" size="lg" fullWidth onClick={onClose}>
+            Fechar feira
+          </Button>
+        </div>
       </main>
-      <BottomBar>
-        <Button variant="primary" size="lg" fullWidth onClick={onClose}>
-          Fechar feira
-        </Button>
-      </BottomBar>
+      {tabBar}
     </div>
   );
 }
