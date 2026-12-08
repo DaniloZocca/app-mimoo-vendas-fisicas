@@ -10,9 +10,9 @@ A especificação está em `CONTEXTO.md`.
 
 - **Fase:** 1 — MVP offline, 1 celular (Fase 0 fechada em 2026-12-03)
 - **Último passo concluído:** 1.13 E2E Playwright: abrir feira → 3 vendas → estorno → fechar (D-35)
-- **Próximo passo:** fechar a Fase 1 com o "Ensaio de feira" no celular (sessão no Windows: APK com 1.9–1.12, tela
-  ligada e vibração, modo avião); depois 2.1
-- **Bloqueios / aguardando o dono:** respostas P1, P3, P4, P6, P7 e P8
+- **Próximo passo:** o Zocca roda o roteiro `docs/ensaio-de-feira.md` no **Poco M8 Pro** (APK debug, modo avião) e
+  manda tempos, bateria e o que travou; com isso fecha a Fase 1; depois 2.1. Emulador já conferido (2026-12-07)
+- **Bloqueios / aguardando o dono:** respostas P1, P3, P4, P7 e P8; resultado do ensaio no Poco M8 Pro
 
 ---
 
@@ -425,7 +425,7 @@ debug abre no celular; mapa de materiais **aprovado pelo dono**.
       ponta no Vitest nos três bancos); rodar `npx playwright install chromium` uma vez no Windows antes do
       primeiro `npm run e2e`.
 
-**Pronto quando:** o "Ensaio de feira" (abaixo) passa em modo avião num Android de entrada.
+**Pronto quando:** o "Ensaio de feira" (abaixo) passa em modo avião num Android de entrada (o Poco M8 Pro, P6).
 
 ### Fase 2 — Sync com o site (parte no repositório do site)
 - [ ] 2.1 Migrations Laravel/MariaDB espelhando o modelo + `pos_devices` + `processed_ops`.
@@ -449,6 +449,22 @@ barras, XLSX, adaptador Mercado Pago (quando online), avaliar Capacitor 9.
 ---
 
 ## Ensaio de feira (critério da Fase 1 e rotina antes de cada feira)
+
+Roteiro passo a passo para o celular: `docs/ensaio-de-feira.md`.
+
+**Parcial de 2026-12-07 (sessão no Windows, APK debug):** `npm run check` e `npm run e2e` verdes no Windows; o
+plugin `KeepAwakePlugin.java` compilou pela primeira vez. No emulador Pixel 7 (Android 16, API 36) em modo avião:
+tela ligada só em Vender (flag `KEEP_SCREEN_ON` conferida pelo `dumpsys`), também depois de ir ao segundo plano e
+voltar, e apagando normalmente em Feira, Estoque e Mais; `Haptics.impact` chamado no +1 e no Concluir e nenhuma
+chamada com a vibração desligada; venda concluída, forçar parada e reabrir: a venda está lá; Exportar CSV grava em
+`Documents/MimooPDV/` com BOM e abre o compartilhar com os 2 arquivos; Fazer backup grava e mostra "Último backup
+hoje às 21:01"; modo Banca esconde Preços, Exportar, Catálogo, contas e Entrada/Ajuste/Perda e continua ligado depois
+de forçar a parada. **Android 9 e 10 (API 28/29, imagens google_apis):** o app abre **em branco** porque o WebView de
+fábrica dessas imagens é antigo (69 no Android 9): o JS usa campos privados de classe e o Tailwind v4 exige Chrome
+111+. Num celular de verdade o Android System WebView é atualizado pela Play Store; o teste do backup no Android 9/10
+fica para um aparelho real com WebView atualizado, se aparecer um (o Poco M8 Pro é recente). Ver RNF06 no CONTEXTO.
+Pendente: rodar o roteiro no Poco M8 Pro; APK release com chave assinada (o Zocca gera a chave depois) e log do
+SQLite desligado no release.
 
 Técnico (APK release, **modo avião** do início ao fim, Android de entrada):
 - [ ] Abrir feira de teste e levar estoque.
@@ -479,7 +495,7 @@ Depois: conferir Pix pendentes, fechar feira, exportar, backup, anotar o que tra
 | P3 | Quais produtos têm variações reais (cor, material, tamanho) e quantas unidades de cada? | |
 | P4 | Chave Pix, nome (≤ 25) e cidade (≤ 15) do recebedor; conta bancária de cada forma de pagamento | Parcial: contas "Itaú PF" e "Nubank PJ" (cadastradas no app, 1.6); chave Pix, nome e cidade só na Fase 4, com o QR (D-24, D-34) |
 | P5 | Fontes e tokens oficiais do site: copiar o tema do `site-mimo` para alinhar o design? | Sim: tema do site em `docs/referencia-site/`, cores e fontes alinhadas no 0.4 (D-16) |
-| P6 | Aparelho de teste: modelo e versão do Android do celular que será usado nas feiras | Parcial: o S24 Ultra (SM-S928B, Android 16) do Zocca serve para os testes funcionais (0.9, "Banco pronto" do 1.2). Em 2026-12-03 o Zocca definiu que os testes de desempenho (0.9b e o ensaio de feira) serão no celular mais fraco que for usado na banca; falta saber qual é |
+| P6 | Aparelho de teste: modelo e versão do Android do celular que será usado nas feiras | Parcial: o S24 Ultra (SM-S928B, Android 16) do Zocca serve para os testes funcionais (0.9, "Banco pronto" do 1.2). Em 2026-12-03 o Zocca definiu que os testes de desempenho (0.9b e o ensaio de feira) serão no celular mais fraco que for usado na banca. Em 2026-12-07: é um **Poco M8 Pro**, o aparelho do dono; o app tem de estar o melhor possível nele |
 | P8 | Taxas da maquininha (débito, crédito à vista e crédito parcelado, por maquininha/conta) para o lucro líquido no fechamento da feira (1.8). Não implementado no 1.6 | |
 | P7 | Cores do chip: aprovar `data/mapa-cores.json` (nome da cor → 1 a 3 cores; Silk Tricolor e os arco-íris marcados "confirmar") antes de o importador gravar o swatch no seed | |
 
@@ -532,6 +548,11 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 ## Diário de sessões
 
 Uma linha por sessão, mais recente no topo: `aaaa-mm-dd — o que foi feito — próximo passo`.
+
+- 2026-12-07 — Ensaio de feira, parte no Windows: check e e2e verdes, plugin de tela ligada compilado, APK debug
+  conferido no emulador API 36 em modo avião (tela ligada, vibração, forçar parada, exportar, backup, modo Banca);
+  Android 9/10 do emulador abrem em branco (WebView 69, precisa 111+); P6 = Poco M8 Pro; roteiro
+  `docs/ensaio-de-feira.md` — Zocca roda o roteiro no Poco M8 Pro
 
 - 2026-12-07 — 1.13 E2E Playwright (D-35): roteiro abrir feira → 3 vendas (dinheiro exato em 4 toques, troco,
   Pix) → conferir Pix → estorno → fechar com resumo e backup, no build de produção do modo e2e com o seed de
