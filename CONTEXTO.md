@@ -73,7 +73,7 @@ brinquedos articulados/fidget (polvo, cobra, T-Rex, dragões, estrela sensorial)
 | RNF03 | Partida | app frio até a grade < 2 s |
 | RNF04 | Durabilidade | nenhuma venda perdida ao matar o app, reiniciar ou acabar a bateria logo após "Concluir" |
 | RNF05 | Peso | JS inicial < 250 KB gzip; fotos WebP ≤ 40 KB |
-| RNF06 | Aparelhos | Android 7.0+ (API 24); testar em aparelho de entrada real (2–4 GB RAM) |
+| RNF06 | Aparelhos | Android 7.0+ (API 24) **com o Android System WebView atualizado (Chrome 111+, exigência do Tailwind v4 e do JS gerado)**; com WebView de fábrica antigo o app abre em branco (visto no emulador Android 9/10 em 2026-12-07); testar em aparelho de entrada real (2–4 GB RAM): Poco M8 Pro (P6) |
 | RNF07 | Bateria | sem polling de rede; tela sempre ligada só na tela Vender (opcional) |
 | RNF08 | Legibilidade | contraste AA; temas Sol e Noite; alvos ≥ 48 px (padrão 56 px) |
 | RNF09 | Auditoria | vendas e movimentações append-only; estorno = novo registro |

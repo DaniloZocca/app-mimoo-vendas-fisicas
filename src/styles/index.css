@@ -29,6 +29,18 @@
     padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
   }
 
+  /* Faixa da barra de status: com edge-to-edge ela é transparente, e sem esta faixa o conteúdo rolado aparece atrás
+     do relógio nas telas sem cabeçalho fixo (Ajustes, Estoque, Preços, Exportar). Abaixo das folhas (z-40). */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 30;
+    height: var(--safe-top);
+    background-color: var(--fundo);
+    pointer-events: none;
+  }
+
   h1,
   h2,
   h3 {
