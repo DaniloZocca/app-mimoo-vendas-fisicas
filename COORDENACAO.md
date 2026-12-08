@@ -467,8 +467,9 @@ No **S24 Ultra** (Android 16) por USB, em modo avião: importar `seed-exemplo.js
 funcionou; tela ligada em Vender (`mHoldScreenWindow` no `dumpsys`); venda em dinheiro gravada numa transação de
 **58 ms** (vibração 77 ms depois do início); forçar parada e reabrir: venda e saldo lá; app na tela em ~0,5 s.
 Achado: em Ajustes, ao rolar, o conteúdo passa por baixo da barra de status transparente (relógio por cima do botão)
-— falta um fundo na área do `safe-area-inset-top`. O S21 Ultra não conectou (porta USB com defeito).
-Pendente: corrigir o fundo da barra de status em Ajustes; rodar o roteiro no Poco M8 Pro; APK release com chave assinada (o Zocca gera a chave depois) e log do
+— **corrigido**: `body::before` fixo com a cor de fundo na altura do `--safe-top` (z-30, abaixo das folhas), vale
+para Ajustes, Estoque, Preços e Exportar; conferido no S24. O S21 Ultra não conectou (porta USB com defeito).
+Pendente: rodar o roteiro no Poco M8 Pro; APK release com chave assinada (o Zocca gera a chave depois) e log do
 SQLite desligado no release.
 
 Técnico (APK release, **modo avião** do início ao fim, Android de entrada):
