@@ -463,7 +463,12 @@ de forçar a parada. **Android 9 e 10 (API 28/29, imagens google_apis):** o app 
 fábrica dessas imagens é antigo (69 no Android 9): o JS usa campos privados de classe e o Tailwind v4 exige Chrome
 111+. Num celular de verdade o Android System WebView é atualizado pela Play Store; o teste do backup no Android 9/10
 fica para um aparelho real com WebView atualizado, se aparecer um (o Poco M8 Pro é recente). Ver RNF06 no CONTEXTO.
-Pendente: rodar o roteiro no Poco M8 Pro; APK release com chave assinada (o Zocca gera a chave depois) e log do
+No **S24 Ultra** (Android 16) por USB, em modo avião: importar `seed-exemplo.json` pelo seletor de arquivos
+funcionou; tela ligada em Vender (`mHoldScreenWindow` no `dumpsys`); venda em dinheiro gravada numa transação de
+**58 ms** (vibração 77 ms depois do início); forçar parada e reabrir: venda e saldo lá; app na tela em ~0,5 s.
+Achado: em Ajustes, ao rolar, o conteúdo passa por baixo da barra de status transparente (relógio por cima do botão)
+— falta um fundo na área do `safe-area-inset-top`. O S21 Ultra não conectou (porta USB com defeito).
+Pendente: corrigir o fundo da barra de status em Ajustes; rodar o roteiro no Poco M8 Pro; APK release com chave assinada (o Zocca gera a chave depois) e log do
 SQLite desligado no release.
 
 Técnico (APK release, **modo avião** do início ao fim, Android de entrada):
