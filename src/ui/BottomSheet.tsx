@@ -2,6 +2,7 @@
 // safe area embaixo. Entra deslizando (só transform, 120 ms); fundo escurecido sem blur.
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { createBackdropGuard } from './backdrop';
+import { useBackHandler } from './useBackHandler';
 
 export interface BottomSheetProps {
   readonly title: string;
@@ -15,6 +16,8 @@ export function BottomSheet({ title, onClose, children, footer }: BottomSheetPro
   const titleId = useId();
   // O fundo só fecha com um toque que começou nele (backdrop.ts).
   const [guard] = useState(createBackdropGuard);
+  // Voltar do Android fecha a folha antes de mexer na tela embaixo.
+  useBackHandler('sheet', onClose);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {

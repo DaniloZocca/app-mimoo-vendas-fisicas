@@ -7,6 +7,7 @@ import type { SaleDetail, SalesDay } from '@/application/sales/salesHistory';
 import type { VoidSaleCommand, VoidSaleResult } from '@/application/sales/voidSale';
 import { formatBRL } from '@/domain/money';
 import { Button } from '@/ui/Button.tsx';
+import { useBackHandler } from '@/ui/useBackHandler';
 import { Toast } from '@/ui/Toast.tsx';
 import { Badge } from './Badge.tsx';
 import { dayLabel, paymentsSummary, piecesLabel } from './historyText';
@@ -29,6 +30,7 @@ export default function HistoryPage({
   onBack,
 }: HistoryPageProps) {
   const queryClient = useQueryClient();
+  useBackHandler('screen', onBack);
   const [daysBack, setDaysBack] = useState(0);
   const [openSaleId, setOpenSaleId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
