@@ -472,6 +472,20 @@ para Ajustes, Estoque, Preços e Exportar; conferido no S24. O S21 Ultra não co
 Pendente: rodar o roteiro no Poco M8 Pro; APK release com chave assinada (o Zocca gera a chave depois) e log do
 SQLite desligado no release.
 
+**Parcial de 2026-12-09 (Poco M8 Pro emulado, APK debug, modo avião):** como o Poco não estava à mão, montei um AVD
+com a tela dele (1280×2772, 440 dpi), 8 GB de RAM e Android 15 (API 35, WebView 124). Abertura a frio 1,3–2,8 s
+(1,9 s depois de reiniciar), dentro da meta de 2 s depois do primeiro uso. Feira aberta levando os 49 itens; **26
+vendas** (dinheiro e Pix, com conta) em 54 s de toques automáticos; transação SQLite de **59 a 75 ms** em todas.
+O carrinho não deixa passar do saldo (4 toques no Chaveiro com 2 restantes → 2 no carrinho); o selo fica amarelo
+com "restam 2". Desfazer pelo toast vira "estornada", devolve as peças ao carrinho e tira do total. Forçar parada e
+reiniciar o emulador: as 26 vendas, o estorno e o "Pix a conferir (5)" continuam lá.
+**Achado: o botão Voltar do Android fecha o app** em qualquer tela (Abrir feira, folha Cobrar aberta...): o app não
+trata o `backButton` e a navegação não usa o histórico, então o Capacitor sai do app. No meio de uma venda ou de um
+formulário isso perde o que foi digitado (o carrinho volta, o formulário não). Correção proposta: ouvir o
+`backButton` (plugin oficial `@capacitor/app`, nova dependência a registrar) e fechar folha → voltar de subtela →
+ir para Vender, e só sair do app a partir de Vender. Aguarda o ok do Zocca.
+Ainda falta no aparelho de verdade: vibração real, bateria em 1 h, Excel, Pix com banco e o resto do roteiro.
+
 Técnico (APK release, **modo avião** do início ao fim, Android de entrada):
 - [ ] Abrir feira de teste e levar estoque.
 - [ ] 100 vendas variadas (1 item, vários, variação, kit, desconto, dinheiro com troco, Pix, cartão, dividido);
@@ -555,6 +569,8 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 
 Uma linha por sessão, mais recente no topo: `aaaa-mm-dd — o que foi feito — próximo passo`.
 
+- 2026-12-09 — Ensaio no Poco M8 Pro emulado (API 35, 1280×2772): 26 vendas a 59–75 ms, desfazer, reiniciar ok;
+  achado: Voltar do Android fecha o app — próximo: correção do Voltar (com ok) e roteiro no Poco real
 - 2026-12-07 — Ensaio de feira, parte no Windows: check e e2e verdes, plugin de tela ligada compilado, APK debug
   conferido no emulador API 36 em modo avião (tela ligada, vibração, forçar parada, exportar, backup, modo Banca);
   Android 9/10 do emulador abrem em branco (WebView 69, precisa 111+); P6 = Poco M8 Pro; roteiro
