@@ -8,10 +8,11 @@ A especificação está em `CONTEXTO.md`.
 
 ## Estado atual
 
-- **Fase:** 1 — MVP offline, 1 celular (Fase 0 fechada em 2026-12-03)
-- **Último passo concluído:** 1.13 E2E Playwright: abrir feira → 3 vendas → estorno → fechar (D-35)
-- **Próximo passo:** o Zocca roda o roteiro `docs/ensaio-de-feira.md` no **Poco M8 Pro** (APK debug, modo avião) e
-  manda tempos, bateria e o que travou; com isso fecha a Fase 1; depois 2.1. Emulador já conferido (2026-12-07)
+- **Fase:** 2 — Sync com o site (a Fase 1 espera só o roteiro no Poco M8 Pro de verdade)
+- **Último passo concluído:** 2.1 Tabelas `pos_*` no MariaDB do site (M-103 no `site-mimo`, D-37)
+- **Próximo passo:** 2.2 Endpoints push/pull + token por aparelho (no `site-mimo`; o Sanctum não está instalado lá
+  e precisa do ok do dono). Em paralelo, o Zocca roda o roteiro `docs/ensaio-de-feira.md` no Poco M8 Pro real
+  (vibração, bateria em 1 h, Pix, CSV no Excel)
 - **Bloqueios / aguardando o dono:** respostas P1, P3, P4, P7 e P8; resultado do ensaio no Poco M8 Pro
 
 ---
@@ -428,7 +429,18 @@ debug abre no celular; mapa de materiais **aprovado pelo dono**.
 **Pronto quando:** o "Ensaio de feira" (abaixo) passa em modo avião num Android de entrada (o Poco M8 Pro, P6).
 
 ### Fase 2 — Sync com o site (parte no repositório do site)
-- [ ] 2.1 Migrations Laravel/MariaDB espelhando o modelo + `pos_devices` + `processed_ops`.
+- [x] 2.1 Migrations Laravel/MariaDB espelhando o modelo + `pos_devices` + `processed_ops`.
+      *Feito no `site-mimo` (tarefa M-103 de lá, D-37):* 4 migrations que **só criam tabelas `pos_*` novas** (as 20
+      do §6 que vão ao servidor + `pos_processed_ops`; `settings`, `outbox` e `sync_state` ficam só no celular),
+      sem alterar nenhuma tabela da loja. Id ULID (`char(26)`) vindo do celular; datas `datetime(3)` em UTC (cast
+      `UtcDateTime` aceita o ISO com `Z` do app); dinheiro em `int`, `_micro` em `bigint`; `received_at` (eventos) e
+      `server_updated_at` (cadastro) do servidor, fora do `$fillable`, para o checkpoint do pull. FKs e únicos
+      (`short_code`, `sale_voids.sale_id`, `payment_confirmations.payment_id`, `op_id`) no banco; CHECKs, índices
+      parciais (`code`, `sku`, `letter` só com índice) e "uma feira aberta por vez" ficam fora (validação no 2.2).
+      Models em `backend/app/Models/Pos`; tabelas de evento com `AppendOnly`, que recusa update/delete pelo model e
+      **em massa pelo builder** (pedido do dono). Testes em `backend/tests/Feature/Pos` (49); suíte inteira verde
+      no MariaDB 11.8.9 local (1120 testes), `migrate:fresh`, rollback das 4 e `migrate` de novo; Pint ok.
+      Roteiro de deploy do site: backup do banco pelo hPanel antes de rodar as migrations.
 - [ ] 2.2 Endpoints push/pull + Sanctum por aparelho + testes Pest/PHPUnit.
 - [ ] 2.3 Cliente de sync no app (mutex, push → pull, backoff, indicador).
 - [ ] 2.4 Filament: catálogo/custos/preços, feiras, vendas por canal, divergências.
@@ -564,6 +576,7 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 | D-34 | 2026-12-07 | Ajustes (1.12), com os ajustes do dono ao aprovar o plano. **Vibração** pelo **`@capacitor/haptics` 8.0.2** (oficial, a maior 8.x; a 9 exige Capacitor 9), `Haptics.impact` com `ImpactStyle.Light` ao somar item e ao concluir a venda; o plugin traz a permissão `VIBRATE`; no navegador do dev o próprio plugin usa `navigator.vibrate`, que fica só como reserva. **Tela ligada** por **plugin próprio** (`KeepAwakePlugin.java`, sem dependência): `FLAG_KEEP_SCREEN_ON` aplicada na thread de interface, reaplicada no `onResume` e no `visibilitychange` com Vender aberta, limpa ao sair de Vender (CONTEXTO §9); descartados a Screen Wake Lock API do WebView (pode recusar sem avisar nos WebViews antigos) e o `@capacitor-community/keep-awake`. Preferências em `settings.keep_screen_on` e `settings.vibration` (`on`/`off`, ausente = ligado); visíveis no modo Banca (não mostram custo). Chave Pix, nome e cidade ficam para a Fase 4 (decisão do dono). Sem migration |
 | D-35 | 2026-12-07 | E2E (1.13): **`@playwright/test` 1.65.2** (dev; a maior estável), só o projeto Chromium em 360×800 com toque, pt-BR e fuso `America/Sao_Paulo`, relógio fixo por `page.clock` (regra 5 vale em `e2e/`). Testa o build de produção no **modo `e2e`** (`vite build --mode e2e --outDir dist-e2e` + `vite preview` na porta 4173): o único acréscimo é `src/app/e2eSeed.ts`, carregado por `import()` atrás de `import.meta.env.MODE === 'e2e'`, que importa só o `data/seed-exemplo.json` (o build normal tira o ramo). Banco em memória (sql.js): cada teste começa do zero. Toda requisição fora da origem do app e todo erro no console reprovam o teste. `npm run e2e` fora do `npm run check`; job `e2e` no CI só no Ubuntu, com `actions/upload-artifact` v7.0.2 fixado por hash para o relatório quando falha. Variável opcional `PW_CHROMIUM_PATH` para usar um Chromium já instalado |
 | D-36 | 2026-12-09 | Botão Voltar do Android (achado do ensaio no Poco emulado; ok do Zocca no chat do projeto). **`@capacitor/app` 8.1.2** (oficial, a maior 8.x; a 9 exige Capacitor 9) só para ouvir o `backButton`: sem ouvinte o Android fechava o app em qualquer tela. Ordem: folha aberta fecha (`BottomSheet`), senão a subtela volta como o botão Voltar do cabeçalho (`PageHeader`, Vendas), senão Feira/Estoque/Mais/Vendas vão para Vender, e em Vender o app **minimiza** (`minimizeApp`, como o botão Início: o carrinho na memória continua). Pilha em `src/ui/backStack.ts` (camada folha > tela, a mais recente primeiro); porta `SystemBack`, adaptador `src/infra/device/systemBack.ts`, ligado no `App`. No navegador do dev não faz nada. Sem migration |
+| D-37 | 2026-12-09 | Tabelas do PDV no servidor (2.1), aprovado pelo dono com ajustes: ficam no MariaDB do `site-mimo` com prefixo **`pos_`** (o site já tem `products`, `materials` e `colors` da loja; ligar os catálogos fica fora). Id **ULID** de 26 caracteres gerado no celular, exceção à regra de UUID v4 do site; o que o servidor criar ganha ULID em maiúsculas. Sem CHECK, índice parcial nem gatilho no MariaDB (o site não usa SQL específico de banco): as regras do §6 viram validação do push no 2.2; append-only pelo model (`AppendOnly`, inclusive em massa). `device_id` do cadastro sem FK (o painel do 2.4 decide quem assina); nas tabelas de evento, FK para `pos_devices`. `pos_processed_ops` guarda só operação aceita (`op_id` = id do outbox). Sem rota, tela nem dependência; token por aparelho no 2.2 |
 | D-20 | 2026-12-03 | Capacitor do 0.9: `@capacitor/core` e `@capacitor/android` 8.6.3 (dependências) e `@capacitor/cli` 8.6.3 (dev), a maior 8.x por semver (a 9.0.0 fica de fora, D-9). Sem plugins extras: barras do sistema e safe areas pelo SystemBars que já vem no core 8 (sem `@capacitor/status-bar`/`safe-area`), splash pelo tema `Theme.SplashScreen` do modelo (sem `@capacitor/splash-screen`). Ícone e splash gerados uma vez com `npx @capacitor/assets@4.0.0`, fora do `package.json`. Build exige **JDK 21** separado (Temurin): o JBR 25 do Android Studio atual não roda o Gradle 8.14.3 |
 
 ---
@@ -572,6 +585,8 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 
 Uma linha por sessão, mais recente no topo: `aaaa-mm-dd — o que foi feito — próximo passo`.
 
+- 2026-12-09 — 2.1 tabelas `pos_*` no MariaDB do `site-mimo` (M-103, D-37): 4 migrations só com tabelas novas,
+  ULID do celular, append-only também em massa, 1120 testes verdes no MariaDB 11.8.9 — 2.2 push/pull
 - 2026-12-09 — Ensaio no Poco M8 Pro emulado (API 35, 1280×2772): 26 vendas a 59–75 ms, desfazer, reiniciar ok;
   achado: Voltar do Android fechava o app, corrigido com `@capacitor/app` (D-36) — próximo: roteiro no Poco real
 - 2026-12-07 — Ensaio de feira, parte no Windows: check e e2e verdes, plugin de tela ligada compilado, APK debug

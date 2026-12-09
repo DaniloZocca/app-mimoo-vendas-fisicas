@@ -170,7 +170,9 @@ Preferências do aparelho em `settings`: `theme`, `keep_screen_on` e `vibration`
 
 ## 6. Modelo de dados
 
-As mesmas tabelas existem no SQLite do celular e (Fase 2) no MariaDB do site.
+As mesmas tabelas existem no SQLite do celular e (Fase 2) no MariaDB do site, lá com o prefixo `pos_` (`pos_sales`,
+`pos_variants`...; D-37), o mesmo id ULID e as colunas do servidor `received_at` (eventos) e `server_updated_at`
+(cadastro). `settings`, `outbox` e `sync_state` existem só no celular.
 
 **Convenções:** `id` = ULID (TEXT 26) gerado no aparelho; `created_at`/`updated_at` ISO-8601 UTC com ms vindos do
 `Clock`; `deleted_at` (soft delete) só em cadastro; `device_id` em tudo; dinheiro `INTEGER` com sufixo `_cents` ou
@@ -477,6 +479,8 @@ Acessibilidade: foco roxo 3 px, rótulos em todos os botões, "manter tela ligad
 - Auth: token **Sanctum por aparelho** (lido por QR), headers `X-Device-Id`, `X-App-Version`, `X-Schema-Version`.
 - Cadastro editado em dois lugares: last-write-wins pelo horário do servidor. Saldo negativo após o merge =
   **divergência** a resolver, não erro.
+- Tabelas no MariaDB do site (2.1, D-37): `pos_*` + `pos_devices` (com `revoked_at`, `last_seen_at`, `app_version`,
+  `schema_version`) + `pos_processed_ops` (`op_id` = id da linha do outbox). Os CHECKs do §6 viram validação do push.
 - Os endpoints moram no **repositório do site**; o contrato vira `docs/api/pos-sync.yaml` (OpenAPI) na Fase 2.
 - Bloquear "limpar dados"/trocar aparelho com outbox pendente.
 
