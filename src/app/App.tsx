@@ -6,6 +6,7 @@ import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react
 import SellPage, { PAYMENT_ACCOUNTS_KEY, SELL_GRID_KEY } from '@/features/sell/SellPage.tsx';
 import type { VoidSaleCommand, VoidSaleResult } from '@/application/sales/voidSale';
 import { applyTheme, type Theme } from '@/ui/theme';
+import { backStack } from '@/ui/backStack';
 import type { Tab } from '@/ui/TabBar.tsx';
 import { FAIR_KEY } from '@/features/fair/keys';
 import { SALES_HISTORY_KEY } from '@/features/history/keys';
@@ -18,6 +19,7 @@ import {
   type DevicePreferences,
   type ScreenAwakeSync,
 } from '@/application/device/preferences';
+import type { SystemBack } from '@/application/ports/DeviceFeedback';
 import type { BootResult } from './bootstrap';
 
 const DesignPage = import.meta.env.DEV
@@ -77,6 +79,27 @@ function useScreenAwake(sync: ScreenAwakeSync, want: boolean): void {
   }, [sync]);
 }
 
+/**
+ * Voltar do Android quando nenhuma folha nem subtela tratou (backStack.ts): de Feira, Estoque, Mais e
+ * Vendas vai para Vender; em Vender sai do app (minimiza).
+ */
+export function backTarget(hash: string, dev: boolean): { readonly go: string } | 'leave' {
+  return isSellHash(hash, dev) ? 'leave' : { go: '' };
+}
+
+function useSystemBack(systemBack: SystemBack): void {
+  useEffect(
+    () =>
+      systemBack.listen(() => {
+        if (backStack.handle()) return;
+        const target = backTarget(readHash(), import.meta.env.DEV);
+        if (target === 'leave') systemBack.leaveApp();
+        else go(target.go);
+      }),
+    [systemBack],
+  );
+}
+
 function go(hash: string): void {
   window.location.hash = hash;
 }
@@ -109,6 +132,7 @@ export function App({ boot }: { readonly boot: BootResult }) {
   const [theme, setTheme] = useState<Theme>(boot.theme);
   const [banca, setBanca] = useState(boot.banca);
   const [preferences, setPreferences] = useState<DevicePreferences>(boot.preferences);
+  useSystemBack(boot.systemBack);
   useScreenAwake(
     boot.screenAwake,
     wantsScreenOn(preferences.keepScreenOn, isSellHash(hash, import.meta.env.DEV)),

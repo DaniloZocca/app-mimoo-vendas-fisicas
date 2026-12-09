@@ -2,6 +2,7 @@
 // cartão de número grande e a linha com − e + (alvos de 56 px).
 import type { ReactNode } from 'react';
 import { Button } from '@/ui/Button.tsx';
+import { useBackHandler } from '@/ui/useBackHandler';
 
 export function PageHeader({
   title,
@@ -15,6 +16,8 @@ export function PageHeader({
   readonly onBack?: () => void;
   readonly backLabel?: string;
 }) {
+  // O Voltar do Android faz o mesmo que o botão Voltar do cabeçalho.
+  useBackHandler('screen', onBack);
   return (
     <header
       className={[

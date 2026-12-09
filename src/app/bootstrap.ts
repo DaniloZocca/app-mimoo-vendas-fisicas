@@ -5,12 +5,13 @@ import {
   type DevicePreferences,
   type ScreenAwakeSync,
 } from '@/application/device/preferences';
-import type { Haptics } from '@/application/ports/DeviceFeedback';
+import type { Haptics, SystemBack } from '@/application/ports/DeviceFeedback';
 import type { FileExport } from '@/application/ports/FileExport';
 import { systemClock } from '@/infra/clock/systemClock';
 import { createUlidIdGen } from '@/infra/clock/ulidIdGen';
 import { createCapacitorHaptics } from '@/infra/device/capacitorHaptics';
 import { createKeepAwake } from '@/infra/device/keepAwake';
+import { createSystemBack } from '@/infra/device/systemBack';
 import { applyTheme, THEMES, type Theme } from '@/ui/theme';
 import { openDatabase, type DatabaseKind } from './openDatabase';
 import { openFileExport } from './openFileExport';
@@ -32,6 +33,8 @@ export interface BootResult {
   readonly haptics: Haptics;
   /** Flag de tela ligada do aparelho (plugin próprio KeepAwake; no navegador, nada). */
   readonly screenAwake: ScreenAwakeSync;
+  /** Botão Voltar do Android (`@capacitor/app`; no navegador, nada). */
+  readonly systemBack: SystemBack;
 }
 
 function isTheme(value: string | null): value is Theme {
@@ -85,6 +88,7 @@ async function boot(): Promise<BootResult> {
     preferences,
     haptics: createCapacitorHaptics(),
     screenAwake: createScreenAwakeSync(createKeepAwake()),
+    systemBack: createSystemBack(),
   };
 }
 

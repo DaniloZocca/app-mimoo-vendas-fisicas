@@ -10,3 +10,14 @@ export interface Haptics {
 export interface ScreenAwake {
   setKeepOn(on: boolean): Promise<void>;
 }
+
+/**
+ * Botão Voltar do Android (ensaio de 2026-12-09). Sem ninguém ouvindo, o Android fecha o app em
+ * qualquer tela; `listen` faz o Voltar chegar ao app e `leaveApp` só põe o app em segundo plano
+ * (o carrinho na memória continua lá ao voltar).
+ */
+export interface SystemBack {
+  /** Devolve a função que para de ouvir. */
+  listen(onBack: () => void): () => void;
+  leaveApp(): void;
+}
