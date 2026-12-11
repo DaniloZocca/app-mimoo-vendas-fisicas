@@ -25,7 +25,12 @@ export type SettingKey =
   /** Último sync que terminou sem erro (ISO). */
   | 'sync_last_ok_at'
   /** Código do 401/403 do site (aparelho bloqueado ou token inválido): para o sync automático. */
-  | 'sync_auth_error';
+  | 'sync_auth_error'
+  /**
+   * Fim do primeiro pull aplicado (ISO; 2.5, D-41). Conectado sem ele = celular recém-pareado: a
+   * venda espera o pull trazer as vendas e a sequência dos outros aparelhos (pedido do dono).
+   */
+  | 'sync_pulled_at';
 
 export interface SettingsRepo {
   get(db: Db, key: SettingKey): Promise<string | null>;

@@ -22,6 +22,8 @@ export function saleErrorMessage(result: RegisterSaleError): string {
       return 'Acabou o saldo de um produto do carrinho.';
     case 'event_not_open':
       return 'A feira desta venda já foi fechada.';
+    case 'awaiting_first_sync':
+      return 'Este celular acabou de ser conectado ao site. Espere a primeira sincronização terminar (Mais › Sincronizar) para vender.';
     case 'no_warehouse':
     case 'no_cost_settings':
       return 'O catálogo ainda não foi importado. Importe em Ajustes antes de vender.';

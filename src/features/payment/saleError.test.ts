@@ -15,6 +15,7 @@ describe('saleErrorMessage', () => {
     [{ ok: false, error: 'no_price', variantId: 'v' }, 'sem preço'],
     [{ ok: false, error: 'insufficient_stock', variantIds: ['v'] }, 'saldo'],
     [{ ok: false, error: 'event_not_open' }, 'feira'],
+    [{ ok: false, error: 'awaiting_first_sync' }, 'primeira sincronização'],
     [{ ok: false, error: 'no_warehouse' }, 'Ajustes'],
     [{ ok: false, error: 'no_cost_settings' }, 'Ajustes'],
     [{ ok: false, error: 'payments_mismatch' }, 'não fecha'],

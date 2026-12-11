@@ -25,6 +25,7 @@ import type { DeviceRepo } from '../ports/DeviceRepo';
 import type { IdGen } from '../ports/IdGen';
 import type { Outbox } from '../ports/Outbox';
 import type { SalesRepo } from '../ports/SalesRepo';
+import type { SettingsRepo } from '../ports/SettingsRepo';
 import type { StockRepo } from '../ports/StockRepo';
 
 export interface RegisterSaleDeps {
@@ -36,6 +37,7 @@ export interface RegisterSaleDeps {
   readonly stock: StockRepo;
   readonly sales: SalesRepo;
   readonly devices: DeviceRepo;
+  readonly settings: SettingsRepo;
   /** Este aparelho (`settings.device_id`): letra do short_code. */
   readonly deviceId: string;
 }
@@ -100,6 +102,8 @@ export type RegisterSaleError =
   | { readonly ok: false; readonly error: 'no_price'; readonly variantId: string }
   | { readonly ok: false; readonly error: 'insufficient_stock'; readonly variantIds: string[] }
   | { readonly ok: false; readonly error: 'event_not_open' }
+  /** Recém-conectado ao site: espera o primeiro pull (vendas e sequência dos outros aparelhos). */
+  | { readonly ok: false; readonly error: 'awaiting_first_sync' }
   | { readonly ok: false; readonly error: 'no_warehouse' }
   | { readonly ok: false; readonly error: 'no_cost_settings' }
   | { readonly ok: false; readonly error: PaymentError; readonly index: number }
@@ -118,6 +122,10 @@ export type RegisterSaleResult =
 interface PricedLine extends SaleLine {
   readonly variantId: string;
   readonly unitCostMicro: number;
+}
+
+function present(value: string | null): boolean {
+  return value !== null && value !== '';
 }
 
 function optionalText(value: string | null | undefined): string | null {
@@ -163,6 +171,15 @@ export async function registerSale(
     const existing = await deps.sales.findShortCode(tx, saleId);
     if (existing !== null) {
       return { ok: false, error: 'sale_already_registered', saleId, shortCode: existing };
+    }
+
+    // 0b. Recém-conectado ao site (2.5, pedido do dono): só vende depois que o primeiro pull trouxe as
+    // vendas do celular que este substitui, senão o short_code se repetiria.
+    if (
+      present(await deps.settings.get(tx, 'sync_token')) &&
+      !present(await deps.settings.get(tx, 'sync_pulled_at'))
+    ) {
+      return { ok: false, error: 'awaiting_first_sync' };
     }
 
     // 1. Quem vende e de onde sai o estoque.
@@ -287,7 +304,10 @@ export async function registerSale(
     const enqueue = (entity: string, record: { readonly id: string }): Promise<void> =>
       deps.outbox.enqueue({ entity, entityId: record.id, op: 'insert', payload: record }, tx);
 
-    const seq = await deps.devices.nextSaleSeq(tx, device.id);
+    // Continua a sequência da letra (celular trocado) e pula código que já veio no pull (2.5).
+    const seq = await deps.devices.nextSaleSeq(tx, device.id, (n) =>
+      deps.sales.shortCodeTaken(tx, formatShortCode(device.letter, n)),
+    );
     await deps.outbox.enqueue(
       {
         entity: 'devices',

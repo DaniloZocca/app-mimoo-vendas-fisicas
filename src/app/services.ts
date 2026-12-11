@@ -87,6 +87,8 @@ import type { CostSettings } from '@/domain/cost';
 import { ensureDevice } from '@/application/device/ensureDevice';
 import { SyncNetworkError, type SyncTransport } from '@/application/ports/SyncTransport';
 import type { SyncStore } from '@/application/ports/SyncStore';
+import type { DataWiper } from '@/application/ports/DataWiper';
+import type { WipeCommand, WipeResult, WipeStatus } from '@/application/device/dataWipe';
 import type { Timer } from '@/application/ports/Timer';
 import type { PairResult } from '@/application/sync/pairDevice';
 import type { SyncKind, SyncOutcome } from '@/application/sync/syncNow';
@@ -191,6 +193,12 @@ export interface AppServices {
   readonly syncOnResume: () => Promise<void>;
   readonly pairDevice: (text: string) => Promise<PairResult>;
   readonly loadSyncStatus: () => Promise<SyncStatus>;
+  /**
+   * Trocar de celular / apagar os dados (2.5, D-41): o que falta para liberar e o apagar de verdade
+   * (confere tudo de novo, exige APAGAR).
+   */
+  readonly loadWipeStatus: () => Promise<WipeStatus>;
+  readonly wipeDeviceData: (cmd: WipeCommand) => Promise<WipeResult>;
   /** Este aparelho (criado na primeira abertura: letra A, dono). */
   readonly device: Device;
   /** Versão do banco depois das migrations. */
@@ -212,6 +220,8 @@ export interface CoreDeps {
   readonly timer?: Timer;
   /** Versão do app no cabeçalho `X-App-Version`. */
   readonly appVersion?: string;
+  /** Apagar os dados do app (2.5): sem ele, a tela avisa que só funciona no celular. */
+  readonly wiper?: DataWiper;
 }
 
 const NO_FILES: FileExport = {
@@ -220,6 +230,11 @@ const NO_FILES: FileExport = {
 
 const NO_TRANSPORT: SyncTransport = {
   request: () => Promise.reject(new SyncNetworkError()),
+};
+
+const NO_WIPER: DataWiper = {
+  available: false,
+  wipe: () => Promise.reject(new Error('Apagar os dados só funciona no celular')),
 };
 
 const SYSTEM_TIMER: Timer = {
@@ -239,6 +254,7 @@ export async function createServices(
     transport = NO_TRANSPORT,
     timer = SYSTEM_TIMER,
     appVersion = '0.0.0',
+    wiper = NO_WIPER,
   }: CoreDeps,
 ): Promise<AppServices> {
   const { to } = await migrate(connection);
@@ -348,6 +364,7 @@ export async function createServices(
           stock,
           sales,
           devices,
+          settings,
           deviceId: device.id,
         },
         cmd,
@@ -400,6 +417,21 @@ export async function createServices(
         loadSyncStore(),
       ]);
       return loadSyncStatus({ db: connection, settings, store });
+    },
+    // Sob demanda: só a tela de trocar de celular usa.
+    loadWipeStatus: async () => {
+      const [{ loadWipeStatus }, store] = await Promise.all([
+        import('@/application/device/dataWipe'),
+        loadSyncStore(),
+      ]);
+      return loadWipeStatus({ db: connection, settings, store, fairs, wiper });
+    },
+    wipeDeviceData: async (cmd) => {
+      const [{ wipeDeviceData }, store] = await Promise.all([
+        import('@/application/device/dataWipe'),
+        loadSyncStore(),
+      ]);
+      return wipeDeviceData({ db: connection, settings, store, fairs, wiper }, cmd);
     },
     device,
     schemaVersion: to,

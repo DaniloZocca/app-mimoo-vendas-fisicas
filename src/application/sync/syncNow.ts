@@ -257,7 +257,12 @@ function withoutServerFields(row: RemoteRow): RemoteRow {
 }
 
 /** Aplica uma página; cadastro com operação pendente fica adiado (pedido do dono). */
-async function applyPage(deps: SyncDeps, tx: Db, page: PullResponse): Promise<number> {
+async function applyPage(
+  deps: SyncDeps,
+  tx: Db,
+  page: PullResponse,
+  ownLetter: string | null,
+): Promise<number> {
   let rows = 0;
   for (const table of PULL_ORDER) {
     const change = page.changes[table];
@@ -268,7 +273,17 @@ async function applyPage(deps: SyncDeps, tx: Db, page: PullResponse): Promise<nu
       const id = idOf(raw);
       const serverUpdatedAt =
         typeof raw.server_updated_at === 'string' ? raw.server_updated_at : null;
-      const row = withoutServerFields(raw);
+      let row = withoutServerFields(raw);
+      if (
+        table === DEVICES_TABLE &&
+        id !== deps.deviceId &&
+        row.letter === ownLetter &&
+        (row.deleted_at === undefined || row.deleted_at === null)
+      ) {
+        // Celular trocado (2.5): o antigo, com a mesma letra, foi bloqueado no painel (o site só manda
+        // `revoked_at` para ele, não `deleted_at`). Aqui ele entra inativo: a letra é deste aparelho.
+        row = { ...row, deleted_at: page.server_time };
+      }
       if (isEventTable(table)) {
         await deps.store.insertEvent(tx, table, row);
         continue;
@@ -330,9 +345,14 @@ async function pull(deps: SyncDeps, token: string): Promise<number> {
   try {
     return await deps.db.transaction(async (tx) => {
       await deps.store.deferForeignKeys(tx);
+      const own = await deps.store.deviceRecord(tx, deps.deviceId);
       let rows = 0;
-      for (const page of pages) rows += await applyPage(deps, tx, page);
+      for (const page of pages) rows += await applyPage(deps, tx, page, own?.letter ?? null);
+      // Celular que substitui outro com a mesma letra continua a sequência dele (2.5).
+      await deps.store.raiseSaleSeqToLetter(tx, deps.deviceId);
       await deps.store.saveCheckpoint(tx, checkpoint, offsetMs);
+      // Primeiro pull aplicado: o celular recém-conectado já pode vender (2.5, pedido do dono).
+      await deps.settings.set(tx, 'sync_pulled_at', deps.clock.nowIso());
       return rows;
     });
   } catch (error) {

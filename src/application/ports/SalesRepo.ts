@@ -130,6 +130,8 @@ export interface EventStamp {
 export interface SalesRepo {
   /** `short_code` da venda com este id, ou `null` se não existe (id repetido = toque duplo). */
   findShortCode(db: Db, saleId: string): Promise<string | null>;
+  /** Já existe venda (deste ou de outro aparelho) com este short_code? */
+  shortCodeTaken(db: Db, shortCode: string): Promise<boolean>;
   insertSale(db: Db, row: SaleRow): Promise<SaleRow & EventStamp>;
   insertItem(db: Db, row: SaleItemRow): Promise<SaleItemRow & EventStamp>;
   insertPayment(db: Db, row: PaymentRow): Promise<PaymentRow & EventStamp>;

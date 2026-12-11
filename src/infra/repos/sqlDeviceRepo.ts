@@ -30,22 +30,25 @@ export function createSqlDeviceRepo(clock: Clock): DeviceRepo {
             lastSaleSeq: row.last_sale_seq,
           };
     },
-    async nextSaleSeq(db: Db, id: string) {
-      const updatedAt = clock.nowIso();
-      const { changes } = await db.execute(
-        'UPDATE devices SET last_sale_seq = last_sale_seq + 1, updated_at = ? ' +
-          'WHERE id = ? AND deleted_at IS NULL',
-        [updatedAt, id],
-      );
-      const rows = await db.query<{ last_sale_seq: number }>(
-        'SELECT last_sale_seq FROM devices WHERE id = ?',
+    async nextSaleSeq(db: Db, id: string, taken: (seq: number) => Promise<boolean>) {
+      const rows = await db.query<{ last: number | null }>(
+        'SELECT max(d.last_sale_seq) AS last FROM devices d ' +
+          'JOIN devices me ON me.id = ? AND me.deleted_at IS NULL WHERE d.letter = me.letter',
         [id],
       );
-      const row = rows[0];
-      if (changes !== 1 || row === undefined) {
+      const last = rows[0]?.last;
+      if (last === undefined || last === null) {
         throw new Error(`Aparelho ${id} não está em devices`);
       }
-      return { lastSaleSeq: row.last_sale_seq, updatedAt };
+      let seq = last + 1;
+      while (await taken(seq)) seq += 1;
+      const updatedAt = clock.nowIso();
+      await db.execute('UPDATE devices SET last_sale_seq = ?, updated_at = ? WHERE id = ?', [
+        seq,
+        updatedAt,
+        id,
+      ]);
+      return { lastSaleSeq: seq, updatedAt };
     },
     async insert(db: Db, device: Omit<Device, 'lastSaleSeq'>): Promise<void> {
       const now = clock.nowIso();
