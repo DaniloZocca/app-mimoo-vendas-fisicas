@@ -223,7 +223,8 @@ As mesmas tabelas existem no SQLite do celular e (Fase 2) no MariaDB do site, l�
 
 **Configuração e sync**: `settings` (chave/valor: pix_key, pix_merchant_name, pix_merchant_city, owner_pin_hash,
 theme, keep_screen_on, device_id, bank_accounts, last_bank_accounts — contas do pagamento, D-28; sync_token,
-sync_last_ok_at, sync_auth_error — sync, D-39; o `sync_token` nunca vai para o backup), `outbox` (entity, entity_id,
+sync_last_ok_at, sync_auth_error — sync, D-39; sync_pulled_at — fim do primeiro pull, D-41; o `sync_token` nunca
+vai para o backup), `outbox` (entity, entity_id,
 op, payload, attempts, last_error, sent_at; na v4 `base_server_updated_at`, gravada na edição, e `rejected_at`/
 `rejected_reason` da recusa definitiva), `sync_state` (linha única: checkpoint, server_time_offset_ms,
 last_backup_at), `sync_versions` (entity, entity_id, server_updated_at: a versão do servidor de cada cadastro, do
@@ -494,7 +495,13 @@ Acessibilidade: foco roxo 3 px, rótulos em todos os botões, "manter tela ligad
 - Tabelas no MariaDB do site (2.1, D-37): `pos_*` + `pos_devices` (com `revoked_at`, `last_seen_at`, `app_version`,
   `schema_version`) + `pos_processed_ops` (`op_id` = id da linha do outbox). Os CHECKs do §6 viram validação do push.
 - Os endpoints moram no **repositório do site** (M-105); o contrato é o `docs/api/pos-sync.yaml` (OpenAPI).
-- Bloquear "limpar dados"/trocar aparelho com outbox pendente.
+- Bloquear "limpar dados"/trocar aparelho com outbox pendente (2.5, D-41): tela **Trocar de celular**
+  (`#/trocar-celular`); conectado, só apaga sem nada pendente; sem conexão, só com backup posterior à última
+  operação e confirmado fora do celular; feira aberta e modo Banca bloqueiam; confirmação digitando APAGAR. O
+  "Limpar armazenamento" do Android vira "Gerenciar espaço" (`manageSpaceActivity`) e abre a tela; backup automático
+  do Android desligado (Google e Smart Switch não clonam o banco). Desinstalar não dá para bloquear. Celular novo com
+  a mesma letra: o antigo entra inativo no pull, a numeração continua (maior da letra, pulando `short_code`
+  existente) e o recém-conectado só vende depois do primeiro pull.
 - **Cliente no app (2.3, D-39):** `src/application/sync/` (protocolo, casos de uso, mutex) + `src/infra/sync/`
   (`CapacitorHttp` nativo, fora do CORS do WebView; endereço fixo do build, o `api` do QR é ignorado). Um sync por
   vez, fila de no máximo 1 (`full` vence `push`). Push em lotes de até 200 operações e 120 KB (413 divide ao meio;

@@ -230,6 +230,19 @@ export function createSqlSyncStore(): SyncStore {
       );
       return rows[0] ?? null;
     },
+    async raiseSaleSeqToLetter(db, id) {
+      await db.execute(
+        'UPDATE devices SET last_sale_seq = (SELECT max(d.last_sale_seq) FROM devices d ' +
+          'WHERE d.letter = devices.letter) WHERE id = ?',
+        [id],
+      );
+    },
+    async lastPendingAt(db) {
+      const rows = await db.query<{ at: string | null }>(
+        `SELECT max(created_at) AS at FROM outbox WHERE ${PENDING}`,
+      );
+      return rows[0]?.at ?? null;
+    },
     async lastBackupAt(db) {
       const rows = await db.query<{ last_backup_at: string | null }>(
         'SELECT last_backup_at FROM sync_state WHERE id = 1',

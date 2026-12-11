@@ -77,3 +77,14 @@ export class ManualTimer {
     for (const item of due) item.fn();
   }
 }
+
+/** Apagar dados (2.5) sem apagar nada: conta as chamadas. */
+export class FakeDataWiper {
+  wipes = 0;
+  available = true;
+
+  wipe(): Promise<void> {
+    this.wipes += 1;
+    return Promise.resolve();
+  }
+}

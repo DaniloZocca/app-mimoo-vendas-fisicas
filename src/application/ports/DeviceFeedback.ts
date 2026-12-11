@@ -21,3 +21,12 @@ export interface SystemBack {
   listen(onBack: () => void): () => void;
   leaveApp(): void;
 }
+
+/**
+ * "Gerenciar espaço" do Android (2.5, D-41): em Configurações › Apps › Mimoo PDV › Armazenamento o
+ * botão de apagar abre a tela de trocar de celular em vez de apagar direto. `listen` avisa quando o
+ * app foi aberto (ou trazido para a frente) por esse botão; devolve a função que para de ouvir.
+ */
+export interface ManageSpaceRequests {
+  listen(onRequest: () => void): () => void;
+}

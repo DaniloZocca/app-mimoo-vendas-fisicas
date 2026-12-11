@@ -608,6 +608,7 @@ describe.each(adapters)('registerSale: $name', ({ open }) => {
       stock: services.stock,
       sales: services.sales,
       devices: services.devices,
+      settings: services.settings,
       deviceId: services.device.id,
     };
     const cmd: RegisterSaleCommand = {

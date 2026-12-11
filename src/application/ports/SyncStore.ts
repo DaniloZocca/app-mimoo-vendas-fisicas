@@ -81,6 +81,13 @@ export interface SyncStore {
   deferForeignKeys(tx: Db): Promise<void>;
 
   deviceRecord(db: Db, id: string): Promise<DeviceRecord | null>;
+  /**
+   * Sobe o `last_sale_seq` deste aparelho até o maior entre os aparelhos com a mesma letra (celular
+   * novo que substitui o antigo, 2.5). Nunca desce.
+   */
+  raiseSaleSeqToLetter(db: Db, id: string): Promise<void>;
+  /** `created_at` da operação pendente mais recente (nem enviada, nem recusada), ou `null`. */
+  lastPendingAt(db: Db): Promise<string | null>;
   /** `sync_state.last_backup_at` (RF19: o indicador mostra a data do último backup). */
   lastBackupAt(db: Db): Promise<string | null>;
 }

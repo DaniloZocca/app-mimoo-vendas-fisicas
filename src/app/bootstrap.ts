@@ -5,7 +5,7 @@ import {
   type DevicePreferences,
   type ScreenAwakeSync,
 } from '@/application/device/preferences';
-import type { Haptics, SystemBack } from '@/application/ports/DeviceFeedback';
+import type { Haptics, ManageSpaceRequests, SystemBack } from '@/application/ports/DeviceFeedback';
 import type { FileExport } from '@/application/ports/FileExport';
 import type { SyncTransport } from '@/application/ports/SyncTransport';
 import { systemClock } from '@/infra/clock/systemClock';
@@ -13,6 +13,7 @@ import { createUlidIdGen } from '@/infra/clock/ulidIdGen';
 import { createCapacitorHaptics } from '@/infra/device/capacitorHaptics';
 import { createKeepAwake } from '@/infra/device/keepAwake';
 import { createSystemBack } from '@/infra/device/systemBack';
+import { createDataWiper, createManageSpaceRequests } from '@/infra/device/dataGuard';
 import { applyTheme, THEMES, type Theme } from '@/ui/theme';
 import { openDatabase, type DatabaseKind } from './openDatabase';
 import { openFileExport } from './openFileExport';
@@ -37,6 +38,8 @@ export interface BootResult {
   readonly screenAwake: ScreenAwakeSync;
   /** Botão Voltar do Android (`@capacitor/app`; no navegador, nada). */
   readonly systemBack: SystemBack;
+  /** "Gerenciar espaço" do Android abre a tela de trocar de celular (2.5; no navegador, nada). */
+  readonly manageSpace: ManageSpaceRequests;
 }
 
 function isTheme(value: string | null): value is Theme {
@@ -78,6 +81,7 @@ async function boot(): Promise<BootResult> {
     files: lazyFileExport(),
     transport: lazySyncTransport(),
     appVersion: APP_VERSION,
+    wiper: createDataWiper(),
   });
   let devSeed: DevSeedSource | null = null;
   // `import.meta.env.DEV` vira `false` no build: o Vite tira este ramo, o devSeed.ts e os JSON.
@@ -106,6 +110,7 @@ async function boot(): Promise<BootResult> {
     haptics: createCapacitorHaptics(),
     screenAwake: createScreenAwakeSync(createKeepAwake()),
     systemBack: createSystemBack(),
+    manageSpace: createManageSpaceRequests(),
   };
 }
 

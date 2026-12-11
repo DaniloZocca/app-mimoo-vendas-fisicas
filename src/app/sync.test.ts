@@ -585,4 +585,106 @@ describe.each(adapters)('sync: $name', ({ open }) => {
       expect(server.requests.map((r) => r.path)).toEqual(['/sync/push']);
     });
   });
+  describe('trocar de celular (2.5)', () => {
+    const OLD = '01JEPDV0DV0000000000000009';
+
+    /** O celular antigo (letra A, 3 vendas) já mandou tudo e foi bloqueado no painel. */
+    function oldPhone(codes: readonly string[], lastSaleSeq: number): void {
+      server.panelWrite('devices', {
+        id: OLD,
+        device_id: OLD,
+        name: 'Celular antigo',
+        letter: 'A',
+        role: 'owner',
+        last_sale_seq: lastSaleSeq,
+        created_at: '2026-12-01T12:00:00.000Z',
+        updated_at: '2026-12-10T12:00:00.000Z',
+      });
+      codes.forEach((code, index) => {
+        server.otherDeviceEvent(
+          'sales',
+          {
+            id: `01JEPDV0SA00000000000000${String(index).padStart(2, '0')}`,
+            device_id: OLD,
+            short_code: code,
+            event_id: null,
+            customer_origin: null,
+            subtotal_cents: 500,
+            discount_cents: 0,
+            total_cents: 500,
+            discount_reason: null,
+            created_at: '2026-12-10T12:00:00.000Z',
+          },
+          OLD,
+        );
+      });
+    }
+
+    async function shortCode(saleId: string): Promise<string | undefined> {
+      const rows = await services.db.query<{ short_code: string }>(
+        'SELECT short_code FROM sales WHERE id = ?',
+        [saleId],
+      );
+      return rows[0]?.short_code;
+    }
+
+    it('recém-conectado só vende depois do primeiro pull (pedido do dono)', async () => {
+      const hold = gate();
+      server.gates.set('/sync/pull', hold.promise);
+      expect(await services.pairDevice(FAKE_PAIRING_CODE)).toEqual({ ok: true });
+      await expect.poll(() => server.requests.some((r) => r.path === '/sync/pull')).toBe(true);
+      expect(
+        await services.registerSale({
+          items: [{ kind: 'variant', variantId: await variantId('MS001'), qty: 1 }],
+          payments: [{ method: 'cash', amountCents: 500 }],
+        }),
+      ).toEqual({ ok: false, error: 'awaiting_first_sync' });
+      expect(await count('SELECT count(*) AS n FROM sales')).toBe(0);
+      hold.open();
+      server.gates.delete('/sync/pull');
+      await expect.poll(() => services.syncRunner.getState().running).toBe(false);
+      expect(await services.settings.get(services.db, 'sync_pulled_at')).not.toBeNull();
+      await sell();
+    });
+
+    it('pull que falha mantém a venda bloqueada até um pull dar certo', async () => {
+      server.forced.set('/sync/pull', { status: 500, data: { code: 'boom', message: '' } });
+      expect(await services.pairDevice(FAKE_PAIRING_CODE)).toEqual({ ok: true });
+      await expect.poll(() => server.requests.some((r) => r.path === '/sync/pull')).toBe(true);
+      await expect.poll(() => services.syncRunner.getState().running).toBe(false);
+      await expect(sell()).rejects.toThrow('awaiting_first_sync');
+      expectOk(await services.syncNow('full'));
+      await sell();
+    });
+
+    it('nunca conectado vende normalmente (offline-first)', async () => {
+      await sell();
+    });
+
+    it('o antigo (mesma letra) entra inativo e a próxima venda continua a sequência dele', async () => {
+      oldPhone(['V-A-0001', 'V-A-0002', 'V-A-0003'], 3);
+      await pair();
+      expect(
+        await count('SELECT last_sale_seq AS n FROM devices WHERE id = ?', [services.device.id]),
+      ).toBe(3);
+      expect(
+        await count('SELECT count(*) AS n FROM devices WHERE id = ? AND deleted_at IS NOT NULL', [
+          OLD,
+        ]),
+      ).toBe(1);
+      expect(await shortCode(await sell())).toBe('V-A-0004');
+      expectOk(await services.syncNow('push'));
+      expect(await pending()).toBe(0);
+    });
+
+    it('pula o número que já tem venda, mesmo se a sequência do antigo ficou para trás', async () => {
+      oldPhone(['V-A-0001', 'V-A-0002', 'V-A-0004'], 2);
+      await pair();
+      expect(await shortCode(await sell())).toBe('V-A-0003');
+      expect(await shortCode(await sell())).toBe('V-A-0005');
+      expect(
+        await count('SELECT last_sale_seq AS n FROM devices WHERE id = ?', [services.device.id]),
+      ).toBe(5);
+    });
+  });
 });
