@@ -470,18 +470,25 @@ Acessibilidade: foco roxo 3 px, rótulos em todos os botões, "manter tela ligad
 - Celular é dono das vendas/movimentações que criou; o servidor é dono de catálogo, preços, custos e aparelhos.
 - Ordem: mutex → **push** do outbox em lotes (≤ 200) → **pull** paginado desde o checkpoint → aplicar em transação.
   Gatilhos: botão, abrir/fechar feira, voltar ao app com internet. Sem polling. Backoff 5 s/30 s/2 min/10 min.
-- `POST /api/pos/sync/push`: `{device_id, ops:[{op_id, entity, op, created_at, payload}]}` →
-  `{accepted, duplicates, rejected:[{op_id, reason, retryable}], server_time}`. Idempotente por `op_id`
-  (`processed_ops` UNIQUE). O cliente marca enviado só em accepted + duplicates.
+- `POST /api/pos/sync/push`: `{device_id, ops:[{op_id, entity, entity_id, op, created_at, payload,
+  base_server_updated_at?}]}` → `{accepted, duplicates, rejected:[{op_id, reason, retryable, fields?}],
+  server_time}`. Idempotente por `op_id` (`processed_ops` UNIQUE). O cliente marca enviado só em accepted +
+  duplicates. Lote até 200 operações **e 128 KB** (o cliente divide por bytes; acima disso, 413
+  `payload_too_large`). Recusa só dado malformado; referência que ainda não chegou é retentável; fato offline
+  que contraria o servidor (saldo negativo, segunda feira aberta, venda em feira fechada) entra e vira
+  divergência (D-38).
 - `GET /api/pos/sync/pull?checkpoint=&limit=500` → `{changes:{tabela:{upserted, deleted}}, checkpoint, has_more,
-  server_time}`. Checkpoint = `{received_at do servidor, id}` codificado, **nunca** o relógio do celular. Validar com
-  Zod antes de aplicar.
-- Auth: token **Sanctum por aparelho** (lido por QR), headers `X-Device-Id`, `X-App-Version`, `X-Schema-Version`.
-- Cadastro editado em dois lugares: last-write-wins pelo horário do servidor. Saldo negativo após o merge =
-  **divergência** a resolver, não erro.
+  server_time}`. Ordem (horário do servidor, tabela na ordem das dependências, id); checkpoint opaco, **nunca** o
+  relógio do celular; só até 2 s atrás; sem eco dos eventos do próprio aparelho. Validar com Zod antes de aplicar.
+- Auth: **token próprio por aparelho** (sem Sanctum, D-38), ganho no pareamento pelo QR
+  (`POST /api/pos/devices/pair`); headers `Authorization: Bearer`, `X-Device-Id`, `X-App-Version`,
+  `X-Schema-Version`. O token nunca vai para o backup JSON, o CSV nem log.
+- Cadastro editado em dois lugares: o update leva `base_server_updated_at` (a versão do último pull); se outra
+  origem gravou depois, `conflict` e vale a do servidor. Saldo negativo após o merge = **divergência** a
+  resolver, não erro.
 - Tabelas no MariaDB do site (2.1, D-37): `pos_*` + `pos_devices` (com `revoked_at`, `last_seen_at`, `app_version`,
   `schema_version`) + `pos_processed_ops` (`op_id` = id da linha do outbox). Os CHECKs do §6 viram validação do push.
-- Os endpoints moram no **repositório do site**; o contrato vira `docs/api/pos-sync.yaml` (OpenAPI) na Fase 2.
+- Os endpoints moram no **repositório do site** (M-105); o contrato é o `docs/api/pos-sync.yaml` (OpenAPI).
 - Bloquear "limpar dados"/trocar aparelho com outbox pendente.
 
 ## 12. Planilha atual (`MimooLab_Controle_Financeiro.xlsx`)

@@ -1,0 +1,359 @@
+openapi: 3.1.0
+info:
+  title: Mimoo PDV — sync com o site
+  version: 1.0.0
+  description: |
+    Contrato do sync do Mimoo PDV com o backend Laravel do `site-mimo` (passo 2.2, tarefa M-105 de lá, D-38).
+    O celular é dono das vendas e movimentações que criou; o servidor é dono do horário (`received_at`,
+    `server_updated_at`) e decide conflito de cadastro.
+
+    - Ids ULID de 26 caracteres em maiúsculas, gerados no aparelho.
+    - Datas e horas em ISO-8601 UTC com milissegundos e `Z` (`2026-12-12T16:00:00.123Z`), como o `Clock` do app;
+      datas sem hora (`starts_on`, `ends_on`) em `AAAA-MM-DD`.
+    - Dinheiro só em inteiros (`_cents`, `_micro`).
+    - Todo corpo acima de 128 KB volta 413 `payload_too_large`: o cliente monta os lotes pelo tamanho em bytes,
+      não só pela contagem.
+    - O token do aparelho nunca vai para o backup JSON, para o CSV nem para log.
+servers:
+  - url: https://api.mimoolab.com.br/api/pos
+security:
+  - deviceToken: []
+paths:
+  /devices/pair:
+    post:
+      summary: Pareia o aparelho com o código do QR e devolve o token (uma vez só)
+      description: |
+        O QR (gerado por `php artisan mimoo:pdv-convite`; no passo 2.4, pelo painel) tem o texto
+        `{"v":1,"api":"https://api.mimoolab.com.br/api/pos","code":"..."}`. O código tem 128 bits, é de uso
+        único e vale 15 minutos. Limite: 5 por minuto por IP. Parear de novo troca o token (o antigo deixa de
+        valer) e desfaz um bloqueio.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, device]
+              properties:
+                code: { type: string, maxLength: 64 }
+                device:
+                  description: A linha `devices` do próprio aparelho, como o app guarda.
+                  type: object
+                  required: [id, name, letter, role, last_sale_seq, created_at, updated_at]
+                  properties:
+                    id: { $ref: '#/components/schemas/Ulid' }
+                    name: { type: string, maxLength: 100 }
+                    letter: { type: string, pattern: '^[A-Z]$' }
+                    role: { type: string, enum: [owner, helper] }
+                    last_sale_seq: { type: integer, minimum: 0 }
+                    created_at: { $ref: '#/components/schemas/Iso' }
+                    updated_at: { $ref: '#/components/schemas/Iso' }
+            example:
+              code: 'hT3k0bq9M1x2Yw7ZpQe4Rg'
+              device:
+                id: 01JEPDV0DV0000000000000001
+                name: Celular A
+                letter: A
+                role: owner
+                last_sale_seq: 41
+                created_at: '2026-12-01T13:00:00.000Z'
+                updated_at: '2026-12-09T20:00:00.000Z'
+      responses:
+        '201':
+          description: Pareado. Guarde o token (32 bytes em base64url, 43 caracteres) só nas configurações do aparelho.
+          headers:
+            Cache-Control: { schema: { type: string, example: 'no-store, private' } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [device_id, token, server_time]
+                properties:
+                  device_id: { $ref: '#/components/schemas/Ulid' }
+                  token: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }
+                  server_time: { $ref: '#/components/schemas/Iso' }
+        '409':
+          description: Outro aparelho ativo já usa a letra (`letter_in_use`). O código não é gasto.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '422':
+          description: Código inválido, vencido ou já usado (`pairing_code_invalid`) ou dados do aparelho inválidos (`invalid_request`, com `fields`).
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '429': { description: Mais de 5 tentativas por minuto do mesmo IP. }
+
+  /sync/push:
+    post:
+      summary: Envia um lote do outbox (até 200 operações e 128 KB)
+      description: |
+        Cada operação é aplicada na ordem, numa transação própria. O cliente marca como enviada só o que vier em
+        `accepted` ou `duplicates`. Recusa `retryable: true` (referência que ainda não chegou) volta no próximo
+        envio; `retryable: false` para de ser enviada e aparece no app.
+
+        Regras:
+        - Evento (`sales`, `sale_items`, `payments`, `payment_confirmations`, `sale_voids`, `cash_entries`,
+          `stock_movements`): só `insert`, com o `device_id` do próprio aparelho.
+        - Cadastro (`materials`, `filaments`, `components`, `products`, `variants`, `variant_components`,
+          `cost_settings`, `price_list`, `bundles`, `bundle_items`, `events`, `stock_locations`): `insert` com o
+          registro inteiro; `update` com o patch (sem `device_id` nem `created_at`, sempre com `updated_at`);
+          `delete` = `deleted_at`. No `update`/`delete` mande `base_server_updated_at`, o `server_updated_at` da
+          versão que o aparelho conhecia (do último pull; `null` se nunca recebeu). Se outra origem (painel ou outro
+          aparelho) gravou depois dela, volta `conflict` e o próximo pull traz a versão do servidor. As gravações
+          do próprio aparelho não conflitam com ele mesmo.
+        - `devices`: só `update` da própria linha com `last_sale_seq` (o maior vence) e `updated_at`.
+        - O servidor recusa só dado malformado: tipo, obrigatório, valor fora da lista, conta que não fecha (as
+          regras do CONTEXTO §6). Fato que já aconteceu offline e contraria o servidor (saldo negativo, segunda
+          feira aberta no mesmo aparelho, venda em feira que o servidor tem como fechada) é aceito e vira uma
+          divergência para o painel (passo 2.4).
+      parameters:
+        - $ref: '#/components/parameters/DeviceId'
+        - $ref: '#/components/parameters/AppVersion'
+        - $ref: '#/components/parameters/SchemaVersion'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [device_id, ops]
+              properties:
+                device_id: { $ref: '#/components/schemas/Ulid' }
+                ops:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items: { $ref: '#/components/schemas/Op' }
+            example:
+              device_id: 01JEPDV0DV0000000000000001
+              ops:
+                - op_id: 01JEPDV0QP0000000000000001
+                  entity: sales
+                  entity_id: 01JEPDV0SA0000000000000001
+                  op: insert
+                  created_at: '2026-12-12T16:00:00.123Z'
+                  payload:
+                    id: 01JEPDV0SA0000000000000001
+                    device_id: 01JEPDV0DV0000000000000001
+                    short_code: V-A-0042
+                    event_id: null
+                    customer_origin: null
+                    subtotal_cents: 3000
+                    discount_cents: 0
+                    total_cents: 3000
+                    discount_reason: null
+                    created_at: '2026-12-12T16:00:00.123Z'
+                - op_id: 01JEPDV0QP0000000000000002
+                  entity: filaments
+                  entity_id: 01JEPDV0FM0000000000000001
+                  op: update
+                  created_at: '2026-12-12T16:01:00.000Z'
+                  base_server_updated_at: '2026-12-10T12:00:00.000Z'
+                  payload:
+                    id: 01JEPDV0FM0000000000000001
+                    price_per_kg_cents: 13000
+                    updated_at: '2026-12-12T16:01:00.000Z'
+      responses:
+        '200':
+          description: Resultado por operação.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accepted, duplicates, rejected, server_time]
+                properties:
+                  accepted: { type: array, items: { $ref: '#/components/schemas/Ulid' } }
+                  duplicates: { type: array, items: { $ref: '#/components/schemas/Ulid' } }
+                  rejected:
+                    type: array
+                    items:
+                      type: object
+                      required: [op_id, reason, retryable]
+                      properties:
+                        op_id: { $ref: '#/components/schemas/Ulid' }
+                        reason:
+                          type: string
+                          enum:
+                            - invalid_payload
+                            - unknown_fields
+                            - unknown_entity
+                            - op_not_allowed
+                            - device_mismatch
+                            - already_exists
+                            - unique_violation
+                            - op_id_taken
+                            - conflict
+                            - missing_reference
+                        retryable:
+                          { type: boolean, description: 'Só `missing_reference` é retentável.' }
+                        fields:
+                          type: array
+                          items: { type: string }
+                          description: Campos com problema (sem os valores).
+                  server_time: { $ref: '#/components/schemas/Iso' }
+              example:
+                accepted: [01JEPDV0QP0000000000000001]
+                duplicates: []
+                rejected:
+                  - op_id: 01JEPDV0QP0000000000000002
+                    reason: conflict
+                    retryable: false
+                server_time: '2026-12-12T18:30:00.456Z'
+        '400': { $ref: '#/components/responses/Headers' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: '`X-Device-Id` ou o `device_id` do lote não é o dono do token (`device_mismatch`).'
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '413':
+          description: Corpo acima de 128 KB (`payload_too_large`). Divida o lote.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '422':
+          description: Envelope do lote inválido (`invalid_batch`, com `fields`). Nenhuma operação é aplicada.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '429': { description: Mais de 60 chamadas por minuto do mesmo aparelho. }
+
+  /sync/pull:
+    get:
+      summary: O que mudou no servidor desde o checkpoint
+      description: |
+        Uma fila só, ordenada por (horário do servidor, tabela, id): `received_at` nos eventos, `server_updated_at`
+        no cadastro; no mesmo milissegundo, a tabela na ordem das dependências (o pai antes do filho) e depois o
+        id. Só lê até 2 s atrás do relógio do servidor. Os eventos que o próprio aparelho criou não voltam; o
+        cadastro volta sempre, com `server_updated_at` (a base do próximo update). Repita enquanto `has_more`.
+
+        Um registro de cadastro aparece uma vez só, na posição da última gravação: o filho pode chegar antes do
+        pai alterado. O cliente aplica as páginas sem exigir a chave estrangeira (o servidor já conferiu as
+        referências no push).
+      parameters:
+        - $ref: '#/components/parameters/DeviceId'
+        - $ref: '#/components/parameters/AppVersion'
+        - $ref: '#/components/parameters/SchemaVersion'
+        - name: checkpoint
+          in: query
+          description: O `checkpoint` da resposta anterior, como veio (opaco). Vazio = desde o início.
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 500, default: 500 }
+      responses:
+        '200':
+          description: Uma página.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [changes, checkpoint, has_more, server_time]
+                properties:
+                  changes:
+                    type: object
+                    description: Só as tabelas com mudança, pelo nome do celular (`sales`, `variants`...).
+                    additionalProperties:
+                      type: object
+                      required: [upserted, deleted]
+                      properties:
+                        upserted:
+                          type: array
+                          items:
+                            type: object
+                            description: |
+                              O registro com as colunas do SQLite do app (listas JSON como listas, booleanos como
+                              `true`/`false`) e, no cadastro, `server_updated_at`.
+                        deleted:
+                          type: array
+                          description: Ids de cadastro apagado (`deleted_at` preenchido).
+                          items: { $ref: '#/components/schemas/Ulid' }
+                  checkpoint: { type: [string, 'null'] }
+                  has_more: { type: boolean }
+                  server_time: { $ref: '#/components/schemas/Iso' }
+              example:
+                changes:
+                  filaments:
+                    upserted:
+                      - id: 01JEPDV0FM0000000000000001
+                        device_id: 01JEPDV0DV0000000000000001
+                        material_id: 01JEPDV0MA0000000000000001
+                        brand: Multifila
+                        color: Rosa
+                        price_per_kg_cents: 15000
+                        active: true
+                        created_at: '2026-12-01T13:00:00.000Z'
+                        updated_at: '2026-12-12T17:00:00.000Z'
+                        deleted_at: null
+                        server_updated_at: '2026-12-12T17:00:00.250Z'
+                    deleted: []
+                checkpoint: eyJ0IjoiMjAyNi0xMi0xMiAxNzowMDowMC4yNTAiLCJ0YiI6InBvc19maWxhbWVudHMiLCJpZCI6IjAxSkVQRFYwRk0wMDAwMDAwMDAwMDAwMDAwMDEifQ
+                has_more: false
+                server_time: '2026-12-12T18:30:00.456Z'
+        '400': { $ref: '#/components/responses/Headers' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: '`X-Device-Id` não é o dono do token (`device_mismatch`).'
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '422':
+          description: Checkpoint que o servidor não emitiu (`invalid_checkpoint`) ou `limit` fora de 1 a 500 (`invalid_request`).
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '429': { description: Mais de 60 chamadas por minuto do mesmo aparelho. }
+
+components:
+  securitySchemes:
+    deviceToken:
+      type: http
+      scheme: bearer
+      description: Token do aparelho do pareamento. O servidor guarda só o SHA-256.
+  parameters:
+    DeviceId:
+      name: X-Device-Id
+      in: header
+      required: true
+      schema: { $ref: '#/components/schemas/Ulid' }
+    AppVersion:
+      name: X-App-Version
+      in: header
+      required: true
+      schema: { type: string, maxLength: 30, example: 0.2.0 }
+    SchemaVersion:
+      name: X-Schema-Version
+      in: header
+      required: true
+      description: Última migration do SQLite do app.
+      schema: { type: integer, example: 3 }
+  responses:
+    Headers:
+      description: Falta `X-App-Version` ou `X-Schema-Version` (`sync_headers_required`).
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Unauthorized:
+      description: Sem token (`device_token_required`), token desconhecido (`device_token_invalid`) ou aparelho bloqueado (`device_revoked`).
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+  schemas:
+    Ulid:
+      type: string
+      pattern: '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'
+    Iso:
+      type: string
+      pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$'
+    Op:
+      type: object
+      required: [op_id, entity, entity_id, op, created_at, payload]
+      properties:
+        op_id:
+          {
+            $ref: '#/components/schemas/Ulid',
+            description: 'Id da linha do outbox (idempotência).',
+          }
+        entity: { type: string, description: 'Tabela do celular, sem o prefixo `pos_`.' }
+        entity_id: { $ref: '#/components/schemas/Ulid' }
+        op: { type: string, enum: [insert, update, delete] }
+        created_at: { $ref: '#/components/schemas/Iso' }
+        base_server_updated_at:
+          oneOf:
+            - $ref: '#/components/schemas/Iso'
+            - type: 'null'
+          description: Só em update/delete de cadastro.
+        payload:
+          type: object
+          description: O registro (insert) ou o patch com `id` e `updated_at` (update/delete), com os nomes das colunas do app.
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        fields: { type: array, items: { type: string } }

@@ -9,10 +9,11 @@ A especificação está em `CONTEXTO.md`.
 ## Estado atual
 
 - **Fase:** 2 — Sync com o site (a Fase 1 espera só o roteiro no Poco M8 Pro de verdade)
-- **Último passo concluído:** 2.1 Tabelas `pos_*` no MariaDB do site (M-103 no `site-mimo`, D-37)
-- **Próximo passo:** 2.2 Endpoints push/pull + token por aparelho (no `site-mimo`; o Sanctum não está instalado lá
-  e precisa do ok do dono). Em paralelo, o Zocca roda o roteiro `docs/ensaio-de-feira.md` no Poco M8 Pro real
-  (vibração, bateria em 1 h, Pix, CSV no Excel)
+- **Último passo concluído:** 2.2 Pareamento, token por aparelho e push/pull no `site-mimo` (M-105, D-38;
+  contrato em `docs/api/pos-sync.yaml`)
+- **Próximo passo:** 2.3 Cliente de sync no app (ver as notas do 2.2 para o 2.3). Em paralelo, o Zocca roda o
+  roteiro `docs/ensaio-de-feira.md` no Poco M8 Pro real (vibração, bateria em 1 h, Pix, CSV no Excel). O deploy
+  das M-103 e M-105 espera o backup pelo hPanel
 - **Bloqueios / aguardando o dono:** respostas P1, P3, P4, P7 e P8; resultado do ensaio no Poco M8 Pro
 
 ---
@@ -441,7 +442,24 @@ debug abre no celular; mapa de materiais **aprovado pelo dono**.
       **em massa pelo builder** (pedido do dono). Testes em `backend/tests/Feature/Pos` (49); suíte inteira verde
       no MariaDB 11.8.9 local (1120 testes), `migrate:fresh`, rollback das 4 e `migrate` de novo; Pint ok.
       Roteiro de deploy do site: backup do banco pelo hPanel antes de rodar as migrations.
-- [ ] 2.2 Endpoints push/pull + Sanctum por aparelho + testes Pest/PHPUnit.
+- [x] 2.2 Endpoints push/pull + token por aparelho + testes PHPUnit.
+      *Feito no `site-mimo` (tarefa M-105 de lá, D-38), com os 6 ajustes do dono:* token próprio por aparelho,
+      **sem Sanctum**. `php artisan mimoo:pdv-convite` gera o código do QR (128 bits, uso único, 15 min, só o
+      SHA-256 no banco); `POST /api/pos/devices/pair` (5/min por IP) devolve o token uma vez (`random_bytes(32)`
+      em base64url, só o hash em `pos_devices.token_hash`, único); `mimoo:pdv-revogar A` bloqueia o aparelho.
+      Push idempotente por `op_id`, até 200 operações e 128 KB (413 `payload_too_large`), que recusa só dado
+      malformado (as regras do §6, `device_id` de outro aparelho, update/delete de evento); referência que
+      ainda não chegou é retentável; update de cadastro leva `base_server_updated_at` e volta `conflict` se
+      outra origem gravou depois; saldo negativo, segunda feira aberta e venda em feira fechada entram e viram
+      `pos_divergences`. Pull ordenado por (horário, tabela na ordem das dependências, id), checkpoint opaco,
+      janela de 2 s, sem eco dos eventos do próprio aparelho. 78 testes novos em `backend/tests/Feature/Pos`;
+      suíte inteira verde no MariaDB 11.8.9 local (1198) e um push/pull de ponta a ponta por HTTP nele; Pint ok.
+      **Notas para o 2.3:** o cliente monta os lotes pelo **tamanho em bytes** (até 128 KB), não só por
+      contagem; o token do aparelho **nunca** vai para o backup JSON, o CSV ou log; o WebView roda em
+      `https://localhost` e o CORS do site não libera essa origem (propor `CapacitorHttp`); o pull pode trazer
+      o filho antes do pai alterado, então aplicar as páginas sem exigir FK; o `base_server_updated_at` sai do
+      `server_updated_at` do último pull (o outbox de hoje não tem: o cliente precisa guardar a versão por
+      registro); recusa `retryable: false` aparece no app.
 - [ ] 2.3 Cliente de sync no app (mutex, push → pull, backoff, indicador).
 - [ ] 2.4 Filament: catálogo/custos/preços, feiras, vendas por canal, divergências.
 - [ ] 2.5 Bloquear limpar dados/trocar aparelho com outbox pendente.
@@ -577,6 +595,7 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 | D-35 | 2026-12-07 | E2E (1.13): **`@playwright/test` 1.65.2** (dev; a maior estável), só o projeto Chromium em 360×800 com toque, pt-BR e fuso `America/Sao_Paulo`, relógio fixo por `page.clock` (regra 5 vale em `e2e/`). Testa o build de produção no **modo `e2e`** (`vite build --mode e2e --outDir dist-e2e` + `vite preview` na porta 4173): o único acréscimo é `src/app/e2eSeed.ts`, carregado por `import()` atrás de `import.meta.env.MODE === 'e2e'`, que importa só o `data/seed-exemplo.json` (o build normal tira o ramo). Banco em memória (sql.js): cada teste começa do zero. Toda requisição fora da origem do app e todo erro no console reprovam o teste. `npm run e2e` fora do `npm run check`; job `e2e` no CI só no Ubuntu, com `actions/upload-artifact` v7.0.2 fixado por hash para o relatório quando falha. Variável opcional `PW_CHROMIUM_PATH` para usar um Chromium já instalado |
 | D-36 | 2026-12-09 | Botão Voltar do Android (achado do ensaio no Poco emulado; ok do Zocca no chat do projeto). **`@capacitor/app` 8.1.2** (oficial, a maior 8.x; a 9 exige Capacitor 9) só para ouvir o `backButton`: sem ouvinte o Android fechava o app em qualquer tela. Ordem: folha aberta fecha (`BottomSheet`), senão a subtela volta como o botão Voltar do cabeçalho (`PageHeader`, Vendas), senão Feira/Estoque/Mais/Vendas vão para Vender, e em Vender o app **minimiza** (`minimizeApp`, como o botão Início: o carrinho na memória continua). Pilha em `src/ui/backStack.ts` (camada folha > tela, a mais recente primeiro); porta `SystemBack`, adaptador `src/infra/device/systemBack.ts`, ligado no `App`. No navegador do dev não faz nada. Sem migration |
 | D-37 | 2026-12-09 | Tabelas do PDV no servidor (2.1), aprovado pelo dono com ajustes: ficam no MariaDB do `site-mimo` com prefixo **`pos_`** (o site já tem `products`, `materials` e `colors` da loja; ligar os catálogos fica fora). Id **ULID** de 26 caracteres gerado no celular, exceção à regra de UUID v4 do site; o que o servidor criar ganha ULID em maiúsculas. Sem CHECK, índice parcial nem gatilho no MariaDB (o site não usa SQL específico de banco): as regras do §6 viram validação do push no 2.2; append-only pelo model (`AppendOnly`, inclusive em massa). `device_id` do cadastro sem FK (o painel do 2.4 decide quem assina); nas tabelas de evento, FK para `pos_devices`. `pos_processed_ops` guarda só operação aceita (`op_id` = id do outbox). Sem rota, tela nem dependência; token por aparelho no 2.2 |
+| D-38 | 2026-12-09 | Sync com o site (2.2), aprovado pelo dono com 6 ajustes. **Token próprio por aparelho, sem Sanctum** (o site não usa Sanctum; nenhuma dependência nova): pareamento por QR com código de 128 bits, uso único e 15 min; token `random_bytes(32)` em base64url entregue uma vez, só o SHA-256 no servidor; bloquear = `revoked_at`. **Push recusa só dado malformado** (tipo, obrigatório, conta que não fecha, `device_id` de outro aparelho); fato offline que contraria o servidor (saldo negativo, segunda feira aberta no mesmo aparelho, venda em feira fechada) é aceito e vira divergência para o painel. **Conflito de cadastro:** update/delete leva `base_server_updated_at`; se outra origem (painel ou outro aparelho) gravou depois, `conflict` não-retentável e o pull traz a versão do servidor; o próprio aparelho não conflita consigo (o servidor guarda `server_updated_by`). Preço de venda continua linha nova em `price_list` (vale o `valid_from` mais recente). **Pull** por (horário do servidor, tabela na ordem das dependências, id), janela de 2 s. Rotas `api/pos/*` sem trim nem ""→null. Contrato em `docs/api/pos-sync.yaml` |
 | D-20 | 2026-12-03 | Capacitor do 0.9: `@capacitor/core` e `@capacitor/android` 8.6.3 (dependências) e `@capacitor/cli` 8.6.3 (dev), a maior 8.x por semver (a 9.0.0 fica de fora, D-9). Sem plugins extras: barras do sistema e safe areas pelo SystemBars que já vem no core 8 (sem `@capacitor/status-bar`/`safe-area`), splash pelo tema `Theme.SplashScreen` do modelo (sem `@capacitor/splash-screen`). Ícone e splash gerados uma vez com `npx @capacitor/assets@4.0.0`, fora do `package.json`. Build exige **JDK 21** separado (Temurin): o JBR 25 do Android Studio atual não roda o Gradle 8.14.3 |
 
 ---
@@ -585,6 +604,8 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 
 Uma linha por sessão, mais recente no topo: `aaaa-mm-dd — o que foi feito — próximo passo`.
 
+- 2026-12-09 — 2.2 pareamento por QR, token por aparelho e push/pull no `site-mimo` (M-105, D-38): conflito de
+  cadastro, divergências em vez de recusa, 78 testes novos, 1198 verdes no MariaDB 11.8.9 — 2.3 cliente de sync
 - 2026-12-09 — 2.1 tabelas `pos_*` no MariaDB do `site-mimo` (M-103, D-37): 4 migrations só com tabelas novas,
   ULID do celular, append-only também em massa, 1120 testes verdes no MariaDB 11.8.9 — 2.2 push/pull
 - 2026-12-09 — Ensaio no Poco M8 Pro emulado (API 35, 1280×2772): 26 vendas a 59–75 ms, desfazer, reiniciar ok;
