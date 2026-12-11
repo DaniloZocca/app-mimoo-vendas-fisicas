@@ -1,7 +1,7 @@
 {
   "name": "mimoo-pdv",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.2.0",
   "description": "PDV offline-first da MimooLab para vendas em feiras e convenções",
   "type": "module",
   "engines": {

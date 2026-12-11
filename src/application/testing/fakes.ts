@@ -48,3 +48,32 @@ export class MemoryFileExport implements FileExport {
     return Promise.resolve({ where: 'documents', shared: options.share });
   }
 }
+
+/** Temporizador manual (2.3): `fire` roda o que está agendado, na ordem do prazo. */
+export class ManualTimer {
+  private next = 1;
+  readonly pending = new Map<number, { readonly fn: () => void; readonly ms: number }>();
+
+  schedule(fn: () => void, ms: number): unknown {
+    const handle = this.next;
+    this.next += 1;
+    this.pending.set(handle, { fn, ms });
+    return handle;
+  }
+
+  cancel(handle: unknown): void {
+    this.pending.delete(handle as number);
+  }
+
+  /** Prazos agendados agora, em ms. */
+  delays(): number[] {
+    return [...this.pending.values()].map((p) => p.ms);
+  }
+
+  /** Dispara tudo que está agendado. */
+  fire(): void {
+    const due = [...this.pending.values()];
+    this.pending.clear();
+    for (const item of due) item.fn();
+  }
+}

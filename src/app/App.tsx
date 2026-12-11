@@ -11,6 +11,9 @@ import type { Tab } from '@/ui/TabBar.tsx';
 import { FAIR_KEY } from '@/features/fair/keys';
 import { SALES_HISTORY_KEY } from '@/features/history/keys';
 import { BACKUP_STATUS_KEY } from '@/features/export/keys';
+import { SYNC_STATUS_KEY } from '@/features/sync/keys';
+import { SyncChip } from '@/features/sync/SyncChip.tsx';
+import type { AppServices } from './services';
 import { localDayRange } from '@/domain/localTime';
 import {
   tapFeedback,
@@ -32,6 +35,7 @@ const FairPage = lazy(() => import('@/features/fair/FairPage.tsx'));
 const StockPage = lazy(() => import('@/features/stock/StockPage.tsx'));
 const PricingPage = lazy(() => import('@/features/pricing/PricingPage.tsx'));
 const ExportPage = lazy(() => import('@/features/export/ExportPage.tsx'));
+const SyncPage = lazy(() => import('@/features/sync/SyncPage.tsx'));
 
 const DESIGN_HASH = '#/design';
 const SETTINGS_HASH = '#/ajustes';
@@ -40,6 +44,7 @@ const FAIR_HASH = '#/feira';
 const STOCK_HASH = '#/estoque';
 const PRICING_HASH = '#/precos';
 const EXPORT_HASH = '#/exportar';
+const SYNC_HASH = '#/sync';
 
 /** Barra de abas (1.9): Vender · Feira · Estoque · Mais (Ajustes). */
 const TAB_HASH: Record<Tab, string> = {
@@ -57,7 +62,9 @@ function navigate(tab: Tab): void {
 export function isSellHash(hash: string, dev: boolean): boolean {
   if (dev && hash === DESIGN_HASH) return false;
   if (hash === FAIR_HASH || hash.startsWith(`${FAIR_HASH}/`)) return false;
-  return ![SETTINGS_HASH, SALES_HASH, STOCK_HASH, PRICING_HASH, EXPORT_HASH].includes(hash);
+  return ![SETTINGS_HASH, SALES_HASH, STOCK_HASH, PRICING_HASH, EXPORT_HASH, SYNC_HASH].includes(
+    hash,
+  );
 }
 
 /**
@@ -100,6 +107,29 @@ function useSystemBack(systemBack: SystemBack): void {
   );
 }
 
+/**
+ * Sync (2.3): voltar ao app dispara o sync (com feira aberta, só o push; pedido do dono) e cada
+ * rodada que termina relê o indicador. Sem polling.
+ */
+function useSyncTriggers(services: AppServices, onSettled: () => void): void {
+  useEffect(() => {
+    function onVisibility(): void {
+      if (document.visibilityState === 'visible') services.syncOnResume().catch(() => undefined);
+    }
+    document.addEventListener('visibilitychange', onVisibility);
+    let wasRunning = services.syncRunner.getState().running;
+    const stop = services.syncRunner.subscribe(() => {
+      const running = services.syncRunner.getState().running;
+      if (wasRunning && !running) onSettled();
+      wasRunning = running;
+    });
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      stop();
+    };
+  }, [services, onSettled]);
+}
+
 function go(hash: string): void {
   window.location.hash = hash;
 }
@@ -133,6 +163,16 @@ export function App({ boot }: { readonly boot: BootResult }) {
   const [banca, setBanca] = useState(boot.banca);
   const [preferences, setPreferences] = useState<DevicePreferences>(boot.preferences);
   useSystemBack(boot.systemBack);
+  const onSell = isSellHash(hash, import.meta.env.DEV);
+  // Voltar para Vender relê o indicador (preços, estoque e importação também geram envios).
+  useEffect(() => {
+    if (onSell) void queryClient.invalidateQueries({ queryKey: SYNC_STATUS_KEY });
+  }, [onSell, queryClient]);
+  useSyncTriggers(services, () => {
+    // O pull pode trazer preço e catálogo novos: a grade e o indicador releem.
+    void queryClient.invalidateQueries({ queryKey: SYNC_STATUS_KEY });
+    void queryClient.invalidateQueries({ queryKey: SELL_GRID_KEY });
+  });
   useScreenAwake(
     boot.screenAwake,
     wantsScreenOn(preferences.keepScreenOn, isSellHash(hash, import.meta.env.DEV)),
@@ -164,7 +204,11 @@ export function App({ boot }: { readonly boot: BootResult }) {
 
   const exportActions = {
     exportSalesCsv: services.exportSalesCsv,
-    backupNow: services.backupNow,
+    backupNow: async (share: boolean) => {
+      const result = await services.backupNow(share);
+      void queryClient.invalidateQueries({ queryKey: SYNC_STATUS_KEY });
+      return result;
+    },
     loadBackupStatus: services.loadBackupStatus,
   };
 
@@ -181,6 +225,7 @@ export function App({ boot }: { readonly boot: BootResult }) {
     const result = await services.voidSale(cmd);
     void queryClient.invalidateQueries({ queryKey: SELL_GRID_KEY });
     void queryClient.invalidateQueries({ queryKey: FAIR_KEY });
+    void queryClient.invalidateQueries({ queryKey: SYNC_STATUS_KEY });
     return result;
   }
 
@@ -194,6 +239,7 @@ export function App({ boot }: { readonly boot: BootResult }) {
       void queryClient.invalidateQueries({ queryKey: SELL_GRID_KEY });
       void queryClient.invalidateQueries({ queryKey: SALES_HISTORY_KEY });
       void queryClient.invalidateQueries({ queryKey: FAIR_KEY });
+      void queryClient.invalidateQueries({ queryKey: SYNC_STATUS_KEY });
       return result;
     };
   }
@@ -230,6 +276,7 @@ export function App({ boot }: { readonly boot: BootResult }) {
           backupAfterClose={async () => {
             const result = await services.backupNow(false);
             void queryClient.invalidateQueries({ queryKey: BACKUP_STATUS_KEY });
+            void queryClient.invalidateQueries({ queryKey: SYNC_STATUS_KEY });
             return result;
           }}
           exportActions={exportActions}
@@ -274,6 +321,26 @@ export function App({ boot }: { readonly boot: BootResult }) {
           saveCostSettings={services.saveCostSettings}
           onBack={() => {
             go(SETTINGS_HASH);
+          }}
+          onNavigate={navigate}
+        />
+      </Suspense>
+    );
+  }
+
+  if (hash === SYNC_HASH) {
+    return (
+      <Suspense fallback={null}>
+        <SyncPage
+          loadStatus={services.loadSyncStatus}
+          runner={services.syncRunner}
+          syncNow={() => services.syncNow('full')}
+          pairDevice={services.pairDevice}
+          nowIso={() => services.clock.nowIso()}
+          offsetMinutesAt={(iso) => services.clock.offsetMinutesAt(iso)}
+          banca={banca}
+          onBack={() => {
+            window.history.back();
           }}
           onNavigate={navigate}
         />
@@ -350,6 +417,9 @@ export function App({ boot }: { readonly boot: BootResult }) {
           onOpenExport={() => {
             go(EXPORT_HASH);
           }}
+          onOpenSync={() => {
+            go(SYNC_HASH);
+          }}
           theme={theme}
           onThemeChange={changeTheme}
           preferences={preferences}
@@ -385,6 +455,17 @@ export function App({ boot }: { readonly boot: BootResult }) {
       onTapFeedback={() => {
         tapFeedback(boot.haptics, preferences.vibration);
       }}
+      syncChip={(fairOpen) => (
+        <SyncChip
+          loadStatus={services.loadSyncStatus}
+          runner={services.syncRunner}
+          fairOpen={fairOpen}
+          nowIso={() => services.clock.nowIso()}
+          onOpen={() => {
+            go(SYNC_HASH);
+          }}
+        />
+      )}
     />
   );
 }

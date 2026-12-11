@@ -85,6 +85,32 @@ describe('rede só em src/infra/sync (regra 2)', () => {
   it('fetch é permitido em src/infra/sync', async () => {
     expect(await ruleIds('src/infra/sync/x.ts', code)).not.toContain('no-restricted-globals');
   });
+
+  const http =
+    "import { CapacitorHttp } from '@capacitor/core';\nexport const h = CapacitorHttp;\n";
+
+  it.each([
+    'src/infra/sqlite/x.ts',
+    'src/infra/device/x.ts',
+    'src/features/x.tsx',
+    'src/ui/x.tsx',
+    'src/app/x.ts',
+  ])('CapacitorHttp é proibido em %s', async (file) => {
+    expect(await ruleIds(file, http)).toContain('no-restricted-imports');
+  });
+
+  it('CapacitorHttp é permitido em src/infra/sync, que segue sem importar telas', async () => {
+    expect(await ruleIds('src/infra/sync/x.ts', http)).not.toContain('no-restricted-imports');
+    expect(await ruleIds('src/infra/sync/x.ts', importOf('@/features/sell/page'))).toContain(
+      'no-restricted-imports',
+    );
+  });
+
+  it('o resto do @capacitor/core continua permitido na infra e no app', async () => {
+    const core = "import { Capacitor } from '@capacitor/core';\nexport const c = Capacitor;\n";
+    expect(await ruleIds('src/infra/device/x.ts', core)).not.toContain('no-restricted-imports');
+    expect(await ruleIds('src/app/x.ts', core)).not.toContain('no-restricted-imports');
+  });
 });
 
 describe('Clock e IdGen injetados (regra 5)', () => {

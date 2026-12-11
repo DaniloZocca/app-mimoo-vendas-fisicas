@@ -1,6 +1,6 @@
 // Tela de Ajustes (passo 1.3: "Importar catálogo"; 1.5: "Sobre este aparelho"; 1.6: contas
 // bancárias; 1.10: modo Banca e Preços e custos; 1.11: Exportar e backup; 1.12: tema, tela ligada e
-// vibração). No modo Banca (D-32) ficam o interruptor da Banca, "Tela e toque" e "Sobre": somem
+// vibração; 2.3: Sincronizar com o site). No modo Banca (D-32) ficam o interruptor da Banca, "Tela e toque" e "Sobre": somem
 // Preços e custos, Exportar e backup, Importar catálogo e as contas bancárias.
 // Carregada sob demanda (React.lazy) em #/ajustes. O arquivo vem do seletor do sistema (no Android,
 // o WebView do Capacitor abre o seletor de arquivos) e é validado com Zod no caso de uso.
@@ -29,6 +29,8 @@ export interface SettingsPageProps extends BankAccountsSectionProps {
   readonly onOpenPricing: () => void;
   /** Exportar CSV e backup (1.11; some na Banca). */
   readonly onOpenExport: () => void;
+  /** Sincronizar com o site (2.3): fica também na Banca (conectar é que só o dono faz). */
+  readonly onOpenSync: () => void;
   /** Tela e toque (1.12, D-34): tema, tela ligada em Vender e vibração. */
   readonly theme: Theme;
   readonly onThemeChange: (theme: Theme) => void;
@@ -61,6 +63,7 @@ export default function SettingsPage({
   onBancaChange,
   onOpenPricing,
   onOpenExport,
+  onOpenSync,
   theme,
   onThemeChange,
   preferences,
@@ -190,6 +193,17 @@ export default function SettingsPage({
           </Button>
         </section>
       )}
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-2xl font-semibold">Site</h2>
+        <p className="text-texto-suave">
+          Manda vendas e estoque para o painel do site e traz preços e catálogo. Precisa de
+          internet.
+        </p>
+        <Button size="lg" fullWidth onClick={onOpenSync}>
+          Sincronizar com o site ›
+        </Button>
+      </section>
 
       {!banca && (
         <section className="flex flex-col gap-3">

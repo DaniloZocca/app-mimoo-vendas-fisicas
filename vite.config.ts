@@ -1,10 +1,17 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath, URL } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import babel from '@rolldown/plugin-babel';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
+  version: string;
+};
+
 export default defineConfig({
+  // Versão do app no cabeçalho X-App-Version do sync (2.3).
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   // Caminhos relativos: o build roda dentro do WebView do Capacitor (file/https local).
   base: './',
   // React Compiler (D-27): memoiza componentes e hooks sozinho; um toque redesenha só o que mudou.

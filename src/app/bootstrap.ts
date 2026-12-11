@@ -7,6 +7,7 @@ import {
 } from '@/application/device/preferences';
 import type { Haptics, SystemBack } from '@/application/ports/DeviceFeedback';
 import type { FileExport } from '@/application/ports/FileExport';
+import type { SyncTransport } from '@/application/ports/SyncTransport';
 import { systemClock } from '@/infra/clock/systemClock';
 import { createUlidIdGen } from '@/infra/clock/ulidIdGen';
 import { createCapacitorHaptics } from '@/infra/device/capacitorHaptics';
@@ -15,6 +16,7 @@ import { createSystemBack } from '@/infra/device/systemBack';
 import { applyTheme, THEMES, type Theme } from '@/ui/theme';
 import { openDatabase, type DatabaseKind } from './openDatabase';
 import { openFileExport } from './openFileExport';
+import { APP_VERSION } from './appVersion';
 import type { DevSeedSource } from './devSeed';
 import { createServices, type AppServices } from './services';
 
@@ -55,12 +57,27 @@ function lazyFileExport(): FileExport {
   };
 }
 
+/** O transporte do sync só carrega no primeiro pedido (nunca na abertura nem na venda). */
+function lazySyncTransport(): SyncTransport {
+  let opened: Promise<SyncTransport> | null = null;
+  return {
+    request: async (req) => {
+      opened ??= import('@/infra/sync/capacitorHttpTransport').then((m) =>
+        m.createCapacitorHttpTransport(),
+      );
+      return (await opened).request(req);
+    },
+  };
+}
+
 async function boot(): Promise<BootResult> {
   const { kind, connection } = await openDatabase();
   const services = await createServices(connection, {
     clock: systemClock,
     idGen: createUlidIdGen(systemClock),
     files: lazyFileExport(),
+    transport: lazySyncTransport(),
+    appVersion: APP_VERSION,
   });
   let devSeed: DevSeedSource | null = null;
   // `import.meta.env.DEV` vira `false` no build: o Vite tira este ramo, o devSeed.ts e os JSON.

@@ -172,13 +172,13 @@ Preferências do aparelho em `settings`: `theme`, `keep_screen_on` e `vibration`
 
 As mesmas tabelas existem no SQLite do celular e (Fase 2) no MariaDB do site, lá com o prefixo `pos_` (`pos_sales`,
 `pos_variants`...; D-37), o mesmo id ULID e as colunas do servidor `received_at` (eventos) e `server_updated_at`
-(cadastro). `settings`, `outbox` e `sync_state` existem só no celular.
+(cadastro). `settings`, `outbox`, `sync_state`, `sync_versions` e `sync_deferred` existem só no celular.
 
 **Convenções:** `id` = ULID (TEXT 26) gerado no aparelho; `created_at`/`updated_at` ISO-8601 UTC com ms vindos do
 `Clock`; `deleted_at` (soft delete) só em cadastro; `device_id` em tudo; dinheiro `INTEGER` com sufixo `_cents` ou
 `_micro`; JSON em `TEXT` validado com Zod. Tabelas de **evento** (`sales`, `sale_items`, `payments`, `sale_voids`,
 `payment_confirmations`, `stock_movements`, `cash_entries`, `outbox`) são **append-only** (sem update/delete, exceto
-`outbox.sent_at/attempts/last_error`).
+`outbox.sent_at/attempts/last_error/rejected_at/rejected_reason`, migration v4).
 
 **Catálogo e custos**
 - `products`: code (`BR001`, `MS001`, `CH001`, `LT001`, `DC001`…), name, short_name (≤ 22 caracteres), category
@@ -222,9 +222,13 @@ As mesmas tabelas existem no SQLite do celular e (Fase 2) no MariaDB do site, l�
   é `change_fund` com o `event_id`, migration v3, D-30).
 
 **Configuração e sync**: `settings` (chave/valor: pix_key, pix_merchant_name, pix_merchant_city, owner_pin_hash,
-theme, keep_screen_on, device_id, bank_accounts, last_bank_accounts — contas do pagamento, D-28), `outbox` (entity, entity_id, op, payload, attempts, last_error, sent_at),
-`sync_state` (linha única: checkpoint, server_time_offset_ms, last_backup_at), `schema_version` (version, name,
-applied_at; criada pelo runner de migrations).
+theme, keep_screen_on, device_id, bank_accounts, last_bank_accounts — contas do pagamento, D-28; sync_token,
+sync_last_ok_at, sync_auth_error — sync, D-39; o `sync_token` nunca vai para o backup), `outbox` (entity, entity_id,
+op, payload, attempts, last_error, sent_at; na v4 `base_server_updated_at`, gravada na edição, e `rejected_at`/
+`rejected_reason` da recusa definitiva), `sync_state` (linha única: checkpoint, server_time_offset_ms,
+last_backup_at), `sync_versions` (entity, entity_id, server_updated_at: a versão do servidor de cada cadastro, do
+pull), `sync_deferred` (versão do servidor adiada porque o registro tinha operação pendente), `schema_version`
+(version, name, applied_at; criada pelo runner de migrations).
 
 **No banco (migration v1, passo 1.1):** todas as tabelas `STRICT`; `CHECK` nos tipos fixos, nos valores ≥ 0, em
 `total = subtotal − desconto`, no troco (`change = received − amount`, só em dinheiro) e no motivo de ajuste/perda;
@@ -443,7 +447,8 @@ aberto e "Editar custo" (peso em g, tempo em h, montagem em min, filamento); fil
 parâmetros (versão nova em `cost_settings`).
 
 **Estados:** vazio = vaquinha + frase + ação; erro = frase humana + o que fazer; erro ao gravar venda é bloqueante.
-Indicador de sync/backup sempre visível (vermelho se backup > 24 h durante feira). Textos curtos em pt-BR.
+Indicador de sync/backup sempre visível depois de conectar ao site (chip ☁ no cabeçalho de Vender: pendentes em
+amarelo; vermelho com recusa, aparelho bloqueado ou backup > 24 h durante feira; 2.3). Textos curtos em pt-BR.
 
 **Performance (aceite de toda tela):** feedback via CSS `:active` < 100 ms; carrinho em memória; concluir venda em
 1 transação < 300 ms; imagens WebP 400×400 ≤ 40 KB com `width/height`, `loading="lazy"`; telas fora de Vender com
@@ -490,6 +495,15 @@ Acessibilidade: foco roxo 3 px, rótulos em todos os botões, "manter tela ligad
   `schema_version`) + `pos_processed_ops` (`op_id` = id da linha do outbox). Os CHECKs do §6 viram validação do push.
 - Os endpoints moram no **repositório do site** (M-105); o contrato é o `docs/api/pos-sync.yaml` (OpenAPI).
 - Bloquear "limpar dados"/trocar aparelho com outbox pendente.
+- **Cliente no app (2.3, D-39):** `src/application/sync/` (protocolo, casos de uso, mutex) + `src/infra/sync/`
+  (`CapacitorHttp` nativo, fora do CORS do WebView; endereço fixo do build, o `api` do QR é ignorado). Um sync por
+  vez, fila de no máximo 1 (`full` vence `push`). Push em lotes de até 200 operações e 120 KB (413 divide ao meio;
+  uma operação sozinha grande demais é recusada no app). Pull: baixa todas as páginas e aplica numa transação com
+  `defer_foreign_keys`; cadastro com operação pendente no outbox **não** é sobrescrito: a versão fica em
+  `sync_deferred` e vale se o push for recusado (ex.: `conflict`), é descartada se for aceito. Gatilhos: botão,
+  abrir/fechar feira, conectar e voltar ao app; **com feira aberta, voltar ao app faz só o push**; push que falha
+  não deixa o pull rodar. Recusa retentável com mais de 10 tentativas aparece no app (e continua sendo tentada).
+  401/403 param o sync automático até conectar de novo.
 
 ## 12. Planilha atual (`MimooLab_Controle_Financeiro.xlsx`)
 

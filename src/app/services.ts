@@ -85,6 +85,13 @@ import {
 } from '@/application/pricing/pricing';
 import type { CostSettings } from '@/domain/cost';
 import { ensureDevice } from '@/application/device/ensureDevice';
+import { SyncNetworkError, type SyncTransport } from '@/application/ports/SyncTransport';
+import type { SyncStore } from '@/application/ports/SyncStore';
+import type { Timer } from '@/application/ports/Timer';
+import type { PairResult } from '@/application/sync/pairDevice';
+import type { SyncKind, SyncOutcome } from '@/application/sync/syncNow';
+import { createSyncRunner, type SyncRunner } from '@/application/sync/syncRunner';
+import type { SyncStatus } from '@/application/sync/syncStatus';
 import {
   loadDevicePreferences,
   saveDevicePreference,
@@ -173,6 +180,17 @@ export interface AppServices {
   readonly loadBackupStatus: () => Promise<BackupStatus>;
   /** Caso de uso do 1.3: grava o seed do catálogo (validado com Zod) num banco sem produtos. */
   readonly importSeed: (input: unknown) => Promise<ImportSeedResult>;
+  /**
+   * Sync com o site (2.3, D-39). `syncRunner` roda um sync por vez (fila de 1, backoff); `autoSync`
+   * só dispara se o aparelho estiver conectado e não bloqueado (abrir/fechar feira, voltar ao app).
+   */
+  readonly syncRunner: SyncRunner;
+  readonly syncNow: (kind: SyncKind) => Promise<SyncOutcome>;
+  readonly autoSync: (kind: SyncKind) => Promise<void>;
+  /** Voltar ao app: com feira aberta só o push; sem feira, push e pull (pedido do dono). */
+  readonly syncOnResume: () => Promise<void>;
+  readonly pairDevice: (text: string) => Promise<PairResult>;
+  readonly loadSyncStatus: () => Promise<SyncStatus>;
   /** Este aparelho (criado na primeira abertura: letra A, dono). */
   readonly device: Device;
   /** Versão do banco depois das migrations. */
@@ -188,16 +206,40 @@ export interface CoreDeps {
   readonly idGen: IdGen;
   /** Onde o CSV e o backup são gravados (1.11); sem ele, exportar falha com aviso. */
   readonly files?: FileExport;
+  /** Rede do sync (2.3): sem ele, todo pedido falha como "sem conexão". */
+  readonly transport?: SyncTransport;
+  /** Temporizador do backoff do sync (padrão: `setTimeout`). */
+  readonly timer?: Timer;
+  /** Versão do app no cabeçalho `X-App-Version`. */
+  readonly appVersion?: string;
 }
 
 const NO_FILES: FileExport = {
   save: () => Promise.reject(new Error('Exportar arquivos não está disponível aqui')),
 };
 
+const NO_TRANSPORT: SyncTransport = {
+  request: () => Promise.reject(new SyncNetworkError()),
+};
+
+const SYSTEM_TIMER: Timer = {
+  schedule: (fn, ms) => setTimeout(fn, ms),
+  cancel: (handle) => {
+    clearTimeout(handle as ReturnType<typeof setTimeout>);
+  },
+};
+
 /** Sobe as migrations, garante o aparelho e monta as portas sobre a conexão. */
 export async function createServices(
   connection: SqlConnection,
-  { clock, idGen, files = NO_FILES }: CoreDeps,
+  {
+    clock,
+    idGen,
+    files = NO_FILES,
+    transport = NO_TRANSPORT,
+    timer = SYSTEM_TIMER,
+    appVersion = '0.0.0',
+  }: CoreDeps,
 ): Promise<AppServices> {
   const { to } = await migrate(connection);
   const settings = createSqlSettingsRepo(clock);
@@ -225,6 +267,36 @@ export async function createServices(
     };
     return { module, deps };
   }
+  let syncStore: SyncStore | null = null;
+  // Sob demanda (2.3): o sync (Zod, protocolo) fica fora do JS inicial; nada disso no caminho da venda.
+  async function loadSyncStore(): Promise<SyncStore> {
+    const { createSqlSyncStore } = await import('@/infra/sync/sqlSyncStore');
+    syncStore ??= createSqlSyncStore();
+    return syncStore;
+  }
+  async function loadSync() {
+    const [{ syncNow }, { pairDevice }, store] = await Promise.all([
+      import('@/application/sync/syncNow'),
+      import('@/application/sync/pairDevice'),
+      loadSyncStore(),
+    ]);
+    const base = { db: connection, settings, store, transport, deviceId: device.id };
+    return {
+      run: (kind: SyncKind) => syncNow({ ...base, clock, appVersion, schemaVersion: to }, kind),
+      pair: (text: string) => pairDevice(base, text),
+    };
+  }
+  const syncRunner = createSyncRunner(async (kind) => (await loadSync()).run(kind), timer);
+  async function autoSync(kind: SyncKind): Promise<void> {
+    const token = await settings.get(connection, 'sync_token');
+    const blocked = await settings.get(connection, 'sync_auth_error');
+    if (token === null || token === '' || (blocked !== null && blocked !== '')) return;
+    await syncRunner.request(kind);
+  }
+  /** Gatilho que não pode atrapalhar quem chamou: erro aqui nunca chega à tela. */
+  function fireSync(kind: SyncKind): void {
+    autoSync(kind).catch(() => undefined);
+  }
   return {
     db: connection,
     clock,
@@ -236,10 +308,18 @@ export async function createServices(
     stock,
     sales,
     fairs,
-    openFair: (cmd) => openFair(fairDeps, cmd),
+    openFair: async (cmd) => {
+      const result = await openFair(fairDeps, cmd);
+      if (result.ok) fireSync('full');
+      return result;
+    },
     takeStock: (eventId, take) => takeStock(fairDeps, { eventId, take }),
     confirmPix: (paymentId) => confirmPix({ db: connection, idGen, outbox, sales }, { paymentId }),
-    closeFair: (cmd) => closeFair(fairDeps, cmd),
+    closeFair: async (cmd) => {
+      const result = await closeFair(fairDeps, cmd);
+      if (result.ok) fireSync('full');
+      return result;
+    },
     loadOpenFair: () => loadOpenFair(fairDeps),
     listFairs: () => listFairs(fairDeps),
     loadFairReport: (eventId) => loadFairReport(fairDeps, eventId),
@@ -299,6 +379,27 @@ export async function createServices(
     importSeed: async (input) => {
       const { importSeed } = await import('@/application/catalog/importSeed');
       return importSeed({ db: connection, clock, idGen, outbox, catalog, stock }, input);
+    },
+    syncRunner,
+    syncNow: (kind) => syncRunner.request(kind),
+    autoSync,
+    syncOnResume: async () => {
+      const fair = await loadOpenFair(fairDeps);
+      await autoSync(fair === null ? 'full' : 'push');
+    },
+    // Conectou: já manda o que estava guardado e traz o que o site tem.
+    pairDevice: async (text) => {
+      const result = await (await loadSync()).pair(text);
+      if (result.ok) fireSync('full');
+      return result;
+    },
+    // O chip de Vender lê isto: sem Zod (só a leitura das tabelas do sync).
+    loadSyncStatus: async () => {
+      const [{ loadSyncStatus }, store] = await Promise.all([
+        import('@/application/sync/syncStatus'),
+        loadSyncStore(),
+      ]);
+      return loadSyncStatus({ db: connection, settings, store });
     },
     device,
     schemaVersion: to,

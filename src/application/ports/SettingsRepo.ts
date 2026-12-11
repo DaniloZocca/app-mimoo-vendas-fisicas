@@ -19,7 +19,13 @@ export type SettingKey =
   /** Contas bancárias do pagamento (JSON, domain/bankAccount, D-28). */
   | 'bank_accounts'
   /** Última conta usada em cada forma de pagamento (JSON). */
-  | 'last_bank_accounts';
+  | 'last_bank_accounts'
+  /** Token do aparelho no site (2.3, D-39). Nunca vai para o backup, o CSV nem log. */
+  | 'sync_token'
+  /** Último sync que terminou sem erro (ISO). */
+  | 'sync_last_ok_at'
+  /** Código do 401/403 do site (aparelho bloqueado ou token inválido): para o sync automático. */
+  | 'sync_auth_error';
 
 export interface SettingsRepo {
   get(db: Db, key: SettingKey): Promise<string | null>;
