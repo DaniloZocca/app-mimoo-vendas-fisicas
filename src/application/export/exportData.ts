@@ -35,8 +35,8 @@ export const CSV_MIME = 'text/csv';
 export const BACKUP_MIME = 'application/json';
 /** Versão do formato do arquivo de backup (muda se a estrutura do JSON mudar). */
 export const BACKUP_FORMAT = 1;
-/** Configurações que não saem do aparelho no backup. */
-const PRIVATE_SETTINGS: readonly string[] = ['owner_pin_hash'];
+/** Configurações que não saem do aparelho no backup (o token do sync também não, D-39). */
+const PRIVATE_SETTINGS: readonly string[] = ['owner_pin_hash', 'sync_token'];
 
 export type ExportCsvResult =
   | {
