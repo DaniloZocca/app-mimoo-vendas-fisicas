@@ -3,8 +3,14 @@
 import { migration0001 } from './0001_initial';
 import { migration0002 } from './0002_payment_card_type';
 import { migration0003 } from './0003_fair';
+import { migration0004 } from './0004_sync';
 import type { Migration } from './types';
 
 export type { Migration } from './types';
 
-export const migrations: readonly Migration[] = [migration0001, migration0002, migration0003];
+export const migrations: readonly Migration[] = [
+  migration0001,
+  migration0002,
+  migration0003,
+  migration0004,
+];

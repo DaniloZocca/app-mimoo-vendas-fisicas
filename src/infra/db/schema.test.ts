@@ -30,7 +30,9 @@ const TABLES = [
   'settings',
   'stock_locations',
   'stock_movements',
+  'sync_deferred',
   'sync_state',
+  'sync_versions',
   'variant_components',
   'variants',
 ];
@@ -211,7 +213,7 @@ describe.each(adapters)('esquema v1: $name', ({ open }) => {
     expect(await db.query(`SELECT count(*) AS n FROM ${table}`)).toEqual([{ n: 1 }]);
   });
 
-  it('no outbox só sent_at, attempts e last_error mudam', async () => {
+  it('no outbox só sent_at, attempts, last_error, rejected_at e rejected_reason mudam (v4)', async () => {
     expect(
       await db.execute('UPDATE outbox SET attempts = attempts + 1, last_error = ? WHERE id = ?', [
         'offline',
@@ -225,6 +227,28 @@ describe.each(adapters)('esquema v1: $name', ({ open }) => {
       /append-only/,
     );
     await expect(db.execute('UPDATE outbox SET op = ?', ['update'])).rejects.toThrow(/append-only/);
+    expect(
+      await db.execute('UPDATE outbox SET rejected_at = ?, rejected_reason = ? WHERE id = ?', [
+        T0,
+        'conflict',
+        ID.outbox,
+      ]),
+    ).toEqual({ changes: 1 });
+    // As demais colunas continuam travadas, inclusive a base gravada na edição (pedido do dono).
+    const locked: [column: string, value: string][] = [
+      ['id', testId(99)],
+      ['device_id', testId(98)],
+      ['entity', 'sales'],
+      ['entity_id', testId(97)],
+      ['created_at', T0],
+      ['base_server_updated_at', T0],
+    ];
+    for (const [column, value] of locked) {
+      await expect(db.execute(`UPDATE outbox SET ${column} = ?`, [value])).rejects.toThrow(
+        /append-only/,
+      );
+    }
+    await expect(db.execute('DELETE FROM outbox')).rejects.toThrow(/append-only/);
   });
 
   it('cadastro aceita UPDATE e soft delete libera o código para reuso', async () => {

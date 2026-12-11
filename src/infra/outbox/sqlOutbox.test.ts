@@ -49,7 +49,51 @@ describe('SqlOutbox', () => {
         last_error: null,
         sent_at: null,
         created_at: '2026-12-03T12:00:00.000Z',
+        base_server_updated_at: null,
+        rejected_at: null,
+        rejected_reason: null,
       },
+    ]);
+  });
+
+  it('update/delete de cadastro gravam a versão do servidor da hora da edição (v4, D-39)', async () => {
+    const box = outbox();
+    const filament = '01JE0000000000000000000077';
+    await db.execute(
+      'INSERT INTO sync_versions (entity, entity_id, server_updated_at) VALUES (?, ?, ?)',
+      ['filaments', filament, '2026-12-10T12:00:00.000Z'],
+    );
+    await db.transaction(async (tx) => {
+      await box.enqueue(
+        { entity: 'filaments', entityId: filament, op: 'update', payload: { id: filament } },
+        tx,
+      );
+      // Sem versão conhecida (nunca veio no pull): base nula.
+      await box.enqueue(
+        { entity: 'variants', entityId: filament, op: 'update', payload: { id: filament } },
+        tx,
+      );
+      // Insert e evento não levam base.
+      await box.enqueue(
+        { entity: 'filaments', entityId: filament, op: 'insert', payload: { id: filament } },
+        tx,
+      );
+      await box.enqueue(
+        { entity: 'devices', entityId: filament, op: 'update', payload: { id: filament } },
+        tx,
+      );
+    });
+    // Mudar a versão depois não muda a base gravada.
+    await db.execute('UPDATE sync_versions SET server_updated_at = ?', [
+      '2026-12-11T00:00:00.000Z',
+    ]);
+    expect(
+      await db.query('SELECT entity, op, base_server_updated_at FROM outbox ORDER BY id'),
+    ).toEqual([
+      { entity: 'filaments', op: 'update', base_server_updated_at: '2026-12-10T12:00:00.000Z' },
+      { entity: 'variants', op: 'update', base_server_updated_at: null },
+      { entity: 'filaments', op: 'insert', base_server_updated_at: null },
+      { entity: 'devices', op: 'update', base_server_updated_at: null },
     ]);
   });
 
