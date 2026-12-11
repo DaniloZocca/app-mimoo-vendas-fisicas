@@ -22,6 +22,14 @@ const FRAMEWORKS = {
   message: 'domain/ e application/ são TS puro: sem React nem Capacitor (CONTEXTO §5).',
 };
 
+/** O CapacitorHttp é rede: só em src/infra/sync/ (regra 2, D-39). */
+const CAPACITOR_HTTP = {
+  name: '@capacitor/core',
+  importNames: ['CapacitorHttp'],
+  message:
+    'Rede só em src/infra/sync/: CapacitorHttp não pode ser importado aqui (CLAUDE.md, regra 2).',
+};
+
 /** Camada → camadas e libs que ela NÃO pode importar (CONTEXTO §5). */
 const LAYER_RULES = {
   domain: [
@@ -93,11 +101,20 @@ export default defineConfig(
     extends: [reactHooks.configs.flat['recommended-latest']],
   },
 
-  // Fronteiras de camada (CONTEXTO §5). src/app/ (composition root) pode importar tudo.
+  // Fronteiras de camada (CONTEXTO §5). src/app/ (composition root) pode importar tudo, menos o
+  // CapacitorHttp, que só src/infra/sync/ usa.
   ...Object.entries(LAYER_RULES).map(([name, patterns]) => ({
     files: [`src/${name}/**/*.{ts,tsx}`],
-    rules: { 'no-restricted-imports': ['error', { patterns }] },
+    rules: { 'no-restricted-imports': ['error', { patterns, paths: [CAPACITOR_HTTP] }] },
   })),
+  {
+    files: ['src/app/**/*.{ts,tsx}'],
+    rules: { 'no-restricted-imports': ['error', { paths: [CAPACITOR_HTTP] }] },
+  },
+  {
+    files: ['src/infra/sync/**/*.{ts,tsx}'],
+    rules: { 'no-restricted-imports': ['error', { patterns: LAYER_RULES.infra }] },
+  },
 
   // Rede só em src/infra/sync/ (regra 2).
   {
