@@ -1,7 +1,7 @@
 // Chip do sync e textos (passo 2.3, RF19).
 import { describe, expect, it } from 'vitest';
 import type { SyncStatus } from '@/application/sync/syncStatus';
-import { backupOverdue, syncChipState } from './syncChip';
+import { backupOverdue, syncChipState } from './chipState';
 import { authErrorText, outcomeText, pairErrorText, problemText } from './syncText';
 
 const NOW = '2026-12-12T18:00:00.000Z';

@@ -6,7 +6,7 @@ import { useSyncExternalStore } from 'react';
 import type { SyncRunnerState } from '@/application/sync/syncRunner';
 import type { SyncStatus } from '@/application/sync/syncStatus';
 import { SYNC_STATUS_KEY } from './keys';
-import { syncChipState, type ChipTone } from './syncChip';
+import { syncChipState, type ChipTone } from './chipState';
 
 export interface SyncRunnerView {
   readonly getState: () => SyncRunnerState;
