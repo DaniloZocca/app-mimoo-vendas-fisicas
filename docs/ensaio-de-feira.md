@@ -38,7 +38,15 @@ Aparelho: **Poco M8 Pro** (o celular do dono, o mais fraco da banca; P6). Crité
 - [ ] Exportar CSV e fazer backup (Mais › Exportar e backup). Os arquivos ficam em Documentos › MimooPDV.
 - [ ] Anotar a bateria no começo e depois de 1 h de uso.
 
+- [ ] Configurações › Apps › Mimoo PDV › Armazenamento: o botão de apagar aparece como **"Gerenciar espaço"** (não
+      "Limpar armazenamento"). Com o app fechado, tocar nele abre a tela **Trocar de celular**; com a feira aberta
+      ou o modo Banca ligado, ela mostra o bloqueio e não deixa apagar. Repetir no S24 Ultra (One UI) e no Poco
+      (HyperOS). "Limpar cache" pode: não apaga as vendas.
+
 ## Depois (pode desligar o modo avião)
 
+- [ ] Backup do Android desligado (2.5): Configurações › Google › Backup não lista o Mimoo PDV, e uma cópia de
+      celular para celular (Smart Switch) não leva as vendas para o outro aparelho. Lembrete: **desinstalar o app
+      apaga tudo sem conferência**; para trocar de celular use Mais › Sincronizar › Trocar de celular.
 - [ ] Mandar o CSV para o PC e abrir no Excel: acentos e valores certos.
 - [ ] Mandar para o Claude: os 10 tempos, a bateria, o que travou ou ficou lento, e prints do que pareceu errado.
