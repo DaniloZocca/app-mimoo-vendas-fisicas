@@ -9,12 +9,12 @@ A especificação está em `CONTEXTO.md`.
 ## Estado atual
 
 - **Fase:** 2 — Sync com o site (a Fase 1 espera só o roteiro no Poco M8 Pro de verdade)
-- **Último passo concluído:** 2.3 Cliente de sync no app (D-39): pareamento colando o texto do QR, push/pull com
-  `CapacitorHttp`, migration v4, chip ☁ em Vender e tela `#/sync`
-- **Próximo passo:** 2.4 Filament no `site-mimo` (catálogo/custos/preços, feiras, vendas por canal, divergências;
-  é lá que o QR do convite vai aparecer). Em paralelo: deploy das M-103 e M-105 (backup pelo hPanel antes) e o
-  primeiro sync de verdade no APK (sessão no Windows); o Zocca roda o roteiro `docs/ensaio-de-feira.md` no Poco M8
-  Pro real (vibração, bateria em 1 h, Pix, CSV no Excel)
+- **Último passo concluído:** 2.4 Painel do PDV no Filament do `site-mimo` (M-106, D-40): catálogo, custos e
+  preços, aparelhos com "Gerar convite", feiras, vendas, vendas por canal e divergências
+- **Próximo passo:** 2.5 Bloquear limpar dados/trocar aparelho com outbox pendente. Em paralelo: deploy das M-103,
+  M-105 e M-106 (backup pelo hPanel antes) e o primeiro sync de verdade no APK (sessão no Windows; o convite sai do
+  painel em Aparelhos); o Zocca roda o roteiro `docs/ensaio-de-feira.md` no Poco M8 Pro real (vibração, bateria em
+  1 h, Pix, CSV no Excel)
 - **Bloqueios / aguardando o dono:** respostas P1, P3, P4, P7 e P8; resultado do ensaio no Poco M8 Pro
 
 ---
@@ -489,7 +489,27 @@ debug abre no celular; mapa de materiais **aprovado pelo dono**.
       *Pendente:* primeiro sync de verdade no APK contra o site (precisa do deploy das M-103/M-105 e do convite do
       `php artisan mimoo:pdv-convite`); no `npm run dev` pelo navegador o CORS do site continua barrando (só o APK
       usa o `CapacitorHttp` nativo); ler o QR pela câmera fica para a Fase 4 (plugin novo).
-- [ ] 2.4 Filament: catálogo/custos/preços, feiras, vendas por canal, divergências.
+- [x] 2.4 Filament: catálogo/custos/preços, feiras, vendas por canal, divergências.
+      *Feito no `site-mimo` (tarefa M-106 de lá, D-40), com as escolhas A, B e C e os 5 ajustes do dono:* grupo
+      "Mimoo PDV" no painel (Filament 3.3.59, resources no padrão): Produtos, Variações (peso em g, tempo em h,
+      montagem, filamento, embalagem e componentes; "Novo preço" grava linha nova em `pos_price_list`), Filamentos,
+      Materiais, Componentes/embalagens (custo em **micro**, até 6 casas, sem passar pelo centavo), Parâmetros de
+      custo (sempre linha nova), Aparelhos ("Gerar convite" num modal, uma vez, só admin, fora de log e de
+      notificação; "Bloquear"), Feiras só leitura (resultado e levado × vendido × sobra com as contas do
+      `fair.ts`), Vendas (PDV), Divergências ("Marcar como resolvida" grava em `pos_divergence_resolutions`, só
+      inserção) e a página "Vendas por canal" (Site pelo critério único de pedido pago, só peças e sem frete; cada
+      feira; Ateliê; só agregados). Toda escrita do painel passa pelas regras do push e grava
+      `server_updated_by = null`, então o pull leva a mudança e o update antigo do celular vira `conflict`.
+      Cadastro criado no painel leva o `device_id` do aparelho fixo **"Painel"** (`01JEPA1NE1000000000000000Z`,
+      letra **Z**, sem token): a linha dele vai no pull antes do primeiro cadastro, não pareia e não aparece para
+      bloquear; a letra Z fica reservada (parear com Z = 409). No app: `docs/api/exemplos/pull-painel.json` (a
+      resposta real do pull de um catálogo só do painel, gerada pelo `PosPanelPullFixtureTest` do site) e
+      `src/app/syncPanelPull.test.ts`, que aplica esse pull nos 3 bancos com as migrations reais e confere o
+      `foreign_key_check`. Achado: no SQLite do app só `stock_locations.holder_device_id` tem FK para `devices`; o
+      `device_id` dos cadastros não tem, então a linha do Painel serve de garantia e de nome, não evita erro hoje.
+      *Pendente:* deploy das M-103/M-105/M-106 (backup pelo hPanel antes); conferir as telas no painel de produção;
+      estorno ou chargeback de pedido já pago só sai das vendas do Site quando o pedido é cancelado no painel (o
+      webhook ignora `refunded`/`charged_back` depois do pago, achado registrado na M-106).
 - [ ] 2.5 Bloquear limpar dados/trocar aparelho com outbox pendente.
 
 **Pronto quando:** push duplicado não duplica; preço alterado no Filament chega ao app; vendas aparecem no Filament.
@@ -623,6 +643,7 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 | D-35 | 2026-12-07 | E2E (1.13): **`@playwright/test` 1.65.2** (dev; a maior estável), só o projeto Chromium em 360×800 com toque, pt-BR e fuso `America/Sao_Paulo`, relógio fixo por `page.clock` (regra 5 vale em `e2e/`). Testa o build de produção no **modo `e2e`** (`vite build --mode e2e --outDir dist-e2e` + `vite preview` na porta 4173): o único acréscimo é `src/app/e2eSeed.ts`, carregado por `import()` atrás de `import.meta.env.MODE === 'e2e'`, que importa só o `data/seed-exemplo.json` (o build normal tira o ramo). Banco em memória (sql.js): cada teste começa do zero. Toda requisição fora da origem do app e todo erro no console reprovam o teste. `npm run e2e` fora do `npm run check`; job `e2e` no CI só no Ubuntu, com `actions/upload-artifact` v7.0.2 fixado por hash para o relatório quando falha. Variável opcional `PW_CHROMIUM_PATH` para usar um Chromium já instalado |
 | D-36 | 2026-12-09 | Botão Voltar do Android (achado do ensaio no Poco emulado; ok do Zocca no chat do projeto). **`@capacitor/app` 8.1.2** (oficial, a maior 8.x; a 9 exige Capacitor 9) só para ouvir o `backButton`: sem ouvinte o Android fechava o app em qualquer tela. Ordem: folha aberta fecha (`BottomSheet`), senão a subtela volta como o botão Voltar do cabeçalho (`PageHeader`, Vendas), senão Feira/Estoque/Mais/Vendas vão para Vender, e em Vender o app **minimiza** (`minimizeApp`, como o botão Início: o carrinho na memória continua). Pilha em `src/ui/backStack.ts` (camada folha > tela, a mais recente primeiro); porta `SystemBack`, adaptador `src/infra/device/systemBack.ts`, ligado no `App`. No navegador do dev não faz nada. Sem migration |
 | D-37 | 2026-12-09 | Tabelas do PDV no servidor (2.1), aprovado pelo dono com ajustes: ficam no MariaDB do `site-mimo` com prefixo **`pos_`** (o site já tem `products`, `materials` e `colors` da loja; ligar os catálogos fica fora). Id **ULID** de 26 caracteres gerado no celular, exceção à regra de UUID v4 do site; o que o servidor criar ganha ULID em maiúsculas. Sem CHECK, índice parcial nem gatilho no MariaDB (o site não usa SQL específico de banco): as regras do §6 viram validação do push no 2.2; append-only pelo model (`AppendOnly`, inclusive em massa). `device_id` do cadastro sem FK (o painel do 2.4 decide quem assina); nas tabelas de evento, FK para `pos_devices`. `pos_processed_ops` guarda só operação aceita (`op_id` = id do outbox). Sem rota, tela nem dependência; token por aparelho no 2.2 |
+| D-40 | 2026-12-11 | Painel do PDV no Filament (2.4, M-106 no `site-mimo`), aprovado pelo dono com 5 ajustes. **A:** cadastro criado no painel leva o `device_id` fixo do aparelho "Painel" (`01JEPA1NE1000000000000000Z`, letra Z reservada, sem token, não pareia nem é bloqueável), criado 1 ms antes do primeiro cadastro; toda edição do painel grava `server_updated_by = null`. **B:** resolver divergência = linha nova em `pos_divergence_resolutions` (só inserção, fica só no servidor). **C:** desativar/arquivar em vez de apagar. Preço de venda e parâmetros de custo nunca são editados no painel: linha nova. Custo em micro digitado com vírgula ou ponto, até 6 casas, sem arredondar (`DecimalInput`). Vendas por canal: Site = `Order::paid()` (fila de impressão em diante), só peças sem frete, só agregados e só leitura nas tabelas da loja. Convite pelo painel (só admin, modal único, fora de log/notificação), sem imagem de QR (sem dependência nova; o app cola o texto) |
 | D-39 | 2026-12-11 | Cliente de sync (2.3), aprovado pelo dono com 5 ajustes. Rede pelo **`CapacitorHttp` nativo** do `@capacitor/core` 8.6.3 (sem dependência nova; fora do CORS do WebView), só em `src/infra/sync/` (ESLint), endereço **fixo no build** (`https://api.mimoolab.com.br/api/pos`; o `api` do texto do QR é ignorado). **Migration v4:** `sync_versions` (versão do servidor por cadastro, base do update), `sync_deferred` (versão adiada: o pull não sobrescreve cadastro com operação pendente; aplicada se o push for recusado, descartada se aceito), `outbox.base_server_updated_at` (gravada no `enqueue`) e `rejected_at`/`rejected_reason`; gatilho do outbox recriado travando também a base. Pareamento colando o texto do QR ou o código (câmera na Fase 4); token em `settings.sync_token`, fora do backup. Push em lotes ≤ 200 operações e ≤ 120 KB; pull inteiro numa transação com `defer_foreign_keys`. Um sync por vez, fila de 1; backoff 5 s/30 s/2 min/10 min. Com feira aberta, voltar ao app faz só o push; push que falha não deixa o pull rodar. Retentável com mais de 10 tentativas aparece no app. Chip ☁ em Vender e `#/sync` |
 | D-38 | 2026-12-09 | Sync com o site (2.2), aprovado pelo dono com 6 ajustes. **Token próprio por aparelho, sem Sanctum** (o site não usa Sanctum; nenhuma dependência nova): pareamento por QR com código de 128 bits, uso único e 15 min; token `random_bytes(32)` em base64url entregue uma vez, só o SHA-256 no servidor; bloquear = `revoked_at`. **Push recusa só dado malformado** (tipo, obrigatório, conta que não fecha, `device_id` de outro aparelho); fato offline que contraria o servidor (saldo negativo, segunda feira aberta no mesmo aparelho, venda em feira fechada) é aceito e vira divergência para o painel. **Conflito de cadastro:** update/delete leva `base_server_updated_at`; se outra origem (painel ou outro aparelho) gravou depois, `conflict` não-retentável e o pull traz a versão do servidor; o próprio aparelho não conflita consigo (o servidor guarda `server_updated_by`). Preço de venda continua linha nova em `price_list` (vale o `valid_from` mais recente). **Pull** por (horário do servidor, tabela na ordem das dependências, id), janela de 2 s. Rotas `api/pos/*` sem trim nem ""→null. Contrato em `docs/api/pos-sync.yaml` |
 | D-20 | 2026-12-03 | Capacitor do 0.9: `@capacitor/core` e `@capacitor/android` 8.6.3 (dependências) e `@capacitor/cli` 8.6.3 (dev), a maior 8.x por semver (a 9.0.0 fica de fora, D-9). Sem plugins extras: barras do sistema e safe areas pelo SystemBars que já vem no core 8 (sem `@capacitor/status-bar`/`safe-area`), splash pelo tema `Theme.SplashScreen` do modelo (sem `@capacitor/splash-screen`). Ícone e splash gerados uma vez com `npx @capacitor/assets@4.0.0`, fora do `package.json`. Build exige **JDK 21** separado (Temurin): o JBR 25 do Android Studio atual não roda o Gradle 8.14.3 |
@@ -633,6 +654,9 @@ Decisões aceitas (detalhe e alternativas no `CONTEXTO.md §4`). Para mudar uma:
 
 Uma linha por sessão, mais recente no topo: `aaaa-mm-dd — o que foi feito — próximo passo`.
 
+- 2026-12-11 — 2.4 painel do PDV no Filament do `site-mimo` (M-106, D-40): catálogo, preços, aparelhos com convite,
+  feiras, vendas por canal e divergências; 44 testes novos, 1242 verdes no MariaDB 11.8.9; pull do painel aplicado
+  no SQLite do app — 2.5 bloquear limpar dados com outbox pendente
 - 2026-12-11 — 2.3 cliente de sync no app (D-39): migration v4, push/pull com `CapacitorHttp`, versão adiada
   para cadastro pendente, chip ☁ e `#/sync`, servidor falso nos 3 bancos — 2.4 Filament no `site-mimo`
 - 2026-12-09 — 2.2 pareamento por QR, token por aparelho e push/pull no `site-mimo` (M-105, D-38): conflito de

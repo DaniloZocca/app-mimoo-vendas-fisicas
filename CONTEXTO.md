@@ -119,7 +119,7 @@ certos onde o `env(safe-area-inset-*)` do WebView falha).
 │ src/app         composition root: monta a infra e injeta nos casos de uso         │
 │ SQLite nativo (arquivo do app) ← fonte da verdade durante a feira                 │
 └───────────────────────────────────────────────────────────────────────────────────┘
-          │ Fase 2: HTTPS + token Sanctum por aparelho, lotes idempotentes
+          │ Fase 2: HTTPS + token próprio por aparelho, lotes idempotentes
           ▼
 api.mimoolab.com.br — Laravel + MariaDB + Filament (Hostinger compartilhada)
 ```
@@ -504,6 +504,10 @@ Acessibilidade: foco roxo 3 px, rótulos em todos os botões, "manter tela ligad
   abrir/fechar feira, conectar e voltar ao app; **com feira aberta, voltar ao app faz só o push**; push que falha
   não deixa o pull rodar. Recusa retentável com mais de 10 tentativas aparece no app (e continua sendo tentada).
   401/403 param o sync automático até conectar de novo.
+- **Painel no site (2.4, D-40, M-106):** grupo "Mimoo PDV" no Filament edita catálogo, custos e preços (preço e
+  parâmetros de custo sempre em linha nova), gera o convite do celular (Aparelhos → Gerar convite) e bloqueia
+  aparelho; feiras e vendas só leitura; "Vendas por canal" (Site, cada feira, Ateliê); divergências resolvidas com
+  nota. Cadastro criado lá chega no pull com `device_id` = aparelho fixo **"Painel"** (letra **Z**, reservada).
 
 ## 12. Planilha atual (`MimooLab_Controle_Financeiro.xlsx`)
 
