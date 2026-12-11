@@ -3,7 +3,7 @@
 // toast e a grade na mesma rolagem (ela nunca desmonta; a leitura nova troca só os números).
 // O toast tem "Desfazer" por 5 s (1.7): estorna com "Desfeita pelo operador".
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { SellGrid, SellProduct, SellVariant } from '@/application/sales/loadSellGrid';
 import type {
   PaymentCommand,
@@ -11,6 +11,7 @@ import type {
   RegisterSaleResult,
 } from '@/application/sales/registerSale';
 import type { SalesDay } from '@/application/sales/salesHistory';
+import { SYNC_STATUS_KEY } from '@/features/sync/keys';
 import type { VoidSaleCommand, VoidSaleResult } from '@/application/sales/voidSale';
 import type { PaymentAccounts } from '@/application/payment/bankAccounts';
 import type { AccountMethod } from '@/domain/bankAccount';
@@ -78,6 +79,8 @@ export interface SellPageProps {
   readonly banca: boolean;
   /** Vibração curta (1.12, D-34) ao somar item e ao concluir; quem passa decide se está ligada. */
   readonly onTapFeedback: () => void;
+  /** Indicador do sync (2.3, RF19) no cabeçalho; recebe se há feira aberta (backup velho = vermelho). */
+  readonly syncChip?: (fairOpen: boolean) => ReactNode;
 }
 
 function salesCountLabel(count: number | undefined): string {
@@ -133,6 +136,7 @@ export default function SellPage({
   loadTodaySales,
   banca,
   onTapFeedback,
+  syncChip,
 }: SellPageProps) {
   const queryClient = useQueryClient();
   const grid = useQuery({ queryKey: SELL_GRID_KEY, queryFn: loadGrid });
@@ -284,7 +288,7 @@ export default function SellPage({
       void queryClient.invalidateQueries({ queryKey: SELL_GRID_KEY });
       void queryClient.invalidateQueries({ queryKey: SALES_HISTORY_KEY });
       void queryClient.invalidateQueries({ queryKey: FAIR_KEY });
-      void queryClient.invalidateQueries({ queryKey: FAIR_KEY });
+      void queryClient.invalidateQueries({ queryKey: SYNC_STATUS_KEY });
       // Fora do caminho da venda: lembrar a conta não pode atrasar nem desfazer a venda.
       if (used.length > 0) {
         rememberLastAccounts(used)
@@ -350,6 +354,7 @@ export default function SellPage({
               {banca ? ' · modo Banca' : ''}
             </span>
           </button>
+          {syncChip?.(eventId !== null)}
           <Button
             size="compact"
             aria-label={`Tema: ${THEME_LABEL[theme]}. Tocar troca para ${THEME_LABEL[nextTheme(theme)]}`}
