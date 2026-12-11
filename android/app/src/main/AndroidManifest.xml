@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Backup automático desligado (2.5, D-41): o Google e a cópia de celular para celular (Smart Switch)
+         não podem clonar banco, device_id, token e sequência de vendas no celular novo. Até o Android 11
+         vale o allowBackup/fullBackupContent; do 12 em diante, o dataExtractionRules. O "Limpar
+         armazenamento" vira "Gerenciar espaço" e abre a tela de trocar de celular (manageSpaceActivity). -->
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:manageSpaceActivity=".ManageSpaceActivity"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -20,6 +27,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".ManageSpaceActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

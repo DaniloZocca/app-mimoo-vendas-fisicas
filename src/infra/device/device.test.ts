@@ -3,6 +3,7 @@ import { ImpactStyle } from '@capacitor/haptics';
 import { describe, expect, it } from 'vitest';
 import { createCapacitorHaptics } from './capacitorHaptics';
 import { createKeepAwake } from './keepAwake';
+import { createDataWiper, createManageSpaceRequests, MANAGE_SPACE_URL } from './dataGuard';
 import { createSystemBack } from './systemBack';
 
 describe('createCapacitorHaptics', () => {
@@ -100,5 +101,84 @@ describe('createSystemBack', () => {
     createSystemBack(fake.plugin, false).listen(() => undefined);
     expect(fake.state.minimized).toBe(1);
     expect(fake.state.listener).toBeNull();
+  });
+});
+
+describe('createDataWiper (2.5)', () => {
+  it('no Android chama o plugin; no navegador não existe', async () => {
+    let calls = 0;
+    const plugin = {
+      clearAppData: () => {
+        calls += 1;
+        return Promise.resolve();
+      },
+    };
+    const native = createDataWiper(plugin, true);
+    expect(native.available).toBe(true);
+    await native.wipe();
+    expect(calls).toBe(1);
+    const web = createDataWiper(plugin, false);
+    expect(web.available).toBe(false);
+    await expect(web.wipe()).rejects.toThrow('só funciona no celular');
+    expect(calls).toBe(1);
+  });
+});
+
+describe('createManageSpaceRequests (2.5)', () => {
+  function fakePlugin(launchUrl: string | null) {
+    const listeners: ((event: { url: string }) => void)[] = [];
+    let removed = 0;
+    return {
+      listeners,
+      removed: () => removed,
+      plugin: {
+        getLaunchUrl: () => Promise.resolve(launchUrl === null ? undefined : { url: launchUrl }),
+        addListener: (_event: 'appUrlOpen', listener: (event: { url: string }) => void) => {
+          listeners.push(listener);
+          return Promise.resolve({
+            remove: () => {
+              removed += 1;
+              return Promise.resolve();
+            },
+          });
+        },
+      },
+    };
+  }
+
+  it('app aberto pelo "Gerenciar espaço": avisa uma vez só, mesmo ouvindo de novo', async () => {
+    const fake = fakePlugin(MANAGE_SPACE_URL);
+    const requests = createManageSpaceRequests(fake.plugin, true);
+    let n = 0;
+    const stop = requests.listen(() => (n += 1));
+    await expect.poll(() => n).toBe(1);
+    stop();
+    requests.listen(() => (n += 1));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(n).toBe(1);
+  });
+
+  it('com o app aberto, o botão chega pelo appUrlOpen; outro endereço é ignorado', async () => {
+    const fake = fakePlugin(null);
+    let n = 0;
+    const stop = createManageSpaceRequests(fake.plugin, true).listen(() => (n += 1));
+    await expect.poll(() => fake.listeners.length).toBe(1);
+    fake.listeners[0]?.({ url: 'mimoopdv://outra-coisa' });
+    fake.listeners[0]?.({ url: MANAGE_SPACE_URL });
+    expect(n).toBe(1);
+    stop();
+    await expect.poll(() => fake.removed()).toBe(1);
+  });
+
+  it('parar antes do registro terminar remove a escuta', async () => {
+    const fake = fakePlugin(null);
+    createManageSpaceRequests(fake.plugin, true).listen(() => undefined)();
+    await expect.poll(() => fake.removed()).toBe(1);
+  });
+
+  it('no navegador do dev não faz nada', () => {
+    const fake = fakePlugin(MANAGE_SPACE_URL);
+    createManageSpaceRequests(fake.plugin, false).listen(() => undefined)();
+    expect(fake.listeners).toEqual([]);
   });
 });

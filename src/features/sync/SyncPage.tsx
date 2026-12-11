@@ -24,6 +24,8 @@ export interface SyncPageProps {
   readonly banca: boolean;
   readonly onBack: () => void;
   readonly onNavigate: (tab: Tab) => void;
+  /** Trocar de celular / apagar os dados (2.5): só o dono, fora do modo Banca. */
+  readonly onOpenWipe: () => void;
 }
 
 const TONE_CLASS = {
@@ -128,6 +130,7 @@ export default function SyncPage({
   banca,
   onBack,
   onNavigate,
+  onOpenWipe,
 }: SyncPageProps) {
   const queryClient = useQueryClient();
   const status = useQuery({ queryKey: SYNC_STATUS_KEY, queryFn: loadStatus });
@@ -235,6 +238,11 @@ export default function SyncPage({
                 }}
               >
                 Conectar de novo
+              </Button>
+            )}
+            {!banca && (
+              <Button fullWidth onClick={onOpenWipe}>
+                Trocar de celular ›
               </Button>
             )}
           </>

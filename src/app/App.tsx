@@ -22,7 +22,7 @@ import {
   type DevicePreferences,
   type ScreenAwakeSync,
 } from '@/application/device/preferences';
-import type { SystemBack } from '@/application/ports/DeviceFeedback';
+import type { ManageSpaceRequests, SystemBack } from '@/application/ports/DeviceFeedback';
 import type { BootResult } from './bootstrap';
 
 const DesignPage = import.meta.env.DEV
@@ -36,6 +36,7 @@ const StockPage = lazy(() => import('@/features/stock/StockPage.tsx'));
 const PricingPage = lazy(() => import('@/features/pricing/PricingPage.tsx'));
 const ExportPage = lazy(() => import('@/features/export/ExportPage.tsx'));
 const SyncPage = lazy(() => import('@/features/sync/SyncPage.tsx'));
+const WipePage = lazy(() => import('@/features/sync/WipePage.tsx'));
 
 const DESIGN_HASH = '#/design';
 const SETTINGS_HASH = '#/ajustes';
@@ -45,6 +46,7 @@ const STOCK_HASH = '#/estoque';
 const PRICING_HASH = '#/precos';
 const EXPORT_HASH = '#/exportar';
 const SYNC_HASH = '#/sync';
+const WIPE_HASH = '#/trocar-celular';
 
 /** Barra de abas (1.9): Vender · Feira · Estoque · Mais (Ajustes). */
 const TAB_HASH: Record<Tab, string> = {
@@ -62,9 +64,15 @@ function navigate(tab: Tab): void {
 export function isSellHash(hash: string, dev: boolean): boolean {
   if (dev && hash === DESIGN_HASH) return false;
   if (hash === FAIR_HASH || hash.startsWith(`${FAIR_HASH}/`)) return false;
-  return ![SETTINGS_HASH, SALES_HASH, STOCK_HASH, PRICING_HASH, EXPORT_HASH, SYNC_HASH].includes(
-    hash,
-  );
+  return ![
+    SETTINGS_HASH,
+    SALES_HASH,
+    STOCK_HASH,
+    PRICING_HASH,
+    EXPORT_HASH,
+    SYNC_HASH,
+    WIPE_HASH,
+  ].includes(hash);
 }
 
 /**
@@ -104,6 +112,17 @@ function useSystemBack(systemBack: SystemBack): void {
         else go(target.go);
       }),
     [systemBack],
+  );
+}
+
+/** "Gerenciar espaço" do Android (2.5): abre a tela de trocar de celular, nunca apaga direto. */
+function useManageSpace(manageSpace: ManageSpaceRequests): void {
+  useEffect(
+    () =>
+      manageSpace.listen(() => {
+        go(WIPE_HASH);
+      }),
+    [manageSpace],
   );
 }
 
@@ -163,6 +182,7 @@ export function App({ boot }: { readonly boot: BootResult }) {
   const [banca, setBanca] = useState(boot.banca);
   const [preferences, setPreferences] = useState<DevicePreferences>(boot.preferences);
   useSystemBack(boot.systemBack);
+  useManageSpace(boot.manageSpace);
   const onSell = isSellHash(hash, import.meta.env.DEV);
   // Voltar para Vender relê o indicador (preços, estoque e importação também geram envios).
   useEffect(() => {
@@ -343,6 +363,33 @@ export function App({ boot }: { readonly boot: BootResult }) {
             window.history.back();
           }}
           onNavigate={navigate}
+          onOpenWipe={() => {
+            go(WIPE_HASH);
+          }}
+        />
+      </Suspense>
+    );
+  }
+
+  // Trocar de celular / apagar (2.5, D-41). Também na Banca: a própria tela mostra o bloqueio.
+  if (hash === WIPE_HASH) {
+    return (
+      <Suspense fallback={null}>
+        <WipePage
+          loadStatus={services.loadWipeStatus}
+          wipe={services.wipeDeviceData}
+          syncNow={() => services.syncNow('full')}
+          backupNow={() => exportActions.backupNow(true)}
+          deviceLetter={services.device.letter}
+          onBack={() => {
+            go(SYNC_HASH);
+          }}
+          onOpenFair={() => {
+            go(FAIR_HASH);
+          }}
+          onOpenSettings={() => {
+            go(SETTINGS_HASH);
+          }}
         />
       </Suspense>
     );
