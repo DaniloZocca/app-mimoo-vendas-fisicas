@@ -22,6 +22,7 @@ const TABLES = [
   'payment_confirmations',
   'payments',
   'price_list',
+  'product_photos',
   'products',
   'sale_items',
   'sale_voids',
@@ -428,5 +429,55 @@ describe.each(adapters)('esquema v2 (cartão débito/crédito, D-24): $name', ({
       }),
     ).rejects.toThrow(/parcelas só no cartão de crédito/);
     await insert(db, 'payments', { ...card, card_type: 'credit', installments: 3 });
+  });
+});
+
+describe.each(adapters)('esquema v5 (foto do produto, D-42): $name', ({ open }) => {
+  let db: SqlConnection;
+
+  beforeEach(async () => {
+    db = await open();
+    await migrate(db);
+    await seed(db);
+  });
+
+  afterEach(async () => {
+    await db.close();
+  });
+
+  const photo: Row = {
+    product_id: ID.product,
+    data_url: 'data:image/webp;base64,UklGRg==',
+    bytes: 6,
+    created_at: T0,
+    updated_at: T0,
+  };
+
+  it('uma foto WebP por produto existente', async () => {
+    await insert(db, 'product_photos', photo);
+    await expect(insert(db, 'product_photos', photo)).rejects.toThrow(/UNIQUE|PRIMARY KEY/);
+    await expect(
+      insert(db, 'product_photos', { ...photo, product_id: testId(777) }),
+    ).rejects.toThrow(/FOREIGN KEY/);
+  });
+
+  it('recusa outro formato, tamanho zero e foto grande demais', async () => {
+    await expect(
+      insert(db, 'product_photos', { ...photo, data_url: 'data:image/png;base64,AAAA' }),
+    ).rejects.toThrow(/CHECK/);
+    await expect(insert(db, 'product_photos', { ...photo, bytes: 0 })).rejects.toThrow(/CHECK/);
+    await expect(
+      insert(db, 'product_photos', {
+        ...photo,
+        data_url: `data:image/webp;base64,${'A'.repeat(80_001)}`,
+      }),
+    ).rejects.toThrow(/CHECK/);
+  });
+
+  it('é cadastro local: trocar e tirar a foto', async () => {
+    await insert(db, 'product_photos', photo);
+    await db.execute('UPDATE product_photos SET bytes = ? WHERE product_id = ?', [9, ID.product]);
+    await db.execute('DELETE FROM product_photos WHERE product_id = ?', [ID.product]);
+    expect(await db.query('SELECT * FROM product_photos')).toEqual([]);
   });
 });

@@ -195,7 +195,7 @@ describe.each(adapters)('sync: $name', ({ open }) => {
         Authorization: `Bearer ${FAKE_TOKEN}`,
         'X-Device-Id': services.device.id,
         'X-App-Version': '0.2.0',
-        'X-Schema-Version': '4',
+        'X-Schema-Version': '5',
       });
       // Só push: nada de pull.
       expect(server.requests.some((r) => r.path === '/sync/pull')).toBe(false);
