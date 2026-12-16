@@ -7,6 +7,7 @@ import type { CatalogRepo } from '../ports/CatalogRepo';
 import type { Clock } from '../ports/Clock';
 import type { Db } from '../ports/Db';
 import type { FairRepo } from '../ports/FairRepo';
+import type { PhotoRepo } from '../ports/PhotoRepo';
 import { WAREHOUSE_NAME, type StockRepo } from '../ports/StockRepo';
 
 export interface LoadSellGridDeps {
@@ -15,6 +16,8 @@ export interface LoadSellGridDeps {
   readonly catalog: CatalogRepo;
   readonly stock: StockRepo;
   readonly fairs: FairRepo;
+  /** Fotos dos produtos (2.6, D-42): uma consulta só, à parte das variantes. */
+  readonly photos: PhotoRepo;
 }
 
 export interface SellVariant {
@@ -35,6 +38,7 @@ export interface SellProduct {
   readonly name: string;
   readonly shortName: string;
   readonly category: string;
+  /** Foto do card (data URL WebP, 2.6); `null` = vaquinha. */
   readonly photoPath: string | null;
   readonly variants: readonly SellVariant[];
 }
@@ -56,6 +60,10 @@ export async function loadSellGrid(deps: LoadSellGridDeps): Promise<SellGrid> {
     fair !== null && fair.location_id !== null ? fair.location_id : await stock.findWarehouseId(db);
   const balances =
     locationId === null ? new Map<string, number>() : await stock.balancesAt(db, locationId);
+  // Fora da consulta das variantes para a foto não se repetir em cada variação do produto.
+  const photos = new Map(
+    (await deps.photos.listAll(db)).map((photo) => [photo.product_id, photo.data_url]),
+  );
 
   const products = new Map<
     string,
@@ -71,7 +79,7 @@ export async function loadSellGrid(deps: LoadSellGridDeps): Promise<SellGrid> {
           name: row.name,
           shortName: row.short_name,
           category: row.category,
-          photoPath: row.photo_path,
+          photoPath: photos.get(row.product_id) ?? null,
         },
         variants: [],
       };

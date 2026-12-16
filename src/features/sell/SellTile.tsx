@@ -25,6 +25,7 @@ export function SellTile({ product, onTap, onLongPress }: SellTileProps) {
       stock={view.stock}
       cartQty={cartQty}
       noPrice={view.noPrice}
+      imageSrc={product.photoPath ?? undefined}
       onAdd={() => {
         onTap(product);
       }}

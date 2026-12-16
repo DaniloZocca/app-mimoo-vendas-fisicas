@@ -25,6 +25,7 @@ import type { Clock } from '../ports/Clock';
 import type { Db } from '../ports/Db';
 import type { IdGen } from '../ports/IdGen';
 import type { Outbox } from '../ports/Outbox';
+import type { PhotoRepo } from '../ports/PhotoRepo';
 
 export interface PricingDeps {
   readonly db: Db;
@@ -63,6 +64,8 @@ export interface PricingProduct {
   readonly code: string;
   readonly name: string;
   readonly category: string;
+  /** Foto do produto (2.6, D-42): data URL WebP; `null` = vaquinha. */
+  readonly photo: string | null;
   readonly variants: readonly PricingVariant[];
 }
 
@@ -118,7 +121,7 @@ function toVariant(
 
 /** Tudo da tela em quatro consultas fixas (variantes, componentes, filamentos, parâmetros). */
 export async function loadPricing(
-  deps: Pick<PricingDeps, 'db' | 'clock' | 'catalog'>,
+  deps: Pick<PricingDeps, 'db' | 'clock' | 'catalog'> & { readonly photos: PhotoRepo },
 ): Promise<PricingOverview> {
   const { db, catalog } = deps;
   const now = deps.clock.nowIso();
@@ -127,6 +130,9 @@ export async function loadPricing(
   const filamentRows = await catalog.listFilaments(db);
   const settingsRow = await catalog.findCostSettings(db, now);
   const settings = settingsRow === null ? null : toCostSettings(settingsRow);
+  const photos = new Map(
+    (await deps.photos.listAll(db)).map((photo) => [photo.product_id, photo.data_url]),
+  );
 
   const componentsByVariant = new Map<string, { qty: number; unitCostMicro: Micro }[]>();
   for (const c of componentRows) {
@@ -143,7 +149,13 @@ export async function loadPricing(
     let entry = products.get(row.product_id);
     if (entry === undefined) {
       entry = {
-        product: { id: row.product_id, code: row.code, name: row.name, category: row.category },
+        product: {
+          id: row.product_id,
+          code: row.code,
+          name: row.name,
+          category: row.category,
+          photo: photos.get(row.product_id) ?? null,
+        },
         variants: [],
       };
       products.set(row.product_id, entry);

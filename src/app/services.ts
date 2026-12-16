@@ -1,12 +1,14 @@
 // Composition root (passo 1.2): liga a infra às portas e entrega tudo pronto para as telas.
 // Independente de plataforma: recebe a conexão já aberta (Android, navegador ou testes).
 import type { ImportSeedResult } from '@/application/catalog/importSeed';
+import type { ProductPhotoResult } from '@/application/catalog/productPhoto';
 import type { CatalogRepo } from '@/application/ports/CatalogRepo';
 import type { Clock } from '@/application/ports/Clock';
 import type { Db } from '@/application/ports/Db';
 import type { Device, DeviceRepo } from '@/application/ports/DeviceRepo';
 import type { IdGen } from '@/application/ports/IdGen';
 import type { Outbox } from '@/application/ports/Outbox';
+import type { PhotoEncoder } from '@/application/ports/PhotoEncoder';
 import type { SettingsRepo } from '@/application/ports/SettingsRepo';
 import type { SalesRepo } from '@/application/ports/SalesRepo';
 import type { StockRepo } from '@/application/ports/StockRepo';
@@ -114,6 +116,7 @@ import { createSqlOutbox } from '@/infra/outbox/sqlOutbox';
 import { createSqlCatalogRepo } from '@/infra/repos/sqlCatalogRepo';
 import { createSqlDeviceRepo } from '@/infra/repos/sqlDeviceRepo';
 import { createSqlFairRepo } from '@/infra/repos/sqlFairRepo';
+import { createSqlPhotoRepo } from '@/infra/repos/sqlPhotoRepo';
 import { createSqlSettingsRepo } from '@/infra/repos/sqlSettingsRepo';
 import { createSqlSalesRepo } from '@/infra/repos/sqlSalesRepo';
 import { createSqlStockRepo } from '@/infra/repos/sqlStockRepo';
@@ -151,6 +154,9 @@ export interface AppServices {
   readonly updateVariantCost: (cmd: UpdateVariantCostCommand) => Promise<PricingResult>;
   readonly setFilamentPrice: (cmd: SetFilamentPriceCommand) => Promise<PricingResult>;
   readonly saveCostSettings: (settings: CostSettings) => Promise<PricingResult>;
+  /** Foto do produto (2.6, D-42): só deste aparelho, fora do sync. */
+  readonly setProductPhoto: (productId: string, source: Blob) => Promise<ProductPhotoResult>;
+  readonly removeProductPhoto: (productId: string) => Promise<ProductPhotoResult>;
   /** Modo Banca (1.10, D-32) em `settings.banca_mode`: sobrevive a fechar e reabrir o app. */
   readonly loadBancaMode: () => Promise<boolean>;
   readonly saveBancaMode: (on: boolean) => Promise<void>;
@@ -222,6 +228,8 @@ export interface CoreDeps {
   readonly appVersion?: string;
   /** Apagar os dados do app (2.5): sem ele, a tela avisa que só funciona no celular. */
   readonly wiper?: DataWiper;
+  /** Foto do produto (2.6): canvas do WebView; sem ele, escolher foto falha como "não é imagem". */
+  readonly photoEncoder?: PhotoEncoder;
 }
 
 const NO_FILES: FileExport = {
@@ -235,6 +243,10 @@ const NO_TRANSPORT: SyncTransport = {
 const NO_WIPER: DataWiper = {
   available: false,
   wipe: () => Promise.reject(new Error('Apagar os dados só funciona no celular')),
+};
+
+const NO_PHOTO_ENCODER: PhotoEncoder = {
+  decode: () => Promise.resolve(null),
 };
 
 const SYSTEM_TIMER: Timer = {
@@ -255,6 +267,7 @@ export async function createServices(
     timer = SYSTEM_TIMER,
     appVersion = '0.0.0',
     wiper = NO_WIPER,
+    photoEncoder = NO_PHOTO_ENCODER,
   }: CoreDeps,
 ): Promise<AppServices> {
   const { to } = await migrate(connection);
@@ -266,8 +279,9 @@ export async function createServices(
   const stock = createSqlStockRepo({ clock, deviceId: device.id });
   const sales = createSqlSalesRepo({ clock, deviceId: device.id });
   const fairs = createSqlFairRepo({ clock, deviceId: device.id });
+  const photos = createSqlPhotoRepo(clock);
   const fairDeps = { db: connection, clock, idGen, outbox, fairs, stock };
-  const stockDeps = { ...fairDeps, catalog };
+  const stockDeps = { ...fairDeps, catalog, photos };
   // Sob demanda (1.11): o CSV e o backup ficam fora do JS inicial (só Mais e a feira fechada usam).
   async function loadExport() {
     const [module, { createSqlExportRepo }] = await Promise.all([
@@ -350,6 +364,18 @@ export async function createServices(
     updateVariantCost: (cmd) => updateVariantCost(stockDeps, cmd),
     setFilamentPrice: (cmd) => setFilamentPrice(stockDeps, cmd),
     saveCostSettings: (settings) => saveCostSettings(stockDeps, settings),
+    // Sob demanda: só Preços e custos usa (fora do JS inicial).
+    setProductPhoto: async (productId, source) => {
+      const { setProductPhoto } = await import('@/application/catalog/productPhoto');
+      return setProductPhoto(
+        { db: connection, photos, encoder: photoEncoder },
+        { productId, source },
+      );
+    },
+    removeProductPhoto: async (productId) => {
+      const { removeProductPhoto } = await import('@/application/catalog/productPhoto');
+      return removeProductPhoto({ db: connection, photos }, productId);
+    },
     loadBancaMode: async () => (await settings.get(connection, 'banca_mode')) === BANCA_ON,
     saveBancaMode: (on) => settings.set(connection, 'banca_mode', on ? BANCA_ON : BANCA_OFF),
     // Caminho da venda: import estático (sem Zod, sem rede; precisa ser rápido).
@@ -372,7 +398,7 @@ export async function createServices(
     voidSale: (cmd) => voidSale({ db: connection, clock, idGen, outbox, sales, stock }, cmd),
     loadSalesDay: (daysBack) => loadSalesDay({ db: connection, clock, sales }, daysBack),
     loadSaleDetail: (saleId) => loadSaleDetail({ db: connection, clock, sales }, saleId),
-    loadSellGrid: () => loadSellGrid({ db: connection, clock, catalog, stock, fairs }),
+    loadSellGrid: () => loadSellGrid({ db: connection, clock, catalog, stock, fairs, photos }),
     loadPaymentAccounts: () => loadPaymentAccounts({ db: connection, settings }),
     saveBankAccount: (input) => saveBankAccount({ db: connection, settings, idGen }, input),
     rememberLastAccounts: (used) => rememberLastAccounts({ db: connection, settings }, used),

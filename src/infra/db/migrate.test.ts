@@ -15,6 +15,7 @@ const FROZEN_SHA256: Readonly<Record<number, string>> = {
   2: '959a11b051f553763d089a085ece5138a6b43090bce1ca16e0ebaff7a4a613fa',
   3: 'ab5e8afadb04bd3ba275297acdfe11d10941285870aadfb37810dcd031f451e3',
   4: '320e5b42ffe3b504157aa15219baa30c25bbb54260cd83143150bb312d120107',
+  5: 'fe0eafc707d2555e41592465d7a0e0b3e11f8272efc3c6f0f77804aaff048995',
 };
 
 async function sha256(text: string): Promise<string> {

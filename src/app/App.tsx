@@ -339,6 +339,8 @@ export function App({ boot }: { readonly boot: BootResult }) {
           updateVariantCost={services.updateVariantCost}
           setFilamentPrice={services.setFilamentPrice}
           saveCostSettings={services.saveCostSettings}
+          setProductPhoto={touchingGrid(services.setProductPhoto)}
+          removeProductPhoto={touchingGrid(services.removeProductPhoto)}
           onBack={() => {
             go(SETTINGS_HASH);
           }}
