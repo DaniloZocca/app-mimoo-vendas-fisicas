@@ -61,3 +61,25 @@ export function pricingErrorMessage(error: PricingError): string {
       return 'Importe o catálogo antes de mexer nos parâmetros.';
   }
 }
+
+/** Resultado de trocar ou tirar a foto (2.6, D-42) → frase para a linha de status do produto. */
+export function photoResultText(
+  result:
+    { readonly ok: true; readonly bytes: number } | { readonly ok: false; readonly error: string },
+  removed: boolean,
+): { readonly tone: 'ok' | 'erro'; readonly text: string } {
+  if (result.ok) return { tone: 'ok', text: removed ? 'Foto tirada.' : 'Foto salva.' };
+  switch (result.error) {
+    case 'too_big':
+      return { tone: 'erro', text: 'Foto grande demais. Tente outra imagem.' };
+    case 'product_not_found':
+      return { tone: 'erro', text: 'Produto não encontrado. Volte e abra de novo.' };
+    case 'no_photo':
+      return { tone: 'erro', text: 'Este produto já está sem foto.' };
+    default:
+      return {
+        tone: 'erro',
+        text: 'Não deu para abrir essa imagem. Escolha uma foto JPG, PNG ou WebP.',
+      };
+  }
+}

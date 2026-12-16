@@ -22,12 +22,13 @@ import { TabBar, type Tab } from '@/ui/TabBar.tsx';
 import { CostSettingsSheet, FilamentsSheet } from './CostSheets.tsx';
 import { PRICING_KEY } from './keys';
 import { marginTone, microBRL } from './pricingText';
+import { ProductPhoto, type ProductPhotoActions } from './ProductPhoto.tsx';
 import { VariantPriceSheet, type VariantPriceActions } from './VariantPriceSheet.tsx';
 
 /** Busca só com catálogo grande (mesmo limite de Vender, CONTEXTO §9). */
 const SEARCH_THRESHOLD = 40;
 
-export interface PricingPageProps extends VariantPriceActions {
+export interface PricingPageProps extends VariantPriceActions, ProductPhotoActions {
   readonly loadPricing: () => Promise<PricingOverview>;
   readonly setFilamentPrice: (cmd: SetFilamentPriceCommand) => Promise<PricingResult>;
   readonly saveCostSettings: (settings: CostSettings) => Promise<PricingResult>;
@@ -180,7 +181,14 @@ export default function PricingPage(props: PricingPageProps) {
         )}
         {visible.map((product) => (
           <section key={product.id} className="flex flex-col gap-2">
-            <h2 className="font-display text-lg font-semibold">{product.name}</h2>
+            <ProductPhoto
+              productId={product.id}
+              productName={product.name}
+              photo={product.photo}
+              setProductPhoto={props.setProductPhoto}
+              removeProductPhoto={props.removeProductPhoto}
+              onSaved={onSaved}
+            />
             <ul className="flex flex-col gap-2">
               {product.variants.map((variant) => {
                 const margin = variant.sheet?.marginBp ?? null;
