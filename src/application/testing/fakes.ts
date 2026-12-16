@@ -2,6 +2,7 @@
 import type { Clock } from '../ports/Clock';
 import type { ExportFile, FileExport, SaveOutcome } from '../ports/FileExport';
 import type { IdGen } from '../ports/IdGen';
+import type { DecodedPhoto, PhotoEncoder } from '../ports/PhotoEncoder';
 
 /** Relógio parado num instante; `advance` anda em ms. Fuso fixo (padrão UTC; São Paulo = −180). */
 export class ManualClock implements Clock {
@@ -86,5 +87,42 @@ export class FakeDataWiper {
   wipe(): Promise<void> {
     this.wipes += 1;
     return Promise.resolve();
+  }
+}
+
+/**
+ * Codificador de foto (2.6) sem canvas: a "imagem" é um Blob cujo texto é `largura×altura`; o
+ * tamanho de cada qualidade vem de `bytesAt` (padrão: cabe na meta). Guarda as chamadas.
+ */
+export class FakePhotoEncoder implements PhotoEncoder {
+  readonly encodes: {
+    crop: { sx: number; sy: number; side: number };
+    size: number;
+    quality: number;
+  }[] = [];
+  released = 0;
+
+  private readonly bytesAt: (quality: number) => number;
+
+  constructor(bytesAt: (quality: number) => number = () => 1000) {
+    this.bytesAt = bytesAt;
+  }
+
+  async decode(source: Blob): Promise<DecodedPhoto | null> {
+    const match = /^(\d+)x(\d+)$/.exec(await source.text());
+    if (match === null) return null;
+    return {
+      width: Number(match[1]),
+      height: Number(match[2]),
+      encode: (crop, size, quality) => {
+        this.encodes.push({ crop: { ...crop }, size, quality });
+        const bytes = this.bytesAt(quality);
+        const body = 'A'.repeat(Math.ceil(bytes / 3) * 4);
+        return Promise.resolve({ dataUrl: `data:image/webp;base64,${body}`, bytes });
+      },
+      release: () => {
+        this.released += 1;
+      },
+    };
   }
 }

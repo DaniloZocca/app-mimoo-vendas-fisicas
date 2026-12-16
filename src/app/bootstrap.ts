@@ -7,6 +7,7 @@ import {
 } from '@/application/device/preferences';
 import type { Haptics, ManageSpaceRequests, SystemBack } from '@/application/ports/DeviceFeedback';
 import type { FileExport } from '@/application/ports/FileExport';
+import type { PhotoEncoder } from '@/application/ports/PhotoEncoder';
 import type { SyncTransport } from '@/application/ports/SyncTransport';
 import { systemClock } from '@/infra/clock/systemClock';
 import { createUlidIdGen } from '@/infra/clock/ulidIdGen';
@@ -73,6 +74,16 @@ function lazySyncTransport(): SyncTransport {
   };
 }
 
+/** O codificador de foto (2.6) só carrega quando o dono escolhe uma foto em Preços e custos. */
+function lazyPhotoEncoder(): PhotoEncoder {
+  return {
+    decode: async (source) => {
+      const { createCanvasPhotoEncoder } = await import('@/infra/files/canvasPhotoEncoder');
+      return createCanvasPhotoEncoder().decode(source);
+    },
+  };
+}
+
 async function boot(): Promise<BootResult> {
   const { kind, connection } = await openDatabase();
   const services = await createServices(connection, {
@@ -82,6 +93,7 @@ async function boot(): Promise<BootResult> {
     transport: lazySyncTransport(),
     appVersion: APP_VERSION,
     wiper: createDataWiper(),
+    photoEncoder: lazyPhotoEncoder(),
   });
   let devSeed: DevSeedSource | null = null;
   // `import.meta.env.DEV` vira `false` no build: o Vite tira este ramo, o devSeed.ts e os JSON.
