@@ -107,6 +107,11 @@ async function boot(): Promise<BootResult> {
     const { importE2eSeed } = await import('./e2eSeed');
     await importE2eSeed(services.importSeed);
   }
+  // APK com catálogo embutido (feira de 18/12): só age se o build trouxe data/privado/apk/.
+  if (import.meta.env.MODE !== 'e2e' && kind !== 'sqljs-memoria') {
+    const { importBundledCatalog } = await import('./bundledCatalog');
+    await importBundledCatalog(services);
+  }
   const saved = await services.loadTheme();
   const theme: Theme = isTheme(saved) ? saved : 'padrao';
   applyTheme(theme);
